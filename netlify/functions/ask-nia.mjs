@@ -78,14 +78,21 @@ async function check(req, context) {
   if (!key) return json(200, out);
   const h = await hashIp(clientIp(req, context));
   if (await bump(`c/${h}/${today()}`) > 20) return json(429, { error: 'rate_limited' });
-  try {
-    const r = await fetch(`https://api.anthropic.com/v1/models/${encodeURIComponent(model)}`, {
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    });
-    let type = '';
-    if (!r.ok) { try { type = (await r.json()).error.type; } catch { /* ignore */ } }
-    out.anthropic = r.ok ? 'ok' : `${r.status} ${type}`;
-  } catch (e) { out.anthropic = 'unreachable'; }
+  const variants = {
+    'xkey_2023': { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    'xkey_2026': { 'x-api-key': key, 'anthropic-version': '2026-10-21' },
+    'bearer_2023': { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' },
+    'bearer_2026': { authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21' },
+  };
+  out.anthropic = {};
+  for (const [name, headers] of Object.entries(variants)) {
+    try {
+      const r = await fetch(`https://api.anthropic.com/v1/models/${encodeURIComponent(model)}`, { headers });
+      let type = '';
+      if (!r.ok) { try { type = (await r.json()).error.type; } catch { /* ignore */ } }
+      out.anthropic[name] = r.ok ? 'ok' : `${r.status} ${type}`;
+    } catch { out.anthropic[name] = 'unreachable'; }
+  }
   return json(200, out, { 'cache-control': 'no-store' });
 }
 
@@ -121,20 +128,32 @@ export default async (req, context) => {
   // --- call Claude
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 20000);
+  const body2 = JSON.stringify({
+    model: process.env.ASK_NIA_MODEL || 'claude-haiku-5-5',
+    max_tokens: LIMITS.maxTokens,
+    stream: true,
+    system: [{ type: 'text', text: buildSystem(knowledge, lang, page), cache_control: { type: 'ephemeral' } }],
+    messages: msgs,
+  });
+  // Older keys use x-api-key; newer account-linked keys may need a bearer token or a newer API version.
+  const authVariants = [
+    { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    { 'x-api-key': key, 'anthropic-version': '2026-10-21' },
+    { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' },
+    { authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21' },
+  ];
   let upstream;
   try {
-    upstream = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      signal: ctrl.signal,
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({
-        model: process.env.ASK_NIA_MODEL || 'claude-haiku-5-5',
-        max_tokens: LIMITS.maxTokens,
-        stream: true,
-        system: [{ type: 'text', text: buildSystem(knowledge, lang, page), cache_control: { type: 'ephemeral' } }],
-        messages: msgs,
-      }),
-    });
+    for (const [i, auth] of authVariants.entries()) {
+      upstream = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'content-type': 'application/json', ...auth },
+        body: body2,
+      });
+      if ((upstream.status !== 401 && upstream.status !== 403) || i === authVariants.length - 1) break;
+      try { await upstream.body?.cancel(); } catch { /* ignore */ }
+    }
   } catch (e) {
     clearTimeout(timer);
     console.error('ask-nia: upstream unreachable', e && e.message);
