@@ -1,0 +1,8 @@
+{
+  "name": "theniaclub-web",
+  "private": true,
+  "type": "module",
+  "description": "THE NIA CLUB website + ASK NIA AI assistant (Netlify Functions)",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@netlify/blobs": "^8.1.0" }
+}

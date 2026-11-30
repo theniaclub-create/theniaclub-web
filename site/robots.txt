@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /members/
+Disallow: /sk/members/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://theniaclub.com/sitemap.xml

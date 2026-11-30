@@ -1,0 +1,33 @@
+{
+ "id": "/",
+ "name": "THE NIA CLUB",
+ "short_name": "NIA CLUB",
+ "description": "Strength, glutes & mindset coaching by Nikol Klimová.",
+ "lang": "en",
+ "start_url": "../",
+ "scope": "../",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0E0B0A",
+ "theme_color": "#0E0B0A",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

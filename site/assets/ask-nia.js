@@ -1,0 +1,326 @@
+/* ASK NIA ✦ — personal AI fitness concierge of THE NIA CLUB
+   Talks to /api/ask-nia (Netlify Function, key stays on the server). In the preview build it only shows sample answers. */
+(function () {
+  'use strict';
+  var d = document, w = window;
+  var LIVE = /(^|\.)theniaclub\.(com|sk)$|\.netlify\.app$/.test(location.hostname);
+  var SK = (d.documentElement.lang || 'en').indexOf('sk') === 0;
+  var LANG = SK ? 'sk' : 'en';
+  var MAXLEN = 1500;
+
+  /* site root (works for pretty URLs in production and index.html links in the preview) */
+  var ROOT = (function () {
+    var m = d.querySelector('link[rel=manifest]');
+    try { return m ? new URL('..', m.href).href : location.origin + '/'; } catch (e) { return '/'; }
+  })();
+  function href(path) {
+    if (LIVE) return path;
+    var p = path.replace(/^\//, ''), hash = '';
+    var i = p.indexOf('#'); if (i >= 0) { hash = p.slice(i); p = p.slice(0, i); }
+    return ROOT + p + (p === '' || /\/$/.test(p) ? 'index.html' : '') + hash;
+  }
+
+  var TX = SK ? {
+    fab: 'ASK NIA', fabLabel: 'Otvoriť ASK NIA, AI asistentku THE NIA CLUB',
+    sub: 'Tvoja osobná AI fitness concierge', close: 'Zavrieť', reset: 'Nový rozhovor',
+    welcome: 'Ahoj, kráska! 🤍 Som ASK NIA, tvoja osobná AI asistentka THE NIA CLUB. Čo dnes spolu vyriešime?',
+    chips: ['Chcem začať s online coachingom', 'Pomôž mi vybrať tréningový program', 'Mám otázku o tréningu', 'Chcem si formovať zadok', 'Mám otázku k objednávke', 'Chcem sa dozvedieť viac o Nikol'],
+    ph: 'Napíš svoju otázku…', send: 'Odoslať', msgLabel: 'Tvoja správa',
+    noteTitle: 'Skôr než začneme',
+    note: 'Píšeš s <b>AI asistentkou</b> THE NIA CLUB, nie priamo s Nikol. Odpovede sú orientačné a nenahrádzajú lekára ani fyzioterapeuta. Prosím, nepíš sem zdravotné ani iné citlivé údaje. Správy spracúva AI služba Anthropic; rozhovor neukladáme. Viac v <a href="{p}">ochrane súkromia</a>.',
+    agree: 'Rozumiem, začnime', foot: 'AI asistentka · môže sa pomýliť', contact: 'Napísať Nikol',
+    youLabel: 'Ty', botLabel: 'ASK NIA',
+    errRate: 'Dnes sme si toho napísali naozaj veľa 🤍 Daj mi chvíľku pauzu a skús to o pár minút, alebo napíš priamo Nikol.',
+    errBusy: 'Teraz sa mi nedarí odpovedať. Skús to o chvíľu, alebo napíš priamo Nikol — tlačidlo „Napísať Nikol“ je hneď nižšie.',
+    errLong: 'Táto správa je na mňa pridlhá. Skús ju prosím skrátiť (najviac 1 500 znakov).',
+    previewFree: 'Toto je náhľad webu, takže tu ešte neodpovedám naostro. Skutočná AI sa zapne po zverejnení na theniaclub.com. Vyskúšaj zatiaľ rýchle možnosti.',
+    previewTag: 'Ukážka odpovede v náhľade',
+    cTitle: 'Správa pre Nikol', cLead: 'Nikol číta každú správu sama a odpíše ti osobne na e-mail.',
+    cName: 'Tvoje meno', cEmail: 'E-mail', cMsg: 'Správa', cAttach: 'Priložiť tento rozhovor s ASK NIA',
+    cConsent: 'Súhlasím so spracovaním údajov na vybavenie mojej správy podľa <a href="{p}">ochrany súkromia</a>.',
+    cSend: 'Odoslať Nikol', cBack: '← Späť do chatu', cOk: 'Ďakujem 🤍 Správa je u Nikol, ozve sa ti osobne na e-mail.',
+    cErr: 'Správu sa nepodarilo odoslať. Skús to znova alebo napíš na theniaclub@gmail.com.', cPreview: 'Náhľad: na živom webe sa správa odošle Nikol.'
+  } : {
+    fab: 'ASK NIA', fabLabel: 'Open ASK NIA, the AI assistant of THE NIA CLUB',
+    sub: 'Your personal AI fitness concierge', close: 'Close', reset: 'New conversation',
+    welcome: 'Hi, gorgeous! 🤍 I’m ASK NIA, the personal AI assistant of THE NIA CLUB. What shall we sort out today?',
+    chips: ['I want to start online coaching', 'Help me choose a training programme', 'I have a training question', 'I want to shape my glutes', 'I have a question about my order', 'Tell me more about Nikol'],
+    ph: 'Type your question…', send: 'Send', msgLabel: 'Your message',
+    noteTitle: 'Before we start',
+    note: 'You are chatting with the <b>AI assistant</b> of THE NIA CLUB, not with Nikol herself. Answers are general guidance and don’t replace a doctor or physio. Please don’t share health or other sensitive details here. Messages are processed by the AI service Anthropic; we don’t store the conversation. More in the <a href="{p}">privacy notice</a>.',
+    agree: 'Got it, let’s start', foot: 'AI assistant · can make mistakes', contact: 'Message Nikol',
+    youLabel: 'You', botLabel: 'ASK NIA',
+    errRate: 'We’ve talked a lot today 🤍 Give me a short break and try again in a few minutes, or message Nikol directly.',
+    errBusy: 'I can’t answer right now. Please try again in a moment, or message Nikol directly with the “Message Nikol” button below.',
+    errLong: 'That message is a bit too long for me. Please shorten it (max 1,500 characters).',
+    previewFree: 'This is a preview of the site, so I’m not answering live yet. The real AI switches on once the site is published on theniaclub.com. Try the quick options for now.',
+    previewTag: 'Sample answer in the preview',
+    cTitle: 'Message to Nikol', cLead: 'Nikol reads every message herself and will reply personally by email.',
+    cName: 'Your name', cEmail: 'Email', cMsg: 'Message', cAttach: 'Attach this ASK NIA conversation',
+    cConsent: 'I agree to the processing of my details to answer my message, as described in the <a href="{p}">privacy notice</a>.',
+    cSend: 'Send to Nikol', cBack: '← Back to chat', cOk: 'Thank you 🤍 Your message is with Nikol; she will reply personally by email.',
+    cErr: 'The message could not be sent. Please try again or email theniaclub@gmail.com.', cPreview: 'Preview: on the live site this goes to Nikol.'
+  };
+  var P = function (p) { return SK ? '/sk/' + p : '/' + p; };
+
+  /* sample answers for the preview build only (facts taken from the site) */
+  var DEMO = SK ? [
+    'Online coaching je kompletné vedenie s Nikol: tréningový plán, jedálniček, odporúčania k suplementácii a pravidelné foto alebo video kontroly. Začína na 2 mesiacoch za **199 €**, rok vychádza najvýhodnejšie (799 €).\n\nStačí vyplniť krátku prihlášku a Nikol sa ti osobne ozve do 24 hodín: [Prihláška](' + P('apply/') + ')\n\nAký je teraz tvoj hlavný cieľ — postava, sila, alebo celkový reštart?',
+    'Rada ti pomôžem vybrať. Povedz mi dve veci:\n- trénuješ v posilňovni, alebo doma?\n- chceš osobné vedenie a kontroly, alebo ti stačí plán, s ktorým pôjdeš sama?\n\nPodľa toho ti odporučím BootyCartel Program, plán na mieru alebo online coaching.',
+    'Jasné, pýtaj sa — technika, rozcvička, koľkokrát týždenne, ako pridávať váhu… Ak riešiš bolesť, zranenie alebo obdobie po pôrode, tam je prvý krok lekár alebo fyzioterapeut. Na čo sa chceš pozrieť?',
+    'Na zadok má Nikol dve cesty:\n- **BootyCartel Program** (69 €) — individuálny plán na rast a tvarovanie zadku, doma alebo v posilňovni, trénuješ samostatne. [Pozrieť program](' + P('bootycartel/') + ')\n- Ebook Booty plán na január (22,90 €) — 4 týždne, 33 cvikov s fotkami. [Ebook](' + P('booty-plan/') + ')\n\nChceš skôr plán na mieru, alebo hotový 4-týždňový program?',
+    'K objednávkam a platbám nemám prístup, takže stav konkrétnej objednávky ti nepoviem. Napíš priamo Nikol cez tlačidlo „Napísať Nikol“ nižšie alebo na theniaclub@gmail.com a ozve sa ti osobne.\n\nPri ebooku sa platobné údaje zobrazia hneď po objednávke a PDF príde e-mailom po prijatí platby.',
+    'Nikol Klimová, vo fitness svete Nia, trénuje ženy 11 rokov, osobne v Bratislave aj online. Je zakladateľkou BootyCartel, NiaFitTeam a THE NIA CLUB a špecializuje sa na ženské proporcie a sedacie svaly. Každú prihlášku číta sama. [Viac o Nikol](' + P('meet-nikol/') + ')'
+  ] : [
+    'Online coaching is full guidance with Nikol: a training plan, a meal plan, supplement advice and regular photo or video check-ins. It starts at 2 months for **199 €**; a full year is the best value (799 €).\n\nFill in the short application and Nikol replies personally within 24 hours: [Apply](' + P('apply/') + ')\n\nWhat is your main goal right now: shape, strength or a full reset?',
+    'Happy to help you choose. Tell me two things:\n- do you train at the gym or at home?\n- do you want personal guidance and check-ins, or a plan you follow on your own?\n\nThen I can point you to the BootyCartel Program, a custom plan or online coaching.',
+    'Of course, ask away: technique, warm-up, how often to train, how to add weight… If you are dealing with pain, an injury or the postpartum period, the first step is a doctor or physio. What would you like to look at?',
+    'For glutes Nikol has two routes:\n- **BootyCartel Program** (69 €): a custom plan to grow and shape your glutes, at home or at the gym, training on your own. [See the programme](' + P('bootycartel/') + ')\n- Ebook Booty plan for January (22,90 €): 4 weeks, 33 exercises with photos. [Ebook](' + P('booty-plan/') + ')\n\nWould you prefer a custom plan or a ready 4-week programme?',
+    'I don’t have access to orders or payments, so I can’t check a specific order. Message Nikol with the “Message Nikol” button below or at theniaclub@gmail.com and she will reply personally.\n\nFor the ebook, payment details appear right after ordering and the PDF arrives by email once the payment is in.',
+    'Nikol Klimová, known in fitness as Nia, has coached women for 11 years, in person in Bratislava and online. She founded BootyCartel, NiaFitTeam and THE NIA CLUB and specialises in female proportions and glute development. She reads every application herself. [More about Nikol](' + P('meet-nikol/') + ')'
+  ];
+
+  function track(n, p) { try { w.niaTrack && w.niaTrack(n, p || {}); } catch (e) {} }
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* tiny, safe markdown: paragraphs, "- " lists, **bold**, [text](link) for internal pages, Instagram and mailto only */
+  function safeHref(u) {
+    if (/^\/(?!\/)[\w\-\/#.]*$/.test(u)) return { h: href(u), ext: false };
+    if (/^https:\/\/(www\.)?instagram\.com\/[\w.\-\/]*$/.test(u)) return { h: u, ext: true };
+    if (/^mailto:[\w.+\-]+@[\w.\-]+$/.test(u)) return { h: u, ext: false };
+    return null;
+  }
+  function inline(t) {
+    t = esc(t);
+    t = t.replace(/\[([^\]\n]{1,140})\]\(([^)\s]{1,300})\)/g, function (m, label, u) {
+      var s = safeHref(u.replace(/&amp;/g, '&'));
+      return s ? '<a href="' + esc(s.h) + '"' + (s.ext ? ' target="_blank" rel="noopener"' : '') + ' data-an-link>' + label + '</a>' : label;
+    });
+    t = t.replace(/\*\*([^*\n]{1,200})\*\*/g, '<strong>$1</strong>');
+    return t;
+  }
+  function md(text) {
+    var out = '', list = null;
+    text.replace(/\r/g, '').split('\n').forEach(function (line) {
+      var m = line.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
+      if (m) { if (!list) { list = []; } list.push('<li>' + inline(m[1]) + '</li>'); return; }
+      if (list) { out += '<ul>' + list.join('') + '</ul>'; list = null; }
+      if (line.trim()) out += '<p>' + inline(line.trim()) + '</p>';
+    });
+    if (list) out += '<ul>' + list.join('') + '</ul>';
+    return out;
+  }
+
+  /* ---------- state ---------- */
+  var log = [];
+  try { log = JSON.parse(ss('nia_ask_log') || '[]'); if (!Array.isArray(log)) log = []; } catch (e) { log = []; }
+  function save() { ss('nia_ask_log', JSON.stringify(log.slice(-30))); }
+  var busy = false;
+
+  /* ---------- markup ---------- */
+  var privacy = href(P('privacy/'));
+  var fab = d.createElement('button');
+  fab.type = 'button'; fab.className = 'an-fab'; fab.setAttribute('aria-label', TX.fabLabel); fab.setAttribute('aria-expanded', 'false'); fab.setAttribute('aria-controls', 'ask-nia');
+  fab.innerHTML = '<span class="an-fab-t">' + TX.fab + '</span><span class="an-star" aria-hidden="true">✦</span>';
+
+  var box = d.createElement('div');
+  box.id = 'ask-nia'; box.className = 'an'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'ASK NIA'); box.hidden = true;
+  box.innerHTML =
+    '<div class="an-head">' +
+      '<div class="an-id"><span class="an-mono" aria-hidden="true">N</span><div><h2 class="an-title">ASK NIA <span aria-hidden="true">✦</span></h2><p class="an-sub">' + TX.sub + '</p></div></div>' +
+      '<div class="an-tools"><button type="button" class="an-ico an-reset" title="' + TX.reset + '" aria-label="' + TX.reset + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>' +
+      '<button type="button" class="an-ico an-x" aria-label="' + TX.close + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+    '</div>' +
+    '<div class="an-body">' +
+      '<div class="an-log" role="log" aria-live="polite" aria-relevant="additions"></div>' +
+      '<div class="an-gate" hidden><p class="an-gate-t">' + TX.noteTitle + '</p><p>' + TX.note.replace('{p}', privacy) + '</p><button type="button" class="an-agree">' + TX.agree + '</button></div>' +
+      '<form class="an-contact" hidden novalidate>' +
+        '<button type="button" class="an-back">' + TX.cBack + '</button>' +
+        '<p class="an-gate-t">' + TX.cTitle + '</p><p class="an-lead">' + TX.cLead + '</p>' +
+        '<label>' + TX.cName + ' *<input name="meno" required autocomplete="name" maxlength="120"></label>' +
+        '<label>' + TX.cEmail + ' *<input name="email" type="email" required autocomplete="email" maxlength="160"></label>' +
+        '<label>' + TX.cMsg + ' *<textarea name="sprava" required maxlength="3000" rows="4"></textarea></label>' +
+        '<label class="an-chk"><input type="checkbox" name="attach" checked><span>' + TX.cAttach + '</span></label>' +
+        '<label class="an-chk"><input type="checkbox" name="suhlas" required><span>' + TX.cConsent.replace('{p}', privacy) + '</span></label>' +
+        '<p class="an-hp" aria-hidden="true"><input name="bot-field" tabindex="-1" autocomplete="off"></p>' +
+        '<button type="submit" class="an-csend">' + TX.cSend + '</button><p class="an-cnote" role="status" aria-live="polite"></p>' +
+      '</form>' +
+    '</div>' +
+    '<div class="an-foot">' +
+      '<form class="an-form"><label class="sr" for="an-in">' + TX.msgLabel + '</label>' +
+        '<textarea id="an-in" rows="1" maxlength="' + MAXLEN + '" placeholder="' + TX.ph + '" enterkeyhint="send"></textarea>' +
+        '<button type="submit" class="an-send" aria-label="' + TX.send + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>' +
+      '<p class="an-meta"><span>' + TX.foot + '</span><button type="button" class="an-to-nikol">' + TX.contact + ' →</button></p>' +
+    '</div>';
+
+  d.body.appendChild(fab); d.body.appendChild(box);
+  var $ = function (s) { return box.querySelector(s); };
+  var elLog = $('.an-log'), gate = $('.an-gate'), cform = $('.an-contact'), form = $('.an-form'), input = $('#an-in'), sendBtn = $('.an-send'), foot = $('.an-foot');
+  setTimeout(function () { fab.classList.add('in'); }, 900);
+  if (log.length) fab.classList.add('has');
+
+  /* ---------- rendering ---------- */
+  function bubble(role, html, extraCls) {
+    var el = d.createElement('div');
+    el.className = 'an-msg ' + (role === 'user' ? 'an-u' : 'an-b') + (extraCls ? ' ' + extraCls : '');
+    el.innerHTML = '<span class="sr">' + (role === 'user' ? TX.youLabel : TX.botLabel) + ': </span><div class="an-txt">' + html + '</div>';
+    elLog.appendChild(el); scroll(); return el;
+  }
+  function chips() {
+    var wrap = d.createElement('div'); wrap.className = 'an-chips';
+    TX.chips.forEach(function (c, i) {
+      var b = d.createElement('button'); b.type = 'button'; b.textContent = c;
+      b.addEventListener('click', function () { track('ask_nia_chip', { chip: i }); ask(c, i); });
+      wrap.appendChild(b);
+    });
+    elLog.appendChild(wrap); scroll();
+  }
+  function scroll() { elLog.scrollTop = elLog.scrollHeight; }
+  function renderAll() {
+    elLog.innerHTML = '';
+    bubble('assistant', md(TX.welcome), 'an-welcome');
+    chips();
+    log.forEach(function (m) { bubble(m.role, m.role === 'user' ? '<p>' + esc(m.content).replace(/\n/g, '<br>') + '</p>' : md(m.content)); });
+  }
+  function typing() {
+    var el = bubble('assistant', '<span class="an-dots" aria-hidden="true"><i></i><i></i><i></i></span>', 'an-typing'); return el;
+  }
+
+  /* ---------- open / close ---------- */
+  var lastFocus = null;
+  function open() {
+    lastFocus = d.activeElement;
+    box.hidden = false; requestAnimationFrame(function () { box.classList.add('on'); });
+    fab.setAttribute('aria-expanded', 'true'); fab.classList.add('hide'); d.documentElement.classList.add('an-open');
+    if (!elLog.childElementCount) renderAll();
+    var ok = ls('nia_ask_ok') === '1';
+    gate.hidden = ok; elLog.hidden = !ok; foot.hidden = !ok; cform.hidden = true;
+    setTimeout(function () { (ok ? input : $('.an-agree')).focus({ preventScroll: true }); scroll(); }, 60);
+    track('ask_nia_open');
+  }
+  function close() {
+    box.classList.remove('on'); fab.setAttribute('aria-expanded', 'false'); fab.classList.remove('hide'); d.documentElement.classList.remove('an-open');
+    setTimeout(function () { box.hidden = true; }, 280);
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); else fab.focus();
+  }
+  fab.addEventListener('click', open);
+  $('.an-x').addEventListener('click', close);
+  box.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  $('.an-agree').addEventListener('click', function () {
+    ls('nia_ask_ok', '1'); gate.hidden = true; elLog.hidden = false; foot.hidden = false; input.focus(); scroll(); track('ask_nia_consent');
+  });
+  $('.an-reset').addEventListener('click', function () {
+    if (busy) return; log = []; save(); renderAll(); fab.classList.remove('has'); input.focus(); track('ask_nia_reset');
+  });
+  elLog.addEventListener('click', function (e) { if (e.target.closest('[data-an-link]')) track('ask_nia_link', { href: e.target.getAttribute('href') }); });
+
+  /* ---------- input ---------- */
+  function grow() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 132) + 'px'; }
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !('ontouchstart' in w && w.matchMedia('(max-width:760px)').matches)) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); }
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = input.value.trim(); if (!t || busy) return;
+    input.value = ''; grow(); ask(t);
+  });
+
+  /* ---------- ask ---------- */
+  function setBusy(b) { busy = b; sendBtn.disabled = b; box.classList.toggle('busy', b); }
+  function ask(text, chipIndex) {
+    if (busy) return;
+    if (text.length > MAXLEN) { bubble('assistant', md(TX.errLong), 'an-err'); return; }
+    log.push({ role: 'user', content: text }); save(); fab.classList.add('has');
+    bubble('user', '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>');
+    track('ask_nia_message', { chip: chipIndex == null ? -1 : chipIndex });
+    setBusy(true);
+    var dots = typing();
+
+    if (!LIVE) {               /* preview: sample answers only, nothing leaves the browser */
+      setTimeout(function () {
+        dots.remove();
+        var demo = chipIndex != null ? DEMO[chipIndex] : null;
+        var ans = demo || TX.previewFree;
+        log.push({ role: 'assistant', content: ans }); save();
+        bubble('assistant', md(ans) + (demo ? '<p class="an-tag">' + TX.previewTag + '</p>' : ''));
+        chips();
+        setBusy(false);
+      }, 900);
+      return;
+    }
+
+    var history = log.slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
+    fetch('/api/ask-nia', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: history, lang: LANG, page: location.pathname })
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.json().catch(function () { return {}; }).then(function (j) { throw new Error((j && j.error) || 'http'); });
+      }
+      var el = null, acc = '', failed = false;
+      function paint() {
+        var shown = acc.replace(/\u0000ERR/g, '');
+        if (!el) { dots.remove(); el = bubble('assistant', ''); }
+        el.querySelector('.an-txt').innerHTML = md(shown); scroll();
+      }
+      if (!res.body || !res.body.getReader) {
+        return res.text().then(function (t) { acc = t; failed = acc.indexOf('\u0000ERR') >= 0; paint(); return { acc: acc, failed: failed }; });
+      }
+      var reader = res.body.getReader(), dec = new TextDecoder();
+      return (function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) { acc += dec.decode(); failed = acc.indexOf('\u0000ERR') >= 0; if (acc.replace(/\u0000ERR/g, '').trim()) paint(); return { acc: acc, failed: failed }; }
+          acc += dec.decode(r.value, { stream: true });
+          if (acc.replace(/\u0000ERR/g, '').trim()) paint();
+          return pump();
+        });
+      })();
+    }).then(function (r) {
+      var text = r.acc.replace(/\u0000ERR/g, '').trim();
+      if (!text) throw new Error('empty');
+      log.push({ role: 'assistant', content: text }); save();
+      if (r.failed) bubble('assistant', md(TX.errBusy), 'an-err');
+      setBusy(false); input.focus({ preventScroll: true });
+    }).catch(function (err) {
+      dots.remove();
+      var code = err && err.message;
+      log.pop(); save();           /* let her resend the same question */
+      bubble('assistant', md(code === 'rate_limited' ? TX.errRate : code === 'too_long' ? TX.errLong : TX.errBusy), 'an-err');
+      setBusy(false);
+      track('ask_nia_error', { code: code || 'network' });
+    });
+  }
+
+  /* ---------- message Nikol (Netlify form "ask-nia-kontakt") ---------- */
+  function showContact(on) {
+    cform.hidden = !on; elLog.hidden = on; foot.hidden = on; gate.hidden = true;
+    if (on) { cform.querySelector('[name=attach]').closest('label').hidden = !log.length; cform.querySelector('[name=meno]').focus(); track('ask_nia_contact_open'); }
+    else { input.focus(); scroll(); }
+  }
+  $('.an-to-nikol').addEventListener('click', function () { showContact(true); });
+  $('.an-back').addEventListener('click', function () { showContact(false); });
+  cform.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var note = cform.querySelector('.an-cnote'), btn = cform.querySelector('.an-csend');
+    if (!cform.checkValidity()) { cform.reportValidity(); return; }
+    if (!LIVE) { note.textContent = TX.cPreview; note.className = 'an-cnote show'; return; }
+    var f = new FormData(cform), b = new URLSearchParams();
+    b.append('form-name', 'ask-nia-kontakt');
+    b.append('meno', f.get('meno')); b.append('email', f.get('email')); b.append('sprava', f.get('sprava'));
+    b.append('jazyk', LANG); b.append('stranka', location.pathname); b.append('suhlas', SK ? 'áno' : 'yes'); b.append('bot-field', f.get('bot-field') || '');
+    if (f.get('attach') && log.length) {
+      b.append('konverzacia', log.map(function (m) { return (m.role === 'user' ? TX.youLabel : 'ASK NIA') + ': ' + m.content; }).join('\n\n').slice(-6000));
+    }
+    btn.disabled = true;
+    fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: b.toString() })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); note.textContent = TX.cOk; note.className = 'an-cnote show ok'; cform.reset(); track('ask_nia_contact_sent'); })
+      .catch(function () { note.textContent = TX.cErr; note.className = 'an-cnote show'; })
+      .then(function () { btn.disabled = false; });
+  });
+
+  /* deep link: any element with data-ask-nia opens the chat */
+  d.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-ask-nia]'); if (t) { e.preventDefault(); open(); } });
+})();

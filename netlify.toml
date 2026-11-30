@@ -1,0 +1,11 @@
+# THE NIA CLUB — static site in /site, ASK NIA functions in /netlify/functions
+[build]
+  publish = "site"
+  functions = "netlify/functions"
+  command = "echo 'static site, no build step'"
+
+[functions]
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
