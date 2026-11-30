@@ -27,14 +27,13 @@ Pôsobí v Bratislave a online po celom svete. Spolupráca prebieha v slovenčin
     { name: 'Jedálny plán', nameEn: 'Custom meal plan', price: '99 €', details: '', url: 'coaching#single' },
     { name: 'Prednostné vypracovanie plánov', nameEn: 'Priority plan delivery', price: '+50 €', details: 'Príplatok k plánu na mieru.', url: 'coaching#single' },
     { name: 'Ebook Booty plán na január (PDF)', nameEn: 'Ebook Booty plan for January (PDF)', price: '22,90 €', details: '4 týždne, 3 tréningy na zadok + voliteľný 4. na hornú časť, posilňovňa aj doma, začiatočníčky aj pokročilé, 33 cvikov s fotkami, štartovacie váhy, progresia, ťahák a tracker, 61 strán. Slovenská aj anglická verzia. Objednávka cez formulár na stránke, hneď po odoslaní sa zobrazí QR kód a IBAN; PDF príde e-mailom po prijatí platby.', url: 'booty-plan' },
-    { name: 'Darčekové poukazy', nameEn: 'Gift cards', price: 'podľa služby (50 € až 429 €) alebo ľubovoľná suma', details: 'Na osobný tréning, online tréning, plán na mieru, Mindset 1:1 alebo online coaching. Digitálny (PDF) alebo tlačený. Požiada sa cez formulár, Nikol potvrdí a pošle platobné údaje.', url: 'gift-cards' },
+    { name: 'Darčekové poukazy', nameEn: 'Gift cards', price: 'podľa služby (50 € až 429 €) alebo ľubovoľná suma', details: 'Na osobný tréning, online tréning, plán na mieru, Mindset 1:1 alebo online coaching. Digitálny (PDF) alebo tlačený. Po vyplnení formulára sa hneď zobrazí QR kód na platbu; poukaz príde e-mailom, keď príde platba.', url: 'gift-cards' },
   ],
-  payments: `Ceny sú v EUR, platiť sa dá aj zo zahraničia. Online platba kartou sa pripravuje.
-Coaching, osobné a online tréningy, Mindset 1:1: po prihláške Nikol do 24 hodín osobne odpíše s ďalším postupom a platobnými údajmi; vopred sa nič neplatí.
+  payments: `Ceny sú v EUR, platiť sa dá aj zo zahraničia. Platí sa bankovým prevodom cez QR kód (PAY by square) alebo IBAN. Online platba kartou sa pripravuje.
+Coaching, osobné a online tréningy, Mindset 1:1: po odoslaní prihlášky (stránka Prihláška) sa hneď zobrazí QR kód na platbu a IBAN; keď príde platba, Nikol sa do 24 hodín ozve e-mailom s ďalším postupom. Kto ešte nevie, čo si vybrať, zvolí „Ešte neviem“ a Nikol jej osobne poradí.
 Plány na mieru a BootyCartel Program: po odoslaní objednávky (stránka Prihláška) sa hneď zobrazí QR kód na platbu a IBAN; keď príde platba, Nikol sa ozve e-mailom s krátkym dotazníkom a začne pripravovať plán.
 Darčekové poukazy: po vyplnení formulára sa hneď zobrazí QR kód a IBAN; poukaz príde e-mailom, keď príde platba.
 Ebook: po odoslaní objednávky sa hneď zobrazia platobné údaje (QR kód a IBAN), PDF príde e-mailom, keď príde platba.
-Poukazy: Nikol žiadosť osobne potvrdí a pošle platobné údaje.
 Na otázky ku konkrétnej objednávke (stav, platba, nedoručené PDF) AI nemá prístup — vtedy odporuč napísať Nikol cez tlačidlo „Napísať Nikol“ v chate alebo na theniaclub@gmail.com.`,
   faq: [
     { q: 'Ako funguje online coaching?', a: 'Po prihláške sa Nikol osobne ozve. Dostaneš tréningový plán, jedálniček a odporúčania k suplementácii, potom pravidelné foto alebo video kontroly, aby sa plán vyvíjal spolu s tebou.' },
