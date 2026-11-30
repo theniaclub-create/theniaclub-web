@@ -74,8 +74,7 @@ function textStream(upstream) {
 async function check(req, context) {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim();
   const model = process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
-  const kind = (key.match(/^sk-ant-([a-z]+)\d*-/) || [])[1] || 'unknown';
-  const out = { key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), key_kind: kind, key_len: key.length, key_end: key.slice(-4), workspace_set: !!process.env.ANTHROPIC_WORKSPACE_ID, model };
+  const out = { key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), model };
   if (!key) return json(200, out);
   const h = await hashIp(clientIp(req, context));
   if (await bump(`c/${h}/${today()}`) > 20) return json(429, { error: 'rate_limited' });
