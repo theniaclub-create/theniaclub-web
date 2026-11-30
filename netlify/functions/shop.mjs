@@ -56,7 +56,7 @@ export default async (req, context) => {
       const s = await createCheckout(o, `${site}${orderPath(lang)}#o=${o.id}&k=${key}`, site + pr.page[lang]);
       o.stripeSession = s.id;
       await put('o/' + o.id, o);
-      return json(200, { redirect: s.url });
+      return json(200, { redirect: s.url, order: { id: o.id, amount: o.amount } });
     }
 
     if (b.action !== 'order') return json(400, { error: 'action' });

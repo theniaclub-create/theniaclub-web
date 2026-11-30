@@ -206,6 +206,27 @@ function shopSubmit(f,body,note,btn,name){
     fill({pay:{vs:'26004821',note:(f.getAttribute('data-shop')==='glute-architecture'?'Glute Architecture':'Booty plán')+' 26004821'},url:''}); f.hidden=true; showPay(f,''); return;
   }
   btn&&(btn.disabled=true);
+  var card=f.querySelector('input[name="platba"][value="card"]:checked');
+  body.delete('platba');
+  if(card){ /* card / Apple Pay / Google Pay through Stripe Checkout; any failure falls back to the QR transfer below */
+    var co={action:'checkout',product:f.getAttribute('data-shop'),lang:lang,name:body.get('name')||'',email:body.get('email')||'',instagram:body.get('instagram')||'',note:body.get('note')||'',terms:true,website:body.get('bot-field')||''};
+    note.textContent=EN?'Taking you to secure card payment…':'Presmerúvam ťa na bezpečnú platbu kartou…'; note.className='form-note show ok';
+    fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(co)})
+      .then(function(r){ return r.ok?r.json():Promise.reject(r.status); })
+      .then(function(r){ if(!r.redirect) throw 0;
+        var price=String(r.order.amount).replace('.',',')+' €';
+        body.set('cislo_objednavky',r.order.id); body.set('cena',price);
+        body.set('sposob_platby',EN?'Karta / Apple Pay / Google Pay (Stripe) · EN':'Karta / Apple Pay / Google Pay (Stripe)');
+        body.set('stav_uhrady','Presmerovaná na platbu kartou – potvrdenie príde zo Stripe');
+        body.set('subject',((body.get('subject')||'').replace(/ – [^·]*€/,'')+' · '+price+' · karta').slice(0,190));
+        track('checkout_start',{form:name});
+        var go=function(){ location.href=r.redirect; };
+        fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}).then(go,go); })
+      .catch(function(){ note.textContent=EN?'Card payment is not available right now, here is the bank transfer instead.':'Platba kartou teraz nejde, tu je platba prevodom.'; transfer(); });
+    return;
+  }
+  transfer();
+  function transfer(){
   var o={action:'order',product:f.getAttribute('data-shop'),lang:lang,name:body.get('name')||'',email:body.get('email')||'',instagram:body.get('instagram')||'',note:body.get('note')||'',terms:true,website:body.get('bot-field')||''};
   var netlify=function(){ return fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}); };
   fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)})
@@ -214,6 +235,23 @@ function shopSubmit(f,body,note,btn,name){
           function(){ /* order system unavailable: fall back to the plain form + fixed payment details */
             meta(null); return netlify().then(function(r){ if(!r.ok) throw 0; ok(null); }); })
     .catch(function(){ note.textContent=f.getAttribute('data-err-msg'); note.className='form-note show'; btn&&(btn.disabled=false); track('form_error',{form:name}); });
+  }
+}
+/* payment choice on shop forms: shown only when card payment is switched on server-side */
+var shopForms=d.querySelectorAll('form[data-shop]');
+if(shopForms.length){
+  var addChoice=function(){ Array.prototype.forEach.call(shopForms,function(f){
+    if(f.querySelector('.pay-choice')) return;
+    var EN=f.getAttribute('data-lang')==='en', fs=d.createElement('fieldset'); fs.className='pay-choice full';
+    fs.innerHTML='<legend></legend><label><input type="radio" name="platba" value="card" checked><span><b></b><small></small></span></label><label><input type="radio" name="platba" value="transfer"><span><b></b><small></small></span></label>';
+    fs.querySelector('legend').textContent=EN?'How do you want to pay?':'Ako chceš zaplatiť?';
+    var b=fs.querySelectorAll('b'), sm=fs.querySelectorAll('small');
+    b[0].textContent=EN?'Card · Apple Pay · Google Pay':'Kartou · Apple Pay · Google Pay'; sm[0].textContent=EN?'Instant access right after payment':'Prístup hneď po zaplatení';
+    b[1].textContent=EN?'Bank transfer (QR)':'Bankový prevod (QR)'; sm[1].textContent=EN?'Access once the payment arrives':'Prístup, keď príde platba';
+    var c=f.querySelector('label.check'); f.insertBefore(fs,c);
+  }); };
+  if(!LIVE) addChoice();
+  else fetch('/api/shop?config=1').then(function(r){return r.ok?r.json():{}}).then(function(j){ if(j&&j.stripe) addChoice(); }).catch(function(){});
 }
 })();
 /* reviews marquee: tap to pause on touch devices */

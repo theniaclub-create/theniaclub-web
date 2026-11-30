@@ -64,7 +64,7 @@
     }
     function render(r) {
       var o = r.order, st = o.status, amt = EN ? '€' + o.amount : o.amount.replace('.', ',') + ' €';
-      if (st === 'paid' && r.link) { clearInterval(timer); ls.set('nia_club_t', null); location.href = CFG.members + '#link=' + r.link; return; }
+      if (st === 'paid' && r.link) { clearTimeout(timer); ls.set('nia_club_t', null); location.href = CFG.members + '#link=' + r.link; return; }
       var badge = st === 'paid' ? '<span class="cl-badge pd">' + L('Paid', 'Zaplatené') + '</span>' : st === 'cancelled' ? '<span class="cl-badge cx">' + L('Cancelled', 'Zrušená') + '</span>' : '<span class="cl-badge aw"><span class="cl-spin"></span> ' + L('Awaiting payment', 'Čaká na platbu') + '</span>';
       var html = '<p class="cl-eb">' + L('Order', 'Objednávka') + ' ' + esc(o.vs || '') + '</p><h1>' + esc(o.title) + '</h1><p>' + badge + '</p>';
       if (st === 'awaiting' && r.pay) {
@@ -74,6 +74,8 @@
           row(L('Reference (VS)', 'Variabilný symbol'), esc(p.vs) + ' <button type="button" class="cl-link" data-copy="' + esc(p.vs) + '">' + L('Copy', 'Kopírovať') + '</button>') +
           row(L('Recipient', 'Príjemca'), esc(p.recipient)) + row(L('Message', 'Správa pre príjemcu'), esc(p.note)) + row('BIC', esc(p.bic)) + '</dl></div></div>' +
           '<div class="cl-card"><h3>' + L('What happens next', 'Čo bude ďalej') + '</h3><p class="muted">' + L('Scan the QR code in your banking app. As soon as the payment is confirmed you get an e-mail with access to your library. If you keep this page open, it signs you in by itself.', 'QR kód naskenuj v appke svojej banky. Hneď ako je platba potvrdená, príde ti e-mail s prístupom do knižnice. Ak necháš túto stránku otvorenú, prihlási ťa sama.') + '</p></div>';
+      } else if (st === 'awaiting' && o.method === 'stripe') {
+        html += '<div class="cl-card" style="margin-top:18px"><h3>' + L('Confirming your card payment', 'Overujem platbu kartou') + '</h3><p class="muted">' + L('This usually takes a few seconds. Keep this page open, it signs you in to your library by itself.', 'Zvyčajne to trvá pár sekúnd. Nechaj túto stránku otvorenú, do knižnice ťa prihlási sama.') + '</p></div>';
       } else if (st === 'paid') {
         html += '<div class="cl-card" style="margin-top:18px"><p>' + L('Your payment is confirmed. Sign in to your library with the link or code from your e-mail.', 'Platba je potvrdená. Do knižnice sa prihlásiš odkazom alebo kódom z e-mailu.') + '</p><div class="cl-btns"><a class="cl-btn" href="' + esc(CFG.members) + '">' + L('Open my library', 'Otvoriť knižnicu') + '</a></div></div>';
       }
@@ -81,7 +83,7 @@
     }
     function row(k, v) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; }
     root.addEventListener('click', function (e) { var b = e.target.closest('[data-copy]'); if (!b) return; var v = b.getAttribute('data-copy'); if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () { var t = b.textContent; b.textContent = L('Copied', 'Skopírované'); setTimeout(function () { b.textContent = t; }, 1800); }); });
-    load(); if (!DEMO) timer = setInterval(function () { if (!document.hidden) load(); }, 20000);
+    load(); if (!DEMO) { var n = 0; (function tick() { timer = setTimeout(function () { n++; if (!document.hidden) load(); tick(); }, n < 24 ? 5000 : 20000); })(); }
   }
 
   /* ---------------------------------------------------------------- members */
