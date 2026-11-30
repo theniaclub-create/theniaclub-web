@@ -74,13 +74,16 @@ function textStream(upstream) {
 async function check(req, context) {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim();
   const model = process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
-  const out = { key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), model };
+  const kind = (key.match(/^sk-ant-([a-z]+)\d*-/) || [])[1] || 'unknown';
+  const out = { key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), key_kind: kind, key_len: key.length, key_end: key.slice(-4), workspace_set: !!process.env.ANTHROPIC_WORKSPACE_ID, model };
   if (!key) return json(200, out);
   const h = await hashIp(clientIp(req, context));
   if (await bump(`c/${h}/${today()}`) > 20) return json(429, { error: 'rate_limited' });
+  const ws = (process.env.ANTHROPIC_WORKSPACE_ID || '').trim();
+  const W = ws ? { 'anthropic-workspace-id': ws } : {};
   const variants = {
-    'xkey_2023': { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    'xkey_2026': { 'x-api-key': key, 'anthropic-version': '2026-10-21' },
+    'xkey_2023': { 'x-api-key': key, 'anthropic-version': '2023-06-01', ...W },
+    'xkey_2026': { 'x-api-key': key, 'anthropic-version': '2026-10-21', ...W },
     'bearer_2023': { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' },
     'bearer_2026': { authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21' },
   };
@@ -136,9 +139,11 @@ export default async (req, context) => {
     messages: msgs,
   });
   // Older keys use x-api-key; newer account-linked keys may need a bearer token or a newer API version.
+  const ws = (process.env.ANTHROPIC_WORKSPACE_ID || '').trim();
+  const W = ws ? { 'anthropic-workspace-id': ws } : {};
   const authVariants = [
-    { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    { 'x-api-key': key, 'anthropic-version': '2026-10-21' },
+    { 'x-api-key': key, 'anthropic-version': '2023-06-01', ...W },
+    { 'x-api-key': key, 'anthropic-version': '2026-10-21', ...W },
     { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' },
     { authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21' },
   ];
