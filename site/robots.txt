@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /members/
 Disallow: /sk/members/
+Disallow: /start/
+Disallow: /sk/start/
 Disallow: /admin/
 Disallow: /api/
 
