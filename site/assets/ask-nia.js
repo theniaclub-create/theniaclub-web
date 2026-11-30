@@ -318,6 +318,21 @@
     micBtn.title = b ? TX.micStop : TX.mic; micBtn.setAttribute('aria-label', micBtn.title);
     input.placeholder = b ? TX.listening : TX.ph;
   }
+  /* Slovak speech recognition spells English fitness words the way they sound ("majndset");
+     put the words back the way Nikol writes them */
+  var TERMS = [
+    [/\b(m[aá]j?n?d?\s?set|ma[ij]n?d?\s?set|min[de]?\s?set|mine\s?set|m[aá]jnd?\s?s[eé]t|m[aá]jn\s?d\s?set)(u|om|e|y|ov|mi)?\b/gi, 'mindset$2'],
+    [/\bhip\s?(tr[aá]st|frost|thrast|trust)(e|u|y|om|ov)?\b/gi, 'hip thrust$2'],
+    [/\b(b[uú]ty|búti|buti)\s?(pl[aá]n|kartel|cartel)/gi, function (m, a, b) { return 'Booty ' + (/^k|^c/i.test(b) ? 'cartel' : 'plán'); }],
+    [/\bb[uú]ty\s?kartel\b/gi, 'BOOTYCARTEL'],
+    [/\bgl[uú]t\s?(architekt[uú]r[ae]?|architecture)\b/gi, 'Glute Architecture'],
+    [/\b(n[ií]j?a)\s?(kl[ae]b|club)\b/gi, 'NIA CLUB'],
+    [/\b[aá]sk\s?n[ií]j?a\b/gi, 'ASK NIA'],
+    [/\bgl[uú]t(y|s)\b/gi, 'glutes'],
+    [/\bkardi[oó]\b/gi, 'kardio'],
+    [/\bkaloric(k[aý]|ký) deficit\b/gi, 'kalorický deficit']
+  ];
+  function fixTerms(t) { if (LANG !== 'sk') return t; TERMS.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }
   if (SR) {
     micBtn.hidden = false;
     micBtn.addEventListener('click', function () {
@@ -329,7 +344,7 @@
       rec.onresult = function (e) {
         var interim = '';
         for (var i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) finalT += e.results[i][0].transcript; else interim += e.results[i][0].transcript; }
-        input.value = (base + finalT + interim).slice(0, MAXLEN); grow();
+        input.value = (base + fixTerms(finalT + interim)).slice(0, MAXLEN); grow();
       };
       rec.onerror = function (e) { err = e.error || 'x'; };
       rec.onend = function () {
@@ -426,7 +441,8 @@
     var f = new FormData(cform), b = new URLSearchParams();
     b.append('form-name', 'ask-nia-kontakt');
     b.append('meno', f.get('meno')); b.append('email', f.get('email')); b.append('sprava', f.get('sprava'));
-    b.append('jazyk', LANG); b.append('stranka', location.pathname); b.append('suhlas', SK ? 'áno' : 'yes'); b.append('bot-field', f.get('bot-field') || '');
+    b.append('jazyk', LANG); b.append('stranka', location.pathname);
+    b.append('subject', ('📩 Kontaktná správa · ' + (String(f.get('meno') || '').trim() || f.get('email'))).slice(0, 180)); b.append('suhlas', SK ? 'áno' : 'yes'); b.append('bot-field', f.get('bot-field') || '');
     if (f.get('attach') && log.length) {
       b.append('konverzacia', log.map(function (m) { return (m.role === 'user' ? TX.youLabel : 'ASK NIA') + ': ' + m.content; }).join('\n\n').slice(-6000));
     }

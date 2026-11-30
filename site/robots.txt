@@ -4,6 +4,8 @@ Disallow: /members/
 Disallow: /sk/members/
 Disallow: /start/
 Disallow: /sk/start/
+Disallow: /order/
+Disallow: /sk/order/
 Disallow: /admin/
 Disallow: /api/
 

@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Jost:wght@300;400;500&family=Pinyon+Script&family=Noto+Serif+Display:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=9330154c">
+<link rel="stylesheet" href="/assets/site.css?v=02e2fe25">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Nikol Klimová", "alternateName": "Nia", "jobTitle": "Fitness & mindset coach", "url": "https://theniaclub.com/", "image": "https://theniaclub.com/assets/img/leopard-1000.webp", "sameAs": ["https://www.instagram.com/nikoleta_nia/", "https://www.instagram.com/booty.cartel.girls/"], "worksFor": {"@type": "Organization", "name": "THE NIA CLUB", "url": "https://theniaclub.com/"}}</script>
 </head>
 <body>
@@ -72,7 +72,7 @@
 </div></section>
 <section class="dark" aria-labelledby="eb-how-h"><div class="wrap">
  <div class="stack" style="margin-bottom:40px"><p class="eyebrow rv">Ako kúpiť</p><h2 class="h-l rv" id="eb-how-h">Tri kroky k tvojmu <em>plánu</em>.</h2></div>
- <ol class="eb-steps"><li class="rv"><span class="n">01</span><h3>Objednaj</h3><p>Vyplň krátky formulár nižšie.</p></li><li class="rv"><span class="n">02</span><h3>Zaplať hneď</h3><p>Po odoslaní sa ti hneď zobrazí QR kód na platbu a IBAN.</p></li><li class="rv"><span class="n">03</span><h3>Tvoje PDF</h3><p>Hneď ako príde platba, ebook ti príde e-mailom.</p></li></ol>
+ <ol class="eb-steps"><li class="rv"><span class="n">01</span><h3>Objednaj</h3><p>Vyplň krátky formulár nižšie.</p></li><li class="rv"><span class="n">02</span><h3>Zaplať hneď</h3><p>Po odoslaní sa ti hneď zobrazí QR kód na platbu a IBAN.</p></li><li class="rv"><span class="n">03</span><h3>Tvoje PDF</h3><p>Hneď ako príde platba, dostaneš e-mail s prístupom do knižnice a PDF.</p></li></ol>
  <p class="fine rv" style="margin-top:28px">Online platbu kartou pripravujeme. Dovtedy každú objednávku vybavujem osobne.</p>
 </div></section>
 <section id="order" aria-labelledby="order-h"><div class="wrap narrow stack">
@@ -80,10 +80,10 @@
  <h2 class="h-l rv" id="order-h">Chcem <em>plán</em>.</h2>
  <p class="lead rv">Po odoslaní sa ti hneď zobrazia platobné údaje.</p>
  <div class="rv" style="margin-top:36px"><form name="ebook-objednavka" method="POST" data-netlify="true" netlify-honeypot="bot-field" class="form" id="ebook-form"
-  data-preview-msg="Toto je náhľad — formulár začne fungovať po zverejnení na theniaclub.com. Nič sa neodoslalo." data-ok-msg="Ďakujem. Tvoja správa je u Nikol — ozve sa ti osobne." data-err-msg="Niečo sa pokazilo. Skús to znova alebo napíš na Instagram @nikoleta_nia.">
- <input type="hidden" name="form-name" value="ebook-objednavka">
+  data-subject="🛍️ Nová objednávka e-booku · {name} · {x}" data-shop="booty-plan" data-lang="sk" data-subject-x="produkt" data-preview-msg="Toto je náhľad — formulár začne fungovať po zverejnení na theniaclub.com. Nič sa neodoslalo." data-ok-msg="Ďakujem. Tvoja správa je u Nikol — ozve sa ti osobne." data-err-msg="Niečo sa pokazilo. Skús to znova alebo napíš na Instagram @nikoleta_nia.">
+ <input type="hidden" name="form-name" value="ebook-objednavka"><input type="hidden" name="subject" value="THE NIA CLUB – ebook-objednavka">
  <p class="hp"><label>Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
- <div class="field"><label for="f-name">Tvoje meno *</label><input id="f-name" name="name" type="text" required autocomplete="name"></div><div class="field"><label for="f-email">E-mail *</label><input id="f-email" name="email" type="email" required autocomplete="email"></div><div class="field"><label for="f-instagram">Instagram (nepovinné)</label><input id="f-instagram" name="instagram" type="text" placeholder="@"></div><div class="field full"><label for="f-note">Poznámka (nepovinné), napr. že je to darček</label><textarea id="f-note" name="note"></textarea></div><input type="hidden" name="produkt" value="Booty plán na január – 22,90 €">
+ <div class="field"><label for="f-name">Tvoje meno *</label><input id="f-name" name="name" type="text" required autocomplete="name"></div><div class="field"><label for="f-email">E-mail *</label><input id="f-email" name="email" type="email" required autocomplete="email"></div><div class="field"><label for="f-instagram">Instagram (nepovinné)</label><input id="f-instagram" name="instagram" type="text" placeholder="@"></div><div class="field full"><label for="f-note">Poznámka (nepovinné), napr. že je to darček</label><textarea id="f-note" name="note"></textarea></div><input type="hidden" name="produkt" value="Booty plán na január – 22,90 €"><input type="hidden" name="cislo_objednavky" value=""><input type="hidden" name="cena" value=""><input type="hidden" name="sposob_platby" value=""><input type="hidden" name="stav_uhrady" value="">
  <label class="check full"><input type="checkbox" name="suhlas" value="áno" required><span>Súhlasím so spracovaním mojich údajov na vybavenie žiadosti podľa <a href="/sk/privacy/">zásad ochrany súkromia</a>.</span></label>
  <div class="full"><button class="btn" type="submit"><span>Odoslať objednávku</span><span class="ar">→</span></button></div>
  <p class="form-note" role="status" aria-live="polite"></p>
@@ -92,24 +92,27 @@
   <p class="eyebrow">Objednávka prijatá</p>
   <h3 class="h-m">Ďakujem. Teraz už len <em>zaplať</em>.</h3>
   <div class="eb-pay-in">
-   <figure><img src="/assets/pay-qr-ebook.svg" width="240" height="240" alt="QR kód na platbu (PAY by square)"><figcaption>Zaplať cez QR</figcaption></figure>
+   <figure><img data-qr src="/assets/pay-qr-ebook.svg" width="240" height="240" alt="QR kód na platbu (PAY by square)"><figcaption>Zaplať cez QR</figcaption></figure>
    <dl>
     <div><dt>Suma</dt><dd>22,90 €</dd></div>
     <div><dt>IBAN</dt><dd>SK50 0900 0000 0004 7951 7633 <button type="button" class="eb-copy" data-copy="SK5009000000000479517633" data-done="Skopírované">Kopírovať</button></dd></div>
     <div><dt>BIC / SWIFT</dt><dd>GIBASKBX</dd></div>
     <div><dt>Príjemca</dt><dd>Nikol Klimová</dd></div>
-    <div><dt>Poznámka pre príjemcu</dt><dd>tvoje meno</dd></div>
+    <div data-vs-row hidden><dt>Variabilný symbol</dt><dd><b data-vs></b> <button type="button" class="eb-copy" data-copy="" data-done="Skopírované">Kopírovať</button></dd></div>
+    <div><dt>Poznámka pre príjemcu</dt><dd data-note>tvoje meno</dd></div>
    </dl>
   </div>
-  <p class="fine">QR kód naskenuj v appke svojej banky alebo skopíruj IBAN. Hneď ako platba príde, pošlem ti ebook na e-mail.</p>
+  <p class="fine">QR kód naskenuj v appke svojej banky alebo skopíruj IBAN. Hneď ako platba príde, dostaneš e-mail s prístupom do svojej knižnice, kde si PDF stiahneš.</p>
+  <p class="fine" data-order-link hidden><a href="#">Stav mojej objednávky →</a></p>
  </div>
+
 </div></section>
 <section class="" id="faq" aria-labelledby="faq-h">
  <div class="wrap faq-grid">
   <div class="stack rv"><p class="eyebrow">Časté otázky</p><h2 class="h-l" id="faq-h">Otázky a <em>odpovede</em>.</h2></div>
-  <div class="faq rv"><details><summary>V akom jazyku je ebook?</summary><div class="ans"><p>V slovenčine. K dispozícii je aj anglická verzia.</p></div></details><details><summary>Potrebujem posilňovňu?</summary><div class="ans"><p>Nie. Každý cvik má aj domácu verziu s gumou, jednoručkami alebo ruksakom.</p></div></details><details><summary>Som začiatočníčka. Zvládnem to?</summary><div class="ans"><p>Áno. Pri každom cviku máš štartovacie váhy pre začiatočníčky aj pokročilé a v pláne je vysvetlené, kedy pridať.</p></div></details><details><summary>Ako dostanem ebook?</summary><div class="ans"><p>Ako PDF e-mailom po prijatí platby. Otvoríš ho v mobile, tablete aj počítači.</p></div></details><details><summary>Môžem ho darovať?</summary><div class="ans"><p>Áno. Napíš to do poznámky a dohodneme sa.</p></div></details></div>
+  <div class="faq rv"><details><summary>V akom jazyku je ebook?</summary><div class="ans"><p>V slovenčine. K dispozícii je aj anglická verzia.</p></div></details><details><summary>Potrebujem posilňovňu?</summary><div class="ans"><p>Nie. Každý cvik má aj domácu verziu s gumou, jednoručkami alebo ruksakom.</p></div></details><details><summary>Som začiatočníčka. Zvládnem to?</summary><div class="ans"><p>Áno. Pri každom cviku máš štartovacie váhy pre začiatočníčky aj pokročilé a v pláne je vysvetlené, kedy pridať.</p></div></details><details><summary>Ako dostanem ebook?</summary><div class="ans"><p>Po prijatí platby ti príde e-mail s prístupom do tvojej knižnice THE NIA CLUB, kde si PDF stiahneš kedykoľvek. Otvoríš ho v mobile, tablete aj počítači.</p></div></details><details><summary>Môžem ho darovať?</summary><div class="ans"><p>Áno. Napíš to do poznámky a dohodneme sa.</p></div></details></div>
  </div>
- <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "V akom jazyku je ebook?", "acceptedAnswer": {"@type": "Answer", "text": "V slovenčine. K dispozícii je aj anglická verzia."}}, {"@type": "Question", "name": "Potrebujem posilňovňu?", "acceptedAnswer": {"@type": "Answer", "text": "Nie. Každý cvik má aj domácu verziu s gumou, jednoručkami alebo ruksakom."}}, {"@type": "Question", "name": "Som začiatočníčka. Zvládnem to?", "acceptedAnswer": {"@type": "Answer", "text": "Áno. Pri každom cviku máš štartovacie váhy pre začiatočníčky aj pokročilé a v pláne je vysvetlené, kedy pridať."}}, {"@type": "Question", "name": "Ako dostanem ebook?", "acceptedAnswer": {"@type": "Answer", "text": "Ako PDF e-mailom po prijatí platby. Otvoríš ho v mobile, tablete aj počítači."}}, {"@type": "Question", "name": "Môžem ho darovať?", "acceptedAnswer": {"@type": "Answer", "text": "Áno. Napíš to do poznámky a dohodneme sa."}}]}</script>
+ <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "V akom jazyku je ebook?", "acceptedAnswer": {"@type": "Answer", "text": "V slovenčine. K dispozícii je aj anglická verzia."}}, {"@type": "Question", "name": "Potrebujem posilňovňu?", "acceptedAnswer": {"@type": "Answer", "text": "Nie. Každý cvik má aj domácu verziu s gumou, jednoručkami alebo ruksakom."}}, {"@type": "Question", "name": "Som začiatočníčka. Zvládnem to?", "acceptedAnswer": {"@type": "Answer", "text": "Áno. Pri každom cviku máš štartovacie váhy pre začiatočníčky aj pokročilé a v pláne je vysvetlené, kedy pridať."}}, {"@type": "Question", "name": "Ako dostanem ebook?", "acceptedAnswer": {"@type": "Answer", "text": "Po prijatí platby ti príde e-mail s prístupom do tvojej knižnice THE NIA CLUB, kde si PDF stiahneš kedykoľvek. Otvoríš ho v mobile, tablete aj počítači."}}, {"@type": "Question", "name": "Môžem ho darovať?", "acceptedAnswer": {"@type": "Answer", "text": "Áno. Napíš to do poznámky a dohodneme sa."}}]}</script>
 </section>
 </main><footer class="site-foot">
  <div class="wrap">
@@ -135,8 +138,8 @@
 <nav class="tabbar" aria-label="Hlavná navigácia"><a href="/sk/" data-track="tabbar_home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg><span>Domov</span></a><a href="/sk/coaching/" data-track="tabbar_coaching"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/></svg><span>Coaching</span></a><a href="/sk/bootycartel/" data-track="tabbar_bootycartel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>BootyCartel</span></a><a href="/sk/apply/" class="tb-apply" data-track="tabbar_apply"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14M7 15l8.5-8.5 2 2L9 17H7z"/></svg><span>Prihláška</span></a><button type="button" class="tb-menu" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>Menu</span></button></nav>
 
 <script>window.NIA={"rates": {"EUR": 1, "CZK": 24.43, "USD": 1.1, "GBP": 0.83}};</script>
-<script src="/assets/site.js?v=78d1e22a" defer></script>
-<script src="/assets/ask-nia.js?v=31fafa91" defer></script>
-<form name="ask-nia-kontakt" data-netlify="true" netlify-honeypot="bot-field" hidden aria-hidden="true"><input name="meno"><input name="email"><textarea name="sprava"></textarea><textarea name="konverzacia"></textarea><input name="jazyk"><input name="stranka"><input name="suhlas"><input name="bot-field"></form>
+<script src="/assets/site.js?v=1a422dc2" defer></script>
+<script src="/assets/ask-nia.js?v=8248af37" defer></script>
+<form name="ask-nia-kontakt" data-netlify="true" netlify-honeypot="bot-field" hidden aria-hidden="true"><input name="meno"><input name="email"><textarea name="sprava"></textarea><textarea name="konverzacia"></textarea><input name="jazyk"><input name="stranka"><input name="subject"><input name="suhlas"><input name="bot-field"></form>
 </body>
 </html>

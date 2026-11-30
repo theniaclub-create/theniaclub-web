@@ -63,6 +63,9 @@ export function buildSystem(k, lang, page, mode) {
   const c = k.contact || {};
   return `${RULES}
 
+## Hlasové otázky
+Niektoré otázky prichádzajú cez mikrofón a prehliadač ich prepisuje na text. Anglické slová môžu byť prepísané podľa výslovnosti a vety môžu byť bez interpunkcie (napr. „Mine set“ = mindset, „hip trast“ = hip thrust, „búty“ = booty). Pochop, čo zákazníčka myslela, a odpovedz na to. Na chyby v prepise ju neupozorňuj.
+
 ## Štýl komunikácie (od Nikol)
 ${k.style || ''}
 

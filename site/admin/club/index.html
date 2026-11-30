@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Objednávky · THE NIA CLUB Admin</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:ital,wght@0,300;0,400;0,500;1,400&family=Jost:wght@300;400;500;600&display=swap">
+<style>
+:root{--ivory:#F6F0E6;--ivory-2:#EFE6D7;--card:#FFFDF9;--champagne:#D9C3A0;--champagne-2:#B89A6E;--black:#0E0B0A;--burgundy:#6E1423;--burgundy-2:#8A1E30;--ink:#1B1310;--soft:#5E5049;--line:rgba(42,29,23,.14);--ok:#2E6B3F;--warn:#8A5A00;
+  --display:'Noto Serif Display',Georgia,serif;--body:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--ink);font:400 15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+.top{background:radial-gradient(120% 140% at 50% 0%,#6E1423,#2A0B12 70%,#0E0B0A);color:#F3EADD;padding:20px 16px;border-bottom:1px solid rgba(217,195,160,.35)}
+.top .in,.wrap{max-width:980px;margin:0 auto}
+.top .in{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font:400 22px/1 var(--display);letter-spacing:.04em}.brand em{color:var(--champagne)}
+.top small{display:block;margin-top:6px;color:#BCAE9F;font-size:12px;letter-spacing:.08em}
+.top .x{color:#BCAE9F}
+.wrap{padding:20px 16px 120px}
+h2{font:400 26px/1.15 var(--display);margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+label.f{display:block;font:500 11px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;margin:12px 0 6px}
+input[type=text],input[type=password],input[type=email],input[type=search],textarea,select{width:100%;border:1px solid rgba(184,154,110,.5);background:#fff;border-radius:12px;padding:10px 12px;font-size:16px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--champagne-2);box-shadow:0 0 0 3px rgba(217,195,160,.3)}
+.btn{border:0;border-radius:999px;background:var(--burgundy);color:#F3EADD;padding:12px 18px;font:600 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;white-space:nowrap;min-height:42px}
+.btn:hover{background:var(--burgundy-2)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ok{background:var(--ok)}.btn.ok:hover{background:#245632}
+.btn.ghost{background:transparent;color:var(--burgundy);border:1px solid rgba(110,20,35,.35)}
+.btn.small{padding:8px 12px;font-size:10px;min-height:34px}
+.x{border:0;background:none;color:var(--soft);cursor:pointer;font-size:13px;text-decoration:underline;padding:4px}
+.login{max-width:420px;margin:8vh auto 0}
+.msg{font-size:13px;margin-top:10px;min-height:1.2em}.msg.err{color:var(--burgundy)}.msg.ok{color:var(--ok)}
+.sys{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 11px;font-size:12px;background:#fff;border:1px solid var(--line)}
+.pill i{width:8px;height:8px;border-radius:50%;background:#C9C1B6}.pill.on i{background:var(--ok)}.pill.off i{background:#C89B3C}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 14px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--black);color:#F3EADD;border-color:var(--black)}
+.tabs button b{font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font:400 28px/1 var(--display)}.stat span{font-size:12px;color:var(--soft)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.tools input{flex:1;min-width:200px}
+.ord{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 10px;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:start}
+.ord.aw{border-left:4px solid #C89B3C}.ord.pd{border-left:4px solid var(--ok)}.ord.cx{opacity:.6}
+.vs{font:400 22px/1 var(--display);letter-spacing:.02em}
+.who{font-weight:600;margin-top:6px}
+.meta{font-size:13px;color:var(--soft)}
+.badge{display:inline-block;border-radius:999px;padding:5px 10px;font:600 10px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;margin-left:6px;vertical-align:middle}
+.badge.aw{background:#FBF3E4;color:var(--warn)}.badge.pd{background:#E5F1E8;color:var(--ok)}.badge.cx{background:#F3E4E4;color:#9B1C1C}
+.amt{font:400 22px/1 var(--display);text-align:right}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{grid-column:1/-1;font-size:13px;background:#FFF9E8;border-radius:10px;padding:8px 10px}
+.empty{color:var(--soft);text-align:center;padding:30px 10px}
+.modal{position:fixed;inset:0;background:rgba(14,11,10,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:16px}
+.modal .box{background:var(--card);border-radius:18px;max-width:560px;width:100%;padding:20px;max-height:90vh;overflow:auto}
+.modal pre{white-space:pre-wrap;background:var(--ivory);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font:600 10px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);padding:8px 6px;border-bottom:1px solid var(--line)}td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tw{overflow-x:auto}
+.demo{background:#FFF3D6;color:#6B4A0E;text-align:center;font-size:13px;padding:8px}
+@media (min-width:700px){.modal{align-items:center}}
+@media (max-width:600px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:22px}.g2{grid-template-columns:1fr}.ord{grid-template-columns:1fr}.amt{text-align:left}}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>Náhľad s ukážkovými objednávkami. Nič sa neukladá ani neodosiela.</div>
+<header class="top"><div class="in"><div><div class="brand">THE NIA <em>CLUB</em></div><small>Objednávky a knižnica</small></div><button class="x" id="out" hidden>Odhlásiť</button></div></header>
+<main class="wrap" id="app"></main>
+<script>
+(function(){
+'use strict';
+var MODE='prod', DEMO=MODE!=='prod', app=document.getElementById('app'), PW=null, DATA=null, TAB='orders', FILTER='awaiting', Q='';
+try{PW=sessionStorage.getItem('nia_club_admin')}catch(e){}
+if(DEMO) document.getElementById('demo').hidden=false;
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var eur=function(a){return String(a).replace('.',',')+' €'};
+var when=function(t){try{return new Date(t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+var METHOD={transfer:'Bankový prevod (QR)',stripe:'Karta (Stripe)',manual:'Pridané ručne'};
+var STATUS={awaiting:['aw','Čaká na platbu'],paid:['pd','Zaplatené'],cancelled:['cx','Zrušené'],review:['aw','Na kontrolu']};
+
+/* ---------- API (demo data in preview) ---------- */
+var D=null;
+function demoData(){var n=Date.now();return{orders:[
+ {id:'a1',vs:'26481203',product:'glute-architecture',title:'BOOTYCARTEL — Glute Architecture',amount:'29.99',name:'Lucia Novák',email:'lucia@example.com',lang:'sk',status:'awaiting',method:'transfer',createdAt:n-36e5,mail:{order:n},note:'',instagram:'@lucia'},
+ {id:'a2',vs:'26119044',product:'booty-plan',title:'Booty plán na január',amount:'22.90',name:'Kristína H.',email:'kristina@example.com',lang:'sk',status:'awaiting',method:'transfer',createdAt:n-5*36e5,mail:{},note:'Je to darček pre sestru',instagram:''},
+ {id:'a3',vs:'26007731',product:'booty-plan',title:'Booty plán na január',amount:'22.90',name:'Anna Smith',email:'anna@example.com',lang:'en',status:'paid',method:'transfer',createdAt:n-30*36e5,paidAt:n-26*36e5,mail:{access:n-26*36e5},note:'',instagram:''}],
+ customers:[{id:'c1',name:'Anna Smith',email:'anna@example.com',lang:'en',products:['booty-plan'],createdAt:n-26*36e5}],
+ products:{'glute-architecture':{title:'BOOTYCARTEL — Glute Architecture',price:'29.99'},'booty-plan':{title:'Booty plán na január',price:'22.90'}},status:{mail:false,stripe:false,secret:false}}}
+function api(method,body){
+  if(DEMO){D=D||demoData();return new Promise(function(res){setTimeout(function(){res(demoApi(method,body))},200)})}
+  return fetch('/api/club-admin',{method:method,headers:{'content-type':'application/json',authorization:'Bearer '+PW},body:body?JSON.stringify(body):undefined})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||r.status);e.status=r.status;e.code=j.error;throw e}return j})});
+}
+function demoApi(m,b){
+  if(m==='GET') return JSON.parse(JSON.stringify(D));
+  var o=D.orders.filter(function(x){return x.id===b.id})[0];
+  var mail={sent:false,to:o?o.email:b.email,subject:'Tvoj prístup: Booty plán',text:'Platba prišla, Booty plán na január máš odomknutý.\n\nOtvor svoju knižnicu (odkaz platí 7 dní, použiteľný raz):\nhttps://theniaclub.com/sk/members/#link=…\n\nPrihlásenie neskôr: e-mail '+(o?o.email:b.email)+' + kód NIA-7KQ2-M9XD\n\nNikol · THE NIA CLUB'};
+  if(b.action==='confirm'){o.status='paid';o.paidAt=Date.now();return{order:o,mail:mail}}
+  if(b.action==='cancel'){o.status='cancelled';return{order:o}}
+  if(b.action==='reopen'){o.status='awaiting';return{order:o}}
+  if(b.action==='note'){o.adminNote=b.note;return{order:o}}
+  if(b.action==='resend'||b.action==='order-mail') return{order:o,mail:mail};
+  if(b.action==='grant'){var n={id:'g'+Date.now(),vs:'26'+String(Math.random()).slice(2,8),product:b.product,title:D.products[b.product].title,amount:D.products[b.product].price,name:b.name,email:b.email,lang:b.lang,status:'paid',method:'manual',createdAt:Date.now(),paidAt:Date.now(),mail:{}};D.orders.unshift(n);return{order:n,mail:mail}}
+  if(b.action==='delete-order'){D.orders=D.orders.filter(function(x){return x!==o});return{ok:true}}
+  if(b.action==='delete-customer'){D.customers=D.customers.filter(function(x){return x.id!==b.cid});return{ok:true}}
+  return{};
+}
+
+/* ---------- login ---------- */
+function login(err){
+  document.getElementById('out').hidden=true;
+  app.innerHTML='<form class="card login" id="lf"><h2>Prihlásenie</h2><p class="meta">Rovnaké heslo ako pri ASK NIA a Christmas Club.</p><label class="f" for="pw">Heslo</label><input type="password" id="pw" autocomplete="current-password" required><div style="margin-top:14px"><button class="btn">Prihlásiť</button></div><p class="msg err">'+esc(err||'')+'</p></form>';
+  document.getElementById('lf').addEventListener('submit',function(e){e.preventDefault();PW=document.getElementById('pw').value;load()});
+}
+function load(){
+  if(!PW&&!DEMO) return login();
+  api('GET').then(function(d){DATA=d;try{sessionStorage.setItem('nia_club_admin',PW||'')}catch(e){}document.getElementById('out').hidden=DEMO;render()},
+    function(e){PW=null;try{sessionStorage.removeItem('nia_club_admin')}catch(x){}login(e.code==='locked'?'Príliš veľa pokusov, skús zajtra.':e.code==='not_configured'?'Heslo admina nie je nastavené v Netlify.':'Nesprávne heslo.')});
+}
+document.getElementById('out').addEventListener('click',function(){PW=null;try{sessionStorage.removeItem('nia_club_admin')}catch(e){}login()});
+
+/* ---------- views ---------- */
+function render(){
+  var s=DATA.status, os=DATA.orders;
+  var cnt={awaiting:0,paid:0,cancelled:0};os.forEach(function(o){cnt[o.status]=(cnt[o.status]||0)+1});
+  var paidSum=os.filter(function(o){return o.status==='paid'&&o.method!=='manual'}).reduce(function(a,o){return a+Number(o.amount)},0);
+  var h='<div class="sys">'+pill(s.mail,'E-maily zákazníčkam','automaticky','zatiaľ ručne')+pill(s.stripe,'Platba kartou','zapnutá','vypnutá')+'</div>'+
+    '<div class="stats"><div class="stat"><b>'+cnt.awaiting+'</b><span>čaká na platbu</span></div><div class="stat"><b>'+cnt.paid+'</b><span>zaplatených</span></div><div class="stat"><b>'+eur(paidSum.toFixed(2))+'</b><span>prijaté spolu</span></div></div>'+
+    '<div class="tabs" role="tablist">'+tab('orders','Objednávky')+tab('customers','Zákazníčky')+tab('grant','Pridať ručne')+'</div>';
+  if(TAB==='orders') h+=ordersView(cnt);
+  if(TAB==='customers') h+=customersView();
+  if(TAB==='grant') h+=grantView();
+  app.innerHTML=h;
+}
+function pill(on,l,a,b){return '<span class="pill '+(on?'on':'off')+'"><i></i>'+l+': '+(on?a:b)+'</span>'}
+function tab(k,l){return '<button data-tab="'+k+'" class="'+(TAB===k?'on':'')+'">'+l+'</button>'}
+function ordersView(cnt){
+  var f=function(k,l){return '<button data-filter="'+k+'" class="'+(FILTER===k?'on':'')+'">'+l+(cnt[k]!=null?' <b>'+cnt[k]+'</b>':'')+'</button>'};
+  var q=Q.toLowerCase().replace(/\s/g,'');
+  var list=DATA.orders.filter(function(o){return (FILTER==='all'||o.status===FILTER)&&(!q||(o.vs+o.name+o.email).toLowerCase().replace(/\s/g,'').indexOf(q)>=0)});
+  return '<div class="tabs">'+f('awaiting','Čakajú na platbu')+f('paid','Zaplatené')+f('cancelled','Zrušené')+f('all','Všetky')+'</div>'+
+    '<div class="tools"><input type="search" id="q" placeholder="Hľadaj podľa VS, mena alebo e-mailu" value="'+esc(Q)+'"></div>'+
+    (FILTER==='awaiting'?'<p class="meta" style="margin:0 0 12px">Keď ti v banke príde platba, nájdi tu objednávku podľa <b>variabilného symbolu</b> a sumy a klikni na <b>Zaplatené</b>. Zákazníčke sa odomkne knižnica a príde jej e-mail s prístupom.</p>':'')+
+    (list.length?list.map(orderCard).join(''):'<div class="empty">Nič tu nie je.</div>');
+}
+function orderCard(o){
+  var st=STATUS[o.status]||['aw',o.status], c=o.status==='paid'?'pd':o.status==='cancelled'?'cx':'aw';
+  var acts='';
+  if(o.status==='awaiting'||o.status==='review') acts='<button class="btn ok" data-act="confirm" data-id="'+o.id+'">✓ Zaplatené</button>'+(o.method==='transfer'?'<button class="btn ghost small" data-act="order-mail" data-id="'+o.id+'">Platobné údaje znova</button>':'')+'<button class="x" data-act="cancel" data-id="'+o.id+'">Zrušiť</button>';
+  if(o.status==='paid') acts='<button class="btn ghost small" data-act="resend" data-id="'+o.id+'">Poslať prístup znova</button>';
+  if(o.status==='cancelled') acts='<button class="btn ghost small" data-act="reopen" data-id="'+o.id+'">Obnoviť</button><button class="x" data-act="delete-order" data-id="'+o.id+'">Zmazať</button>';
+  acts+='<button class="x" data-act="note" data-id="'+o.id+'">'+(o.adminNote?'Upraviť poznámku':'Pridať poznámku')+'</button>';
+  var mailInfo=o.status==='paid'?(o.mail&&o.mail.access?' · prístup poslaný '+when(o.mail.access):(o.method==='manual'?'':' · prístup zatiaľ neodišiel e-mailom')):'';
+  return '<div class="ord '+c+'"><div><div class="vs">VS '+esc(o.vs||'—')+'<span class="badge '+st[0]+'">'+st[1]+'</span></div>'+
+    '<div class="who">'+esc(o.name)+' · <a href="mailto:'+esc(o.email)+'">'+esc(o.email)+'</a>'+(o.instagram?' · '+esc(o.instagram):'')+'</div>'+
+    '<div class="meta">'+esc(o.title)+(o.lang==='en'?' (EN)':'')+' · '+METHOD[o.method]+' · objednané '+when(o.createdAt)+(o.paidAt?' · zaplatené '+when(o.paidAt):'')+mailInfo+(o.accountDeleted?' · účet zmazaný':'')+'</div></div>'+
+    '<div class="amt">'+eur(o.amount)+'</div>'+
+    (o.note?'<div class="note"><b>Poznámka zákazníčky:</b> '+esc(o.note)+'</div>':'')+(o.adminNote?'<div class="note" style="background:var(--ivory-2)"><b>Tvoja poznámka:</b> '+esc(o.adminNote)+'</div>':'')+
+    '<div class="acts">'+acts+'</div></div>';
+}
+function customersView(){
+  if(!DATA.customers.length) return '<div class="empty">Zatiaľ žiadne zákazníčky s prístupom.</div>';
+  return '<div class="card tw"><table><thead><tr><th>Meno</th><th>E-mail</th><th>Knižnica</th><th>Od</th><th></th></tr></thead><tbody>'+DATA.customers.map(function(c){
+    return '<tr><td>'+esc(c.name)+'</td><td>'+esc(c.email)+'</td><td>'+c.products.map(function(p){return esc((DATA.products[p]||{}).title||p)}).join('<br>')+'</td><td>'+when(c.createdAt)+'</td><td><button class="x" data-act="delete-customer" data-cid="'+c.id+'">Zmazať účet</button></td></tr>'}).join('')+'</tbody></table></div>';
+}
+function grantView(){
+  var opts=Object.keys(DATA.products).map(function(k){return '<option value="'+k+'">'+esc(DATA.products[k].title)+' · '+eur(DATA.products[k].price)+'</option>'}).join('');
+  return '<form class="card" id="gf"><h2>Pridať prístup ručne</h2><p class="meta">Napríklad pre objednávky spred spustenia systému, darček alebo platbu, ktorá prišla inak. Zákazníčke sa vytvorí účet, odomkne produkt a pripraví e-mail s prístupom.</p>'+
+    '<div class="g2"><div><label class="f" for="gn">Meno</label><input type="text" id="gn" required></div><div><label class="f" for="ge">E-mail</label><input type="email" id="ge" required></div></div>'+
+    '<div class="g2"><div><label class="f" for="gp">Produkt</label><select id="gp">'+opts+'</select></div><div><label class="f" for="gl">Jazyk e-mailu</label><select id="gl"><option value="sk">Slovenčina</option><option value="en">English</option></select></div></div>'+
+    '<label class="f" for="gt">Poznámka (len pre teba)</label><input type="text" id="gt" maxlength="300">'+
+    '<div style="margin-top:14px"><button class="btn">Pridať a odomknúť</button></div><p class="msg" id="gm"></p></form>';
+}
+function mailBox(m,title){
+  if(!m) return;
+  var el=document.createElement('div');el.className='modal';
+  if(m.sent){el.innerHTML='<div class="box"><h2>'+esc(title)+'</h2><p class="msg ok">E-mail zákazníčke odišiel automaticky.</p><button class="btn" data-close>OK</button></div>'}
+  else{
+    var gm='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(m.to)+'&su='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.text);
+    el.innerHTML='<div class="box"><h2>'+esc(title)+'</h2><p class="meta">Automatické e-maily ešte nie sú zapnuté, tak tento e-mail pošli ty. Klikni na „Otvoriť v Gmaile“, text sa doplní sám.</p>'+
+      '<p><b>Komu:</b> '+esc(m.to)+'<br><b>Predmet:</b> '+esc(m.subject)+'</p><pre>'+esc(m.text)+'</pre>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="'+gm+'" target="_blank" rel="noopener">Otvoriť v Gmaile</a><button class="btn ghost" data-copytext>Kopírovať text</button><button class="x" data-close>Zavrieť</button></div></div>';
+    el.querySelector('[data-copytext]').addEventListener('click',function(){navigator.clipboard&&navigator.clipboard.writeText(m.text).then(function(){el.querySelector('[data-copytext]').textContent='Skopírované'})});
+  }
+  el.addEventListener('click',function(e){if(e.target===el||e.target.hasAttribute('data-close'))el.remove()});
+  document.body.appendChild(el);
+}
+function replace(o){DATA.orders=DATA.orders.map(function(x){return x.id===o.id?o:x});if(!DATA.orders.some(function(x){return x.id===o.id}))DATA.orders.unshift(o)}
+
+app.addEventListener('input',function(e){if(e.target.id==='q'){Q=e.target.value;var p=e.target.selectionStart;render();var q=document.getElementById('q');q.focus();try{q.setSelectionRange(p,p)}catch(x){}}});
+app.addEventListener('submit',function(e){
+  if(e.target.id!=='gf')return;e.preventDefault();var m=document.getElementById('gm'),b=e.target.querySelector('button');b.disabled=true;
+  api('POST',{action:'grant',name:document.getElementById('gn').value,email:document.getElementById('ge').value,product:document.getElementById('gp').value,lang:document.getElementById('gl').value,note:document.getElementById('gt').value})
+   .then(function(r){replace(r.order);b.disabled=false;e.target.reset();m.className='msg ok';m.textContent='Pridané. Objednávka VS '+r.order.vs+' je zaplatená.';mailBox(r.mail,'Prístup pre '+r.order.name);return api('GET').then(function(d){DATA=d})},
+         function(){b.disabled=false;m.className='msg err';m.textContent='Skontroluj meno a e-mail.'});
+});
+app.addEventListener('click',function(e){
+  var t=e.target.closest('[data-tab],[data-filter],[data-act]');if(!t)return;
+  if(t.dataset.tab){TAB=t.dataset.tab;return render()}
+  if(t.dataset.filter){FILTER=t.dataset.filter;return render()}
+  var act=t.dataset.act,id=t.dataset.id,o=DATA.orders.filter(function(x){return x.id===id})[0],body={action:act,id:id};
+  if(act==='confirm'&&!confirm('Prišla platba '+eur(o.amount)+' s VS '+o.vs+' od '+o.name+'?\n\nPo potvrdení sa jej odomkne knižnica a pripraví e-mail s prístupom.'))return;
+  if(act==='cancel'&&!confirm('Zrušiť objednávku VS '+o.vs+'?'))return;
+  if(act==='delete-order'&&!confirm('Natrvalo zmazať zrušenú objednávku VS '+o.vs+'?'))return;
+  if(act==='resend'&&!confirm('Vytvoriť nový prístupový kód a poslať prístup znova? Starý kód prestane platiť.'))return;
+  if(act==='delete-customer'){if(!confirm('Natrvalo zmazať účet, prístup a tréningové údaje tejto zákazníčky? Zaplatené objednávky ostanú.'))return;body={action:act,cid:t.dataset.cid}}
+  if(act==='note'){var n=prompt('Poznámka k objednávke (vidíš ju len ty):',o.adminNote||'');if(n==null)return;body.note=n}
+  t.disabled=true;
+  api('POST',body).then(function(r){
+    if(r.order) replace(r.order);
+    if(act==='delete-order') DATA.orders=DATA.orders.filter(function(x){return x.id!==id});
+    if(act==='delete-customer') DATA.customers=DATA.customers.filter(function(x){return x.id!==body.cid});
+    render();
+    if(r.mail) mailBox(r.mail,act==='order-mail'?'Platobné údaje pre '+o.name:'Prístup pre '+o.name);
+    if(act==='confirm') api('GET').then(function(d){DATA=d;render()});
+  },function(er){t.disabled=false;alert(er.code==='already_paid'?'Táto objednávka je už zaplatená.':'Nepodarilo sa. Skús znova.')});
+});
+load();
+})();
+</script>
+</body>
+</html>

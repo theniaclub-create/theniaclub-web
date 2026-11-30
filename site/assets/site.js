@@ -89,7 +89,15 @@ Array.prototype.filter.call(d.querySelectorAll('form'),function(f){return f.hasA
       if(s&&s.selectedIndex>=0) v=s.options[s.selectedIndex].text; /* send readable choice, not the code */
       var rb=f.querySelector('input[type=radio][name="'+k+'"]:checked'); if(rb) v=rb.parentNode.textContent.trim();
       body.append(k,v)});
+    /* readable e-mail subject: who and what, so every submission lands as its own e-mail */
+    var subj=f.getAttribute('data-subject');
+    if(subj){
+      var who=(body.get('name')||'').trim()||(body.get('email')||'').trim()||'?', xk=f.getAttribute('data-subject-x'), x=xk?(body.get(xk)||'').trim():'';
+      subj=subj.replace('{name}',who).replace(' · {x}',x?' · '+x:'').replace(/\s+/g,' ').slice(0,180);
+      body.set('subject',subj);
+    }
     var name=f.getAttribute('name'), ps=f.querySelector('[data-pay-select]'), payKey=ps?ps.value:'';
+    if(f.getAttribute('data-shop')){ shopSubmit(f,body,note,btn,name); return; }
     if(!LIVE){
       note.textContent=f.getAttribute('data-preview-msg'); note.className='form-note show'; track('form_preview_submit',{form:name}); showPay(f,payKey); return;
     }
@@ -174,6 +182,38 @@ if(ps){
   /* came from a product button (?p=): she already chose, so skip the quiz and go straight to the form */
   if(p && ps.value===p && !location.hash){ var q=d.getElementById('match'); if(q) q.hidden=true;
     setTimeout(function(){ var a=d.getElementById('apply'); a&&a.scrollIntoView({block:'start'}); },60); }
+}
+/* ---------- shop orders: create the order (number + personal QR), then notify Nikol via Netlify Forms ---------- */
+function shopSubmit(f,body,note,btn,name){
+  var lang=f.getAttribute('data-lang')||'sk', EN=lang==='en';
+  var fill=function(r){
+    var pay=document.getElementById((f.id||'').replace(/-form$/,'-pay')); if(!pay) return;
+    var vs=r.pay.vs, amt=r.pay.amount, q=pay.querySelector('[data-qr]');
+    if(q&&r.pay.qr){ var w=document.createElement('div'); w.innerHTML=r.pay.qr; var svg=w.querySelector('svg'); if(svg){ svg.setAttribute('width','240'); svg.setAttribute('height','240'); svg.setAttribute('role','img'); svg.setAttribute('aria-label',q.getAttribute('alt')); q.replaceWith(svg); } }
+    var row=pay.querySelector('[data-vs-row]'); if(row){ row.hidden=false; row.querySelector('[data-vs]').textContent=vs; row.querySelector('.eb-copy').setAttribute('data-copy',vs); }
+    var n=pay.querySelector('[data-note]'); if(n) n.textContent=r.pay.note;
+    var ol=pay.querySelector('[data-order-link]'); if(ol&&r.url){ ol.hidden=false; ol.querySelector('a').href=r.url; }
+  };
+  var meta=function(r){
+    var price=r?r.order.amount.replace('.',',')+' €':''; /* notification is for Nikol: always Slovak format */
+    body.set('cislo_objednavky',r?r.order.vs:'(nevytvorené)'); body.set('cena',price);
+    body.set('sposob_platby',EN?'Bankový prevod (QR) · EN':'Bankový prevod (QR)'); body.set('stav_uhrady','Čaká na platbu');
+    var sub=(body.get('subject')||'').replace(/ – [^·]*€/,''); if(r) sub+=' · '+price+' · č. '+r.order.vs; body.set('subject',sub.slice(0,190));
+  };
+  var ok=function(r){ note.textContent=f.getAttribute('data-ok-msg'); note.className='form-note show ok'; track('form_submit',{form:name}); if(r) fill(r); f.reset(); showPay(f,''); };
+  if(!LIVE){ /* preview: show how it will look, with a sample order */
+    note.textContent=f.getAttribute('data-preview-msg'); note.className='form-note show'; track('form_preview_submit',{form:name});
+    fill({pay:{vs:'26004821',note:(f.getAttribute('data-shop')==='glute-architecture'?'Glute Architecture':'Booty plán')+' 26004821'},url:''}); f.hidden=true; showPay(f,''); return;
+  }
+  btn&&(btn.disabled=true);
+  var o={action:'order',product:f.getAttribute('data-shop'),lang:lang,name:body.get('name')||'',email:body.get('email')||'',instagram:body.get('instagram')||'',note:body.get('note')||'',terms:true,website:body.get('bot-field')||''};
+  var netlify=function(){ return fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}); };
+  fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)})
+    .then(function(r){ return r.ok?r.json():Promise.reject(r.status); })
+    .then(function(r){ meta(r); return netlify().catch(function(){}).then(function(){ ok(r); }); },
+          function(){ /* order system unavailable: fall back to the plain form + fixed payment details */
+            meta(null); return netlify().then(function(r){ if(!r.ok) throw 0; ok(null); }); })
+    .catch(function(){ note.textContent=f.getAttribute('data-err-msg'); note.className='form-note show'; btn&&(btn.disabled=false); track('form_error',{form:name}); });
 }
 })();
 /* reviews marquee: tap to pause on touch devices */

@@ -1,0 +1,403 @@
+/* THE NIA CLUB — member area (sign-in, library, Glute Architecture workout mode, readiness, report)
+   and the order status page. Config: <script type="application/json" id="club-cfg">. */
+(function () {
+  'use strict';
+  var cfgEl = document.getElementById('club-cfg'); if (!cfgEl) return;
+  var CFG = JSON.parse(cfgEl.textContent), EN = CFG.lang === 'en', root = document.getElementById('club');
+  var DEMO = !!CFG.demo;
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+  var track = function (n, p) { try { window.dispatchEvent(new CustomEvent('nia:track', { detail: { name: n, params: p || {} } })); } catch (e) {} };
+  var L = function (en, sk) { return EN ? en : sk; };
+  var fmtKg = function (n) { return n == null ? '–' : String(n).replace('.', ','); };
+  var fmtDate = function (t) { try { return new Date(t).toLocaleDateString(EN ? 'en-GB' : 'sk-SK', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  var h = function (html, keep) { root.innerHTML = html; if (!keep) window.scrollTo(0, 0); };
+  var $ = function (s, el) { return (el || root).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || root).querySelectorAll(s)); };
+
+  /* ---------------------------------------------------------------- API (or in-browser demo in preview) */
+  var TOKEN = ls.get('nia_club_t');
+  function api(method, q, body) {
+    if (DEMO) return demoApi(method, q, body);
+    var o = { method: method, headers: { 'content-type': 'application/json' } };
+    if (TOKEN) o.headers.authorization = 'Bearer ' + TOKEN;
+    if (body) o.body = JSON.stringify(body);
+    return fetch(CFG.api + (q ? '?' + q : ''), o).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.status = r.status; e.code = j.error; throw e; } return j; });
+    });
+  }
+  var demo = null;
+  function demoApi(method, q, b) {
+    if (!demo) demo = { me: { name: 'Lucia', email: 'lucia@example.com', lang: CFG.lang, consent: {}, library: [{ id: 'glute-architecture', title: 'BOOTYCARTEL — Glute Architecture', program: true, files: [{ id: 'sk', label: 'PDF (SK)' }] }, { id: 'booty-plan', title: EN ? 'Booty plan for January' : 'Booty plán na január', program: false, files: [{ id: 'sk', label: 'PDF (SK)' }, { id: 'en', label: 'PDF (EN)' }] }] }, w: {}, r: [] };
+    var ok = function (v) { return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(v))); }, 150); }); };
+    var what = (q || '').replace(/^what=/, '').split('&')[0];
+    if (method === 'GET') {
+      if (what === 'program') return ok({ program: CFG.demo.program });
+      if (what === 'workouts') return ok({ workouts: Object.keys(demo.w).map(function (k) { return demo.w[k]; }) });
+      if (what === 'report') return ok({ report: demoReport(), name: demo.me.name });
+      return ok({ me: demo.me });
+    }
+    if (b.action === 'login' || b.action === 'link') return ok({ token: 'demo', me: demo.me });
+    if (b.action === 'recover') return ok({ ok: true, mail: true });
+    if (b.action === 'workout') { var w = b.workout; w.id = w.id || ('d' + Date.now()); w.doneAt = w.done ? (w.doneAt || Date.now()) : null; demo.w[w.id] = w; return ok({ workout: w }); }
+    if (b.action === 'readiness') { var r = scoreDemo(b.answers); demo.r.push(r); return ok({ check: r }); }
+    if (b.action === 'download') return Promise.reject(Object.assign(new Error('demo'), { code: 'demo' }));
+    return ok({ ok: true, me: demo.me });
+  }
+  function scoreDemo(a) { var ks = ['sleep', 'energy', 'soreness', 'stress', 'motivation'], s = 0; ks.forEach(function (k) { s += a[k]; }); s /= 5; return { score: Math.round(s * 10) / 10, pain: !!a.pain, ill: !!a.ill, result: a.pain || a.ill ? 'recovery' : s >= 3.6 ? 'ready' : s >= 2.6 ? 'adjust' : 'recovery', at: Date.now() }; }
+  function demoReport() {
+    var ws = Object.keys(demo.w).map(function (k) { return demo.w[k]; }).filter(function (w) { return w.done; });
+    var pw = { 1: 0, 2: 0, 3: 0, 4: 0 }, ex = {}, sets = 0;
+    ws.forEach(function (w) { pw[w.week]++; Object.keys(w.sets).forEach(function (c) { var d = w.sets[c].filter(function (s) { return s.done; }); sets += d.length; if (!d.length) return; var e = ex[c] || (ex[c] = { code: c, name: exName(c), sessions: 0, first: null, top: null, last: null, rir: null }); e.sessions++; d.forEach(function (s) { if (s.kg == null) return; var v = { kg: s.kg, reps: s.reps, at: w.doneAt }; if (!e.first) e.first = v; if (!e.top || s.kg > e.top.kg) e.top = v; e.last = v; }); }); });
+    var rc = { ready: 0, adjust: 0, recovery: 0 }; demo.r.forEach(function (r) { rc[r.result]++; });
+    return { workouts: ws.length, planned: 12, setsDone: sets, perWeek: pw, exercises: Object.keys(ex).map(function (k) { return ex[k]; }), readiness: rc, checks: demo.r.length, notes: [], firstAt: ws.length ? ws[0].doneAt : null, lastAt: null };
+  }
+
+  /* ---------------------------------------------------------------- order status page */
+  if (CFG.page === 'order') return orderPage();
+  function orderPage() {
+    var m = /o=([A-Za-z0-9_-]+)&k=([A-Za-z0-9_-]+)/.exec(location.hash), timer = null;
+    if (!m && !DEMO) { h('<div class="cl-card"><h2>' + L('Order not found', 'Objednávku som nenašla') + '</h2><p class="muted">' + L('Open the link from your order e-mail, or write to theniaclub@gmail.com.', 'Otvor odkaz z e-mailu s objednávkou alebo napíš na theniaclub@gmail.com.') + '</p></div>'); return; }
+    function load() {
+      var p = DEMO ? Promise.resolve(CFG.demo.order) : fetch('/api/shop?order=' + m[1] + '&key=' + m[2]).then(function (r) { if (!r.ok) throw 0; return r.json(); });
+      p.then(render, function () { h('<div class="cl-card"><h2>' + L('Order not found', 'Objednávku som nenašla') + '</h2><p class="muted">theniaclub@gmail.com</p></div>'); });
+    }
+    function render(r) {
+      var o = r.order, st = o.status, amt = EN ? '€' + o.amount : o.amount.replace('.', ',') + ' €';
+      if (st === 'paid' && r.link) { clearInterval(timer); ls.set('nia_club_t', null); location.href = CFG.members + '#link=' + r.link; return; }
+      var badge = st === 'paid' ? '<span class="cl-badge pd">' + L('Paid', 'Zaplatené') + '</span>' : st === 'cancelled' ? '<span class="cl-badge cx">' + L('Cancelled', 'Zrušená') + '</span>' : '<span class="cl-badge aw"><span class="cl-spin"></span> ' + L('Awaiting payment', 'Čaká na platbu') + '</span>';
+      var html = '<p class="cl-eb">' + L('Order', 'Objednávka') + ' ' + esc(o.vs || '') + '</p><h1>' + esc(o.title) + '</h1><p>' + badge + '</p>';
+      if (st === 'awaiting' && r.pay) {
+        var p = r.pay;
+        html += '<div class="cl-card" style="margin-top:18px"><div class="cl-pay"><div class="qr">' + p.qr + '<p class="muted" style="text-align:center;margin:6px 0 0">PAY by square</p></div><dl class="cl-dl">' +
+          row(L('Amount', 'Suma'), amt) + row('IBAN', esc(p.iban) + ' <button type="button" class="cl-link" data-copy="' + esc(p.ibanRaw) + '">' + L('Copy', 'Kopírovať') + '</button>') +
+          row(L('Reference (VS)', 'Variabilný symbol'), esc(p.vs) + ' <button type="button" class="cl-link" data-copy="' + esc(p.vs) + '">' + L('Copy', 'Kopírovať') + '</button>') +
+          row(L('Recipient', 'Príjemca'), esc(p.recipient)) + row(L('Message', 'Správa pre príjemcu'), esc(p.note)) + row('BIC', esc(p.bic)) + '</dl></div></div>' +
+          '<div class="cl-card"><h3>' + L('What happens next', 'Čo bude ďalej') + '</h3><p class="muted">' + L('Scan the QR code in your banking app. As soon as the payment is confirmed you get an e-mail with access to your library. If you keep this page open, it signs you in by itself.', 'QR kód naskenuj v appke svojej banky. Hneď ako je platba potvrdená, príde ti e-mail s prístupom do knižnice. Ak necháš túto stránku otvorenú, prihlási ťa sama.') + '</p></div>';
+      } else if (st === 'paid') {
+        html += '<div class="cl-card" style="margin-top:18px"><p>' + L('Your payment is confirmed. Sign in to your library with the link or code from your e-mail.', 'Platba je potvrdená. Do knižnice sa prihlásiš odkazom alebo kódom z e-mailu.') + '</p><div class="cl-btns"><a class="cl-btn" href="' + esc(CFG.members) + '">' + L('Open my library', 'Otvoriť knižnicu') + '</a></div></div>';
+      }
+      h(html);
+    }
+    function row(k, v) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; }
+    root.addEventListener('click', function (e) { var b = e.target.closest('[data-copy]'); if (!b) return; var v = b.getAttribute('data-copy'); if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () { var t = b.textContent; b.textContent = L('Copied', 'Skopírované'); setTimeout(function () { b.textContent = t; }, 1800); }); });
+    load(); if (!DEMO) timer = setInterval(function () { if (!document.hidden) load(); }, 20000);
+  }
+
+  /* ---------------------------------------------------------------- members */
+  var ME = null, PROG = null, WORKOUTS = [];
+  function exName(code) { if (!PROG) return code; for (var i = 0; i < PROG.days.length; i++) for (var j = 0; j < PROG.days[i].exercises.length; j++) { var e = PROG.days[i].exercises[j]; if (e.code === code) return e.name; if (e.alternative && e.alternative.code === code) return e.alternative.name; } return code; }
+  function owns(id) { return ME && ME.library.some(function (p) { return p.id === id; }); }
+
+  function start() {
+    var lm = /link=([A-Za-z0-9_-]+)/.exec(location.hash);
+    if (lm) {
+      history.replaceState(null, '', location.pathname);
+      h('<p class="muted">' + L('Signing you in…', 'Prihlasujem…') + '</p>');
+      api('POST', '', { action: 'link', token: lm[1] }).then(signedIn, function () { loginView(L('This sign-in link has expired or was already used. Sign in with your code, or request a new link.', 'Tento odkaz už vypršal alebo bol použitý. Prihlás sa kódom alebo si vyžiadaj nový odkaz.')); });
+      return;
+    }
+    if (!TOKEN && !DEMO) return loginView();
+    api('GET', 'what=me').then(function (r) { ME = r.me; home(); }, function () { TOKEN = null; ls.set('nia_club_t', null); loginView(); });
+  }
+  function signedIn(r) { TOKEN = r.token; ls.set('nia_club_t', r.token); ME = r.me; track('club_login'); home(); }
+
+  function loginView(msg) {
+    h('<p class="cl-eb">THE NIA CLUB · ' + L('Members', 'Členská zóna') + '</p><h1>' + L('Your <em>library</em>.', 'Tvoja <em>knižnica</em>.') + '</h1>' +
+      '<p class="lead">' + L('Sign in with your e-mail and the personal code from your access e-mail.', 'Prihlás sa e-mailom a osobným kódom, ktorý ti prišiel v e-maile s prístupom.') + '</p>' +
+      '<form class="cl-card" id="cl-login" novalidate><label class="cl-f"><span>E-mail</span><input class="cl-in" type="email" name="email" autocomplete="email" required></label>' +
+      '<label class="cl-f"><span>' + L('Access code', 'Prístupový kód') + '</span><input class="cl-in cl-code" name="code" placeholder="NIA-XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" required></label>' +
+      '<div class="cl-btns"><button class="cl-btn" type="submit">' + L('Sign in', 'Prihlásiť sa') + '</button></div><p class="cl-msg' + (msg ? ' err' : '') + '" role="status" aria-live="polite">' + esc(msg || '') + '</p></form>' +
+      '<form class="cl-card" id="cl-rec" novalidate><h3>' + L('Lost your code?', 'Stratila si kód?') + '</h3><p class="muted">' + L('Enter your e-mail and I will send you a sign-in link (valid 30 minutes).', 'Zadaj e-mail a pošlem ti prihlasovací odkaz (platí 30 minút).') + '</p>' +
+      '<div class="cl-row"><input class="cl-in" style="flex:1;min-width:200px" type="email" name="email" autocomplete="email" required aria-label="E-mail"><button class="cl-btn gh" type="submit">' + L('Send link', 'Poslať odkaz') + '</button></div><p class="cl-msg" role="status" aria-live="polite"></p></form>' +
+      '<p class="muted">' + L('Not a member yet?', 'Ešte nemáš prístup?') + ' <a href="' + esc(CFG.shop) + '">' + L('See the ebooks', 'Pozri si ebooky') + '</a></p>');
+    $('#cl-login').addEventListener('submit', function (e) {
+      e.preventDefault(); var f = e.target, msg = $('.cl-msg', f), b = $('button', f);
+      if (!f.email.value || !f.code.value) { msg.className = 'cl-msg err'; msg.textContent = L('Fill in both fields.', 'Vyplň obe polia.'); return; }
+      b.disabled = true; msg.textContent = '';
+      api('POST', '', { action: 'login', email: f.email.value, code: f.code.value }).then(signedIn, function (er) {
+        b.disabled = false; msg.className = 'cl-msg err';
+        msg.textContent = er.code === 'locked' ? L('Too many attempts. Try again tomorrow or request a sign-in link.', 'Príliš veľa pokusov. Skús to zajtra alebo si vyžiadaj prihlasovací odkaz.') : L('E-mail or code does not match.', 'E-mail alebo kód nesedí.');
+      });
+    });
+    $('#cl-rec').addEventListener('submit', function (e) {
+      e.preventDefault(); var f = e.target, msg = $('.cl-msg', f);
+      if (!f.email.value) return;
+      api('POST', '', { action: 'recover', email: f.email.value }).then(function (r) {
+        msg.className = 'cl-msg ok';
+        msg.textContent = r.mail ? L('If the address has access, a sign-in link is on its way. Check spam too.', 'Ak má adresa prístup, prihlasovací odkaz je na ceste. Pozri aj spam.') : L('Write to theniaclub@gmail.com and I will send you a new code.', 'Napíš na theniaclub@gmail.com a pošlem ti nový kód.');
+      }, function () { msg.className = 'cl-msg err'; msg.textContent = L('Something went wrong. Try again later.', 'Niečo sa pokazilo. Skús to neskôr.'); });
+    });
+  }
+
+  function top(back) {
+    return '<div class="cl-top cl-noprint">' + (back ? '<button class="cl-back" data-go="home">← ' + L('Library', 'Knižnica') + '</button>' : '<span></span>') +
+      '<button class="cl-link" data-go="logout">' + L('Sign out', 'Odhlásiť sa') + '</button></div>';
+  }
+
+  function home() {
+    var lib = ME.library || [];
+    var html = top(false) + '<p class="cl-eb">THE NIA CLUB · ' + L('My library', 'Moja knižnica') + '</p><h1>' + L('Hi', 'Ahoj') + (ME.name ? ' ' + esc(ME.name) : '') + '.</h1>';
+    if (!lib.length) html += '<div class="cl-card"><p>' + L('Your library is empty.', 'Tvoja knižnica je zatiaľ prázdna.') + ' <a href="' + esc(CFG.shop) + '">' + L('See the ebooks', 'Pozri si ebooky') + '</a></p></div>';
+    var ga = lib.filter(function (p) { return p.program; })[0];
+    if (ga) html += '<div class="cl-card dk" id="cl-prog"><p class="cl-eb">Glute Architecture · ' + L('Interactive program', 'Interaktívny program') + '</p><h2 style="color:var(--on-dark)">' + L('Your <em>training</em>', 'Tvoj <em>tréning</em>') + '</h2><p class="muted">' + L('Loading…', 'Načítavam…') + '</p></div>';
+    html += '<div class="cl-lib">' + lib.map(function (p) {
+      return '<div class="cl-card cl-prod"><div><p class="cl-eb">E-book</p><h3>' + esc(p.title) + '</h3></div><div class="cl-btns">' +
+        p.files.map(function (f) { return '<button class="cl-btn sm" data-dl="' + esc(p.id) + '" data-file="' + esc(f.id) + '">↓ ' + esc(f.label) + '</button>'; }).join('') + '</div></div>';
+    }).join('') + '</div>';
+    if (!owns('glute-architecture') && CFG.gaUrl) html += '<div class="cl-card"><p class="cl-eb">' + L('New', 'Novinka') + '</p><h3>BOOTYCARTEL — Glute Architecture</h3><p class="muted">' + L('The advanced 4-week glute system with interactive workouts, a readiness check and your own report.', 'Pokročilý 4-týždňový systém na zadok s interaktívnymi tréningami, kontrolou pripravenosti a tvojím reportom.') + '</p><div class="cl-btns"><a class="cl-btn gh" href="' + esc(CFG.gaUrl) + '">' + L('Learn more', 'Viac o programe') + '</a></div></div>';
+    html += '<details class="cl-card cl-noprint"><summary style="cursor:pointer;font-weight:600">' + L('My data and account', 'Moje údaje a účet') + '</summary><div style="margin-top:14px">' +
+      '<p class="muted">' + L('Signed in as', 'Prihlásená ako') + ' ' + esc(ME.email) + '</p>' +
+      '<div class="cl-btns"><button class="cl-btn gh sm" data-go="export">' + L('Download my data', 'Stiahnuť moje údaje') + '</button><button class="cl-btn gh sm" data-go="delete">' + L('Delete my account', 'Zmazať môj účet') + '</button></div>' +
+      '<p class="muted" style="margin-top:12px">' + L('Deleting removes your account, access code and training data for good. Paid orders stay in my accounting records as the law requires.', 'Zmazaním natrvalo odstrániš účet, prístupový kód aj tréningové údaje. Zaplatené objednávky ostávajú v mojom účtovníctve, ako vyžaduje zákon.') + '</p></div></details>';
+    h(html);
+    if (ga) loadProgram().then(progCard, function () { $('#cl-prog .muted').textContent = L('Could not load the program. Refresh the page.', 'Program sa nepodarilo načítať. Obnov stránku.'); });
+  }
+  function loadProgram() {
+    if (PROG) return Promise.all([Promise.resolve(), refreshWorkouts()]);
+    return Promise.all([api('GET', 'what=program&id=glute-architecture').then(function (r) { PROG = r.program; }), refreshWorkouts()]);
+  }
+  function refreshWorkouts() { return api('GET', 'what=workouts').then(function (r) { WORKOUTS = r.workouts || []; }); }
+
+  var WEEK = Number(ls.get('nia_club_week')) || 1;
+  function progCard() {
+    var c = $('#cl-prog'); if (!c) return;
+    var wk = PROG.weeks[WEEK - 1];
+    var doneSet = {}; WORKOUTS.forEach(function (w) { if (w.done) doneSet[w.week + w.day] = w; });
+    var open = WORKOUTS.filter(function (w) { return !w.done; })[0];
+    c.innerHTML = '<p class="cl-eb">Glute Architecture · ' + L('Interactive program', 'Interaktívny program') + '</p><h2 style="color:var(--on-dark)">' + 'Tvoj <em>tréning</em>' + '</h2>' +
+      '<div class="cl-weeks" role="group" aria-label="Týždeň">' + PROG.weeks.map(function (w) { return '<button class="cl-wk" data-week="' + w.n + '" aria-pressed="' + (w.n === WEEK) + '">T' + w.n + ' · ' + esc(w.name) + '</button>'; }).join('') + '</div>' +
+      '<p class="muted" style="margin:12px 0 0">RIR ' + esc(wk.rir) + (wk.rirMachine !== wk.rir ? ' (stroje ' + esc(wk.rirMachine) + ')' : '') + ' · ' + esc(wk.note) + '</p>' +
+      '<div class="cl-tiles">' + PROG.days.map(function (d) {
+        var dn = doneSet[WEEK + d.key];
+        return '<button class="cl-tile' + (dn ? ' done' : '') + '" data-day="' + d.key + '"><b>' + d.key + '</b><span>' + esc(d.title) + '</span><small>' + (dn ? '✓ Hotovo ' + fmtDate(dn.doneAt) : esc(d.when)) + '</small></button>';
+      }).join('') + '</div>' +
+      (open ? '<p style="margin:8px 0 0"><button class="cl-link" style="color:var(--champagne)" data-resume="' + esc(open.id) + '">Pokračovať v rozrobenom tréningu ' + esc(open.day) + ' (T' + open.week + ') →</button></p>' : '') +
+      '<div class="cl-btns" style="margin-top:14px"><button class="cl-btn ch" data-go="ready">Kontrola pripravenosti</button><button class="cl-btn gh" data-go="report">Môj report</button></div>';
+  }
+
+  /* ---------------------------------------------------------------- workout mode */
+  var W = null, IDX = 0, saveT = null, REST = null;
+  function lastSets(code, exceptId) {
+    var best = null;
+    WORKOUTS.forEach(function (w) { if (w.id === exceptId || !w.done || !w.sets[code]) return; var d = w.sets[code].filter(function (s) { return s.done; }); if (d.length && (!best || w.doneAt > best.at)) best = { at: w.doneAt, sets: d }; });
+    return best;
+  }
+  function dayOf(key) { return PROG.days.filter(function (d) { return d.key === key; })[0]; }
+  function openWorkout(dayKey, existing) {
+    if (existing) W = JSON.parse(JSON.stringify(existing));
+    else {
+      var draft = null; try { draft = JSON.parse(ls.get('nia_club_draft') || 'null'); } catch (e) {}
+      if (draft && draft.day === dayKey && draft.week === WEEK && !draft.done) W = draft;
+      else W = { id: null, day: dayKey, week: WEEK, sets: {}, swaps: {}, notes: {}, done: false, startedAt: Date.now() };
+    }
+    var d = dayOf(W.day);
+    d.exercises.forEach(function (e) {
+      if (W.sets[e.code]) return;
+      var n = e.sets[String(W.week)] || 1, prev = lastSets(e.code, W.id), arr = [];
+      for (var i = 0; i < n; i++) { var p = prev && prev.sets[Math.min(i, prev.sets.length - 1)]; arr.push({ kg: null, reps: null, rir: null, done: false, ph: p ? { kg: p.kg, reps: p.reps } : null }); }
+      W.sets[e.code] = arr;
+    });
+    IDX = -1; track('club_workout_open', { day: W.day, week: W.week }); renderWorkout();
+  }
+  function persist(now) {
+    ls.set('nia_club_draft', JSON.stringify(W));
+    clearTimeout(saveT);
+    var go = function () {
+      var payload = JSON.parse(JSON.stringify(W)); Object.keys(payload.sets).forEach(function (k) { payload.sets[k].forEach(function (s) { delete s.ph; }); });
+      return api('POST', '', { action: 'workout', workout: payload }).then(function (r) { W.id = r.workout.id; W.doneAt = r.workout.doneAt; ls.set('nia_club_draft', JSON.stringify(W)); var st = $('#cl-saved'); if (st) st.textContent = 'Uložené'; return r; },
+        function () { var st = $('#cl-saved'); if (st) st.textContent = 'Neuložené – skúsim znova'; });
+    };
+    if (now) return go();
+    saveT = setTimeout(go, 1200);
+  }
+  function rxText(e) {
+    var wk = PROG.weeks[W.week - 1], n = (W.sets[e.code] || []).length;
+    return '<div class="cl-rx"><span><b>' + n + '×</b> ' + esc(e.reps) + ' opak.</span><span>RIR <b>' + esc(e.machine ? wk.rirMachine : wk.rir) + '</b></span><span>Pauza <b>' + (e.rest >= 60 ? String(Math.round(e.rest / 6) / 10).replace('.', ',') + ' min' : e.rest + ' s') + '</b></span></div>';
+  }
+  function renderWorkout(keep) {
+    var d = dayOf(W.day), ex = d.exercises, wk = PROG.weeks[W.week - 1];
+    var dots = '<div class="cl-dots" role="tablist"><button data-idx="-1" aria-current="' + (IDX === -1) + '" title="Rozcvička">R</button>' + ex.map(function (e, i) {
+      var all = (W.sets[e.code] || []).every(function (s) { return s.done; });
+      return '<button data-idx="' + i + '" aria-current="' + (IDX === i) + '" class="' + (all ? 'ok' : '') + '">' + (i + 1) + '</button>';
+    }).join('') + '<button data-idx="' + ex.length + '" aria-current="' + (IDX === ex.length) + '" title="Koniec">✓</button></div>';
+    var head = '<div class="cl-top cl-noprint"><button class="cl-back" data-go="home">← Knižnica</button><span class="muted" id="cl-saved"></span></div>' +
+      '<p class="cl-eb">' + esc(d.when.split('·')[0]) + '· T' + W.week + ' ' + esc(wk.name) + '</p><h1>' + esc(d.title) + '</h1>' + dots;
+    var body = '';
+    if (IDX === -1) {
+      body = '<div class="cl-card"><p class="cl-eb">Rozcvička · 8 minút</p><h2>Zahrej <em>zadok</em></h2><p class="muted">' + esc(d.why) + '</p><ol style="padding-left:20px;margin:14px 0">' +
+        PROG.warmup.map(function (w) { return '<li style="margin:0 0 10px"><b>' + esc(w.name) + '</b> · ' + esc(w.dose) + '<br><span class="muted">' + esc(w.text) + '</span></li>'; }).join('') + '</ol>' +
+        '<p class="cl-tech">' + esc(PROG.warmupTip) + '</p><div class="cl-nav"><span></span><button class="cl-btn" data-idx="0">Prvý cvik →</button></div></div>' +
+        '<p class="muted">' + esc(PROG.safety) + '</p>';
+    } else if (IDX < ex.length) {
+      var e = ex[IDX], sw = W.swaps[e.code], prev = lastSets(e.code, W.id), tech = e.techniques && e.techniques[String(W.week)];
+      var shown = sw && e.alternative && sw === e.alternative.name ? e.alternative : e;
+      body = '<article class="cl-card cl-ex"><div class="ph"><img src="' + esc(shown.photo) + '" alt="' + esc(shown.name) + '" loading="lazy"></div><div class="bd">' +
+        '<p class="cl-eb">Cvik ' + (IDX + 1) + ' z ' + ex.length + (sw ? ' · náhrada' : '') + '</p><h2>' + esc(sw || e.name) + '</h2>' + rxText(e) +
+        (tech ? '<p class="cl-tech"><b>Technika tento týždeň:</b> ' + esc(tech) + '</p>' : '') +
+        (prev ? '<p class="cl-prev">Minule (' + fmtDate(prev.at) + '): ' + prev.sets.map(function (s) { return fmtKg(s.kg) + ' kg × ' + (s.reps == null ? '–' : s.reps); }).join(' · ') + '</p>' : '') +
+        '<table class="cl-sets"><thead><tr><th></th><th>kg</th><th>Opak.</th><th>RIR</th><th class="ck"><span class="sr">Hotovo</span></th></tr></thead><tbody>' +
+        W.sets[e.code].map(function (s, i) {
+          return '<tr><td>' + (i + 1) + '</td><td><input inputmode="decimal" data-s="' + i + '" data-k="kg" value="' + (s.kg == null ? '' : fmtKg(s.kg)) + '" placeholder="' + (s.ph && s.ph.kg != null ? fmtKg(s.ph.kg) : '') + '" aria-label="Séria ' + (i + 1) + ' kg"></td>' +
+            '<td><input inputmode="numeric" data-s="' + i + '" data-k="reps" value="' + (s.reps == null ? '' : s.reps) + '" placeholder="' + (s.ph && s.ph.reps != null ? s.ph.reps : esc(e.reps.split('–')[0])) + '" aria-label="Séria ' + (i + 1) + ' opakovania"></td>' +
+            '<td><input inputmode="numeric" data-s="' + i + '" data-k="rir" value="' + (s.rir == null ? '' : s.rir) + '" aria-label="Séria ' + (i + 1) + ' RIR"></td>' +
+            '<td class="ck"><button class="cl-chk" data-done="' + i + '" aria-pressed="' + s.done + '" aria-label="Séria ' + (i + 1) + ' hotová">✓</button></td></tr>';
+        }).join('') + '</tbody></table>' +
+        '<div class="cl-btns"><button class="cl-btn gh sm" data-addset>+ séria</button>' + (e.swap || e.alternative ? '<button class="cl-btn gh sm" data-swapopen>Stroj obsadený? Náhrada</button>' : '') + '</div>' +
+        '<div id="cl-swap" hidden></div>' +
+        '<div class="cl-dna">' +
+          dna('FEEL IT · Čo máš cítiť', '<p>' + esc(e.cue) + '</p>', true) +
+          dna('FIX IT · Časté chyby', e.mistakes.length ? '<ul>' + e.mistakes.map(function (m) { return '<li><b>' + esc(m.mistake) + '</b><br><span class="muted">Spoznáš to: ' + esc(m.spot) + '</span><br>Oprava: ' + esc(m.fix) + '</li>'; }).join('') + '</ul>' : '<p class="muted">Pozri techniku v e-booku.</p>') +
+          dna('PROGRESS IT · Kedy pridať', '<p>Keď všetky série zvládneš na hornej hranici opakovaní pri cieľovom RIR, nabudúce pridaj: <b>' + esc(e.progress.add) + '</b>.</p><p class="muted">' + esc(e.progress.else) + '</p>') +
+          dna("NIA'S SECRET", '<p>' + esc(e.secret) + '</p>', false, 'sec') +
+        '</div>' +
+        '<label class="cl-f"><span>Poznámka k cviku</span><textarea class="cl-ta" data-note="' + esc(e.code) + '" maxlength="600" placeholder="Napr. ako sa to cítilo, nastavenie stroja…">' + esc(W.notes[e.code] || '') + '</textarea></label>' +
+        '<div class="cl-nav"><button class="cl-btn gh" data-idx="' + (IDX - 1) + '">←</button><button class="cl-btn" data-idx="' + (IDX + 1) + '">' + (IDX + 1 < ex.length ? 'Ďalší cvik →' : 'Dokončiť →') + '</button></div></div></article>';
+    } else {
+      var tot = 0, dn = 0; ex.forEach(function (e) { (W.sets[e.code] || []).forEach(function (s) { tot++; if (s.done) dn++; }); });
+      body = '<div class="cl-card"><p class="cl-eb">Koniec tréningu</p><h2>' + (W.done ? 'Tréning je <em>uložený</em>.' : 'Hotovo? <em>Ulož</em> tréning.') + '</h2><p class="muted">Odškrtnuté série: ' + dn + ' z ' + tot + '.</p>' +
+        '<label class="cl-f"><span>Poznámka k tréningu</span><textarea class="cl-ta" data-note="_" maxlength="600" placeholder="Energia, spánok, čo išlo dobre…">' + esc(W.notes._ || '') + '</textarea></label>' +
+        '<div class="cl-btns">' + (W.done ? '<button class="cl-btn" data-go="home">Späť do knižnice</button><button class="cl-btn gh" data-go="report">Môj report</button>' : '<button class="cl-btn" data-finish>Uložiť tréning</button>') + '</div></div>';
+    }
+    h(head + body, keep);
+    if (W.id || W.done) { var st = $('#cl-saved'); if (st) st.textContent = 'Uložené'; }
+  }
+  function dna(t, inner, open, cls) { return '<details class="' + (cls || '') + '"' + (open ? ' open' : '') + '><summary>' + t + '</summary><div class="in">' + inner + '</div></details>'; }
+  function curEx() { var d = dayOf(W.day); return IDX >= 0 && IDX < d.exercises.length ? d.exercises[IDX] : null; }
+  function startRest(sec) {
+    stopRest(); var end = Date.now() + sec * 1000, el = document.createElement('div');
+    el.className = 'cl-timer'; el.setAttribute('role', 'timer');
+    el.innerHTML = '<span>Pauza</span><b></b><button data-rest="+15">+15 s</button><button data-rest="stop">Preskočiť</button>';
+    document.body.appendChild(el);
+    var tick = function () { var s = Math.max(0, Math.round((end - Date.now()) / 1000)); $('b', el).textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (!s) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} $('span', el).textContent = 'Ďalšia séria'; clearInterval(REST.t); setTimeout(stopRest, 4000); } };
+    REST = { el: el, t: setInterval(tick, 500), add: function (n) { end += n * 1000; tick(); } }; document.body.classList.add('cl-resting'); tick();
+  }
+  function stopRest() { document.body.classList.remove('cl-resting'); if (REST) { clearInterval(REST.t); REST.el.remove(); REST = null; } }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-rest]'); if (!b || !REST) return; if (b.getAttribute('data-rest') === 'stop') stopRest(); else REST.add(15); });
+
+  /* ---------------------------------------------------------------- readiness */
+  var RQ = [
+    ['sleep', 'Ako si spala?', ['Veľmi zle', 'Zle', 'Okej', 'Dobre', 'Výborne']],
+    ['energy', 'Koľko máš energie?', ['Žiadnu', 'Málo', 'Bežne', 'Dosť', 'Veľa']],
+    ['soreness', 'Ako sú na tom svaly?', ['Veľmi stuhnuté', 'Stuhnuté', 'Trochu', 'Skoro nič', 'Úplne v pohode']],
+    ['stress', 'Aký máš dnes stres?', ['Obrovský', 'Veľký', 'Stredný', 'Malý', 'Žiadny']],
+    ['motivation', 'Ako sa ti chce trénovať?', ['Vôbec', 'Málo', 'Neutrálne', 'Chce', 'Veľmi']],
+  ];
+  function readyView() {
+    var A = {};
+    var html = top(true) + '<p class="cl-eb">Training Readiness Check</p><h1>Ako si na tom <em>dnes</em>?</h1><p class="lead">Päť rýchlych otázok pred tréningom. Výsledok ti povie, či ísť naplno, ubrať, alebo dať telu oddych.</p><div class="cl-card" id="cl-rq">' +
+      RQ.map(function (q) { return '<div class="cl-q"><p>' + q[1] + '</p><div class="cl-scale" data-q="' + q[0] + '">' + q[2].map(function (l, i) { return '<button type="button" data-v="' + (i + 1) + '" aria-pressed="false"><b>' + (i + 1) + '</b>' + l + '</button>'; }).join('') + '</div></div>'; }).join('') +
+      '<div class="cl-q"><p>Máš bolesť, ktorá nie je bežná svalová únava? (ostrá, v kĺbe, v chrbte, alebo mení pohyb)</p><div class="cl-yn" data-q="pain"><button type="button" data-v="0" aria-pressed="false">Nie</button><button type="button" data-v="1" aria-pressed="false">Áno</button></div></div>' +
+      '<div class="cl-q"><p>Si chorá alebo máš teplotu?</p><div class="cl-yn" data-q="ill"><button type="button" data-v="0" aria-pressed="false">Nie</button><button type="button" data-v="1" aria-pressed="false">Áno</button></div></div>' +
+      '<button class="cl-btn" id="cl-rgo" disabled>Vyhodnotiť</button></div>';
+    h(html);
+    $('#cl-rq').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-v]'); if (!b) return; var g = b.parentNode, k = g.getAttribute('data-q');
+      $$('[data-v]', g).forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); A[k] = Number(b.getAttribute('data-v'));
+      $('#cl-rgo').disabled = !(RQ.every(function (q) { return A[q[0]]; }) && A.pain != null && A.ill != null);
+    });
+    $('#cl-rgo').addEventListener('click', function () {
+      this.disabled = true;
+      api('POST', '', { action: 'readiness', answers: { sleep: A.sleep, energy: A.energy, soreness: A.soreness, stress: A.stress, motivation: A.motivation, pain: !!A.pain, ill: !!A.ill } }).then(function (r) { track('club_readiness', { result: r.check.result }); readyResult(r.check); }, function () { $('#cl-rgo').disabled = false; });
+    });
+  }
+  function readyResult(c) {
+    var R = {
+      ready: ['READY TO TRAIN', 'Choď <em>do toho</em>.', ['Trénuj podľa plánu a týždňa, v ktorom si.', 'Drž cieľové RIR, nie viac. Aj dobrý deň nie je dôvod ísť do zlyhania všade.']],
+      adjust: ['ADJUST INTENSITY', 'Trénuj, ale <em>uber</em>.', ['Pri každom cviku urob o jednu pracovnú sériu menej.', 'Nechaj si o 1 až 2 opakovania viac v zásobe (RIR +1 až 2).', 'Ak sa po rozcvičke cítiš lepšie, pokojne pokračuj podľa plánu.']],
+      recovery: ['CONSIDER RECOVERY', 'Dnes daj telu <em>oddych</em>.', ['Namiesto tréningu skús prechádzku alebo ľahké uvoľnenie.', 'Tréning presuň na zajtra alebo pozajtra, týždeň sa dá posunúť.']],
+    }[c.result];
+    var extra = c.pain ? '<p style="margin-top:12px"><b>Bolesť nie je únava.</b> Netrénuj cez bolesť. Ak neprejde alebo sa vracia, choď k lekárovi alebo fyzioterapeutovi. Nedokážem posúdiť, čo ju spôsobuje.</p>'
+      : c.ill ? '<p style="margin-top:12px"><b>Keď si chorá, telo potrebuje energiu na uzdravenie.</b> Vráť sa k tréningu, keď sa budeš cítiť dobre.</p>' : '';
+    h(top(true) + '<div class="cl-res ' + c.result + '"><p class="cl-eb">Training Readiness · ' + esc(String(c.score).replace('.', ',')) + ' / 5</p><p style="font:600 13px/1 var(--body);letter-spacing:.16em">' + R[0] + '</p><h2>' + R[1] + '</h2><ul>' + R[2].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + extra + '</div>' +
+      '<p class="muted">Kontrola pripravenosti je pomôcka podľa toho, ako sa cítiš. Nie je to zdravotné vyšetrenie ani diagnóza.</p><div class="cl-btns"><button class="cl-btn" data-go="home">Späť na tréningy</button></div>');
+  }
+
+  /* ---------------------------------------------------------------- report */
+  function reportView() {
+    h(top(true) + '<p class="muted">Načítavam…</p>');
+    Promise.all([PROG ? 0 : api('GET', 'what=program&id=glute-architecture').then(function (r) { PROG = r.program; }), api('GET', 'what=report')]).then(function (x) {
+      var r = x[1].report, max = Math.max(3, r.perWeek[1], r.perWeek[2], r.perWeek[3], r.perWeek[4]);
+      var html = top(true) + '<p class="cl-eb">Your Glute Report · Glute Architecture</p><h1>Tvoj <em>report</em>' + (x[1].name ? ', ' + esc(x[1].name) : '') + '</h1>' +
+        '<p class="lead">Všetko tu pochádza z tréningov, ktoré si si zapísala. Nič neodhadujem a nič nedomýšľam.</p>' +
+        '<div class="cl-stats"><div class="cl-stat"><b>' + r.workouts + '<small style="font-size:16px;color:var(--ink-soft)"> / ' + r.planned + '</small></b><span>dokončených tréningov</span></div><div class="cl-stat"><b>' + r.setsDone + '</b><span>odškrtnutých sérií</span></div><div class="cl-stat"><b>' + r.checks + '</b><span>kontrol pripravenosti</span></div></div>' +
+        '<div class="cl-card"><h3>Tréningy po týždňoch</h3><div class="cl-bars" aria-hidden="true">' + [1, 2, 3, 4].map(function (w) { return '<div><i style="height:' + Math.round(r.perWeek[w] / max * 100) + '%"></i></div>'; }).join('') + '</div><div class="cl-bars-l">' + [1, 2, 3, 4].map(function (w) { return '<span>T' + w + ' · ' + r.perWeek[w] + '/3</span>'; }).join('') + '</div></div>';
+      if (r.exercises.length) {
+        html += '<div class="cl-card"><h3>Tvoje váhy</h3><p class="muted">Najlepšia séria = najvyššia váha, pri rovnakej váhe viac opakovaní.</p><div class="cl-tblw"><table class="cl-tbl"><thead><tr><th>Cvik</th><th>Prvý zápis</th><th>Najlepšia séria</th><th>Tréningy</th><th>Ø RIR</th></tr></thead><tbody>' +
+          r.exercises.map(function (e) { var f = function (s) { return s ? fmtKg(s.kg) + ' kg × ' + s.reps : '–'; }; return '<tr><td>' + esc(e.name) + '</td><td>' + f(e.first) + '</td><td><b>' + f(e.top) + '</b></td><td>' + e.sessions + '</td><td>' + (e.rir == null ? '–' : String(e.rir).replace('.', ',')) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      } else html += '<div class="cl-card"><p>Zatiaľ tu nie sú žiadne dokončené tréningy. Po prvom uloženom tréningu sa tu ukážu tvoje váhy.</p></div>';
+      var rc = r.readiness;
+      if (r.checks) html += '<div class="cl-card"><h3>Pripravenosť</h3><p>Ready to train: <b>' + (rc.ready || 0) + '×</b> · Adjust intensity: <b>' + (rc.adjust || 0) + '×</b> · Consider recovery: <b>' + (rc.recovery || 0) + '×</b></p></div>';
+      if (r.notes && r.notes.length) html += '<div class="cl-card"><h3>Tvoje poznámky</h3>' + r.notes.slice(-10).reverse().map(function (n) { return '<p style="margin:0 0 10px"><span class="muted">' + fmtDate(n.at) + ' · ' + esc(n.day) + ' T' + n.week + (n.name ? ' · ' + esc(n.name) : '') + '</span><br>' + esc(n.text) + '</p>'; }).join('') + '</div>';
+      html += '<div class="cl-card"><h3>Čo ďalej</h3><ul style="padding-left:18px;margin:0">' + PROG.next.map(function (n) { return '<li style="margin:0 0 8px"><b>' + esc(n.name) + '</b> · ' + esc(n.when) + '<br><span class="muted">' + esc(n.how) + '</span></li>'; }).join('') + '</ul></div>' +
+        '<div class="cl-btns cl-noprint"><button class="cl-btn gh" data-go="print">Uložiť ako PDF / tlačiť</button></div>';
+      h(html); track('club_report');
+    }, function () { h(top(true) + '<p class="cl-msg err">Report sa nepodarilo načítať.</p>'); });
+  }
+
+  /* ---------------------------------------------------------------- events */
+  function setVal(inp) {
+    var e = curEx(); if (!e) return; var s = W.sets[e.code][Number(inp.getAttribute('data-s'))], k = inp.getAttribute('data-k');
+    var v = inp.value.replace(',', '.').trim(), n = v === '' ? null : Number(v);
+    s[k] = n == null || !isFinite(n) || n < 0 ? null : n; persist();
+  }
+  root.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.matches('[data-k]')) setVal(t);
+    else if (t.matches('[data-note]')) { W.notes[t.getAttribute('data-note')] = t.value.slice(0, 600); persist(); }
+  });
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button,[data-go]'); if (!b) return;
+    var go = b.getAttribute('data-go');
+    if (go === 'home') { stopRest(); if (W && !W.done) persist(true); W = null; return home(); }
+    if (go === 'logout') { api('POST', '', { action: 'logout' }).catch(function () {}); TOKEN = null; ls.set('nia_club_t', null); ls.set('nia_club_draft', null); ME = null; PROG = null; return loginView(); }
+    if (go === 'ready') return readyView();
+    if (go === 'report') { stopRest(); return reportView(); }
+    if (go === 'print') return window.print();
+    if (go === 'export') {
+      if (DEMO) return alertMsg(b, 'V náhľade sa údaje nesťahujú.');
+      return fetch(CFG.api + '?what=export', { headers: { authorization: 'Bearer ' + TOKEN } }).then(function (r) { return r.blob(); }).then(function (bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'theniaclub-moje-data.json'; document.body.appendChild(a); a.click(); a.remove(); });
+    }
+    if (go === 'delete') {
+      var word = EN ? 'DELETE' : 'ZMAZAT';
+      var typed = window.prompt(L('This deletes your account and training data for good. Type ' + word + ' to confirm.', 'Týmto natrvalo zmažeš účet aj tréningové údaje. Na potvrdenie napíš ' + word + '.'));
+      if (typed !== word) return;
+      return api('POST', '', { action: 'delete', confirm: word }).then(function () { TOKEN = null; ls.set('nia_club_t', null); ls.set('nia_club_draft', null); h('<div class="cl-card"><h2>' + L('Your account is deleted.', 'Tvoj účet je zmazaný.') + '</h2></div>'); });
+    }
+    if (b.hasAttribute('data-dl')) {
+      b.disabled = true;
+      return api('POST', '', { action: 'download', product: b.getAttribute('data-dl'), file: b.getAttribute('data-file') }).then(function (r) { b.disabled = false; track('club_download'); location.href = r.url; },
+        function (er) { b.disabled = false; alertMsg(b, er.code === 'demo' ? 'V náhľade sa PDF nesťahuje.' : L('Download failed, try again.', 'Stiahnutie zlyhalo, skús znova.')); });
+    }
+    if (b.hasAttribute('data-week')) { WEEK = Number(b.getAttribute('data-week')); ls.set('nia_club_week', String(WEEK)); return progCard(); }
+    if (b.hasAttribute('data-day')) return openWorkout(b.getAttribute('data-day'));
+    if (b.hasAttribute('data-resume')) { var id = b.getAttribute('data-resume'); return openWorkout(null, WORKOUTS.filter(function (w) { return w.id === id; })[0]); }
+    if (!W) return;
+    if (b.hasAttribute('data-idx')) { var d = dayOf(W.day); IDX = Math.max(-1, Math.min(d.exercises.length, Number(b.getAttribute('data-idx')))); return renderWorkout(); }
+    var ex = curEx();
+    if (b.hasAttribute('data-done') && ex) {
+      var s = W.sets[ex.code][Number(b.getAttribute('data-done'))];
+      if (!s.done) { if (s.kg == null && s.ph && s.ph.kg != null) s.kg = s.ph.kg; if (s.reps == null && s.ph && s.ph.reps != null) s.reps = s.ph.reps; }
+      s.done = !s.done; persist(); renderWorkout(true);
+      var last = W.sets[ex.code].every(function (x) { return x.done; });
+      if (s.done && !last) startRest(ex.rest);
+      return;
+    }
+    if (b.hasAttribute('data-addset') && ex) { if (W.sets[ex.code].length < 8) W.sets[ex.code].push({ kg: null, reps: null, rir: null, done: false }); persist(); return renderWorkout(true); }
+    if (b.hasAttribute('data-swapopen') && ex) {
+      var box = $('#cl-swap'); box.hidden = !box.hidden; if (box.hidden) return;
+      var opts = []; if (ex.alternative) opts.push(ex.alternative.name); if (ex.swap) opts = opts.concat(ex.swap.options);
+      box.innerHTML = '<div class="cl-card" style="margin:12px 0;background:var(--ivory)"><p class="muted">' + (ex.swap ? 'Zachová: ' + esc(ex.swap.keeps) : '') + '</p><div class="cl-btns">' +
+        opts.map(function (o) { return '<button class="cl-btn gh sm" data-swap="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + (W.swaps[ex.code] ? '<button class="cl-btn sm" data-swap="">Pôvodný cvik</button>' : '') + '</div></div>';
+      return;
+    }
+    if (b.hasAttribute('data-swap') && ex) { var v = b.getAttribute('data-swap'); if (v) W.swaps[ex.code] = v; else delete W.swaps[ex.code]; persist(); return renderWorkout(); }
+    if (b.hasAttribute('data-finish')) {
+      W.done = true; b.disabled = true; stopRest();
+      persist(true).then(function () { ls.set('nia_club_draft', null); return refreshWorkouts(); }).then(function () { track('club_workout_done', { day: W.day, week: W.week }); renderWorkout(); });
+    }
+  });
+  function alertMsg(el, t) { var p = document.createElement('p'); p.className = 'cl-msg err'; p.textContent = t; el.parentNode.appendChild(p); setTimeout(function () { p.remove(); }, 3500); }
+
+  start();
+})();

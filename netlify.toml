@@ -9,3 +9,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# purchased PDFs: bundled only with the function that serves them (never published as static files)
+[functions."club-file"]
+  included_files = ["netlify/private/**"]
