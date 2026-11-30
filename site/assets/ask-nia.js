@@ -25,6 +25,14 @@
     sub: 'Tvoja osobná AI fitness concierge', close: 'Zavrieť', reset: 'Nový rozhovor',
     welcome: 'Ahoj, kráska! 🤍 Som ASK NIA, tvoja osobná AI asistentka THE NIA CLUB. Čo dnes spolu vyriešime?',
     chips: ['Chcem začať s online coachingom', 'Pomôž mi vybrať tréningový program', 'Mám otázku o tréningu', 'Chcem si formovať zadok', 'Mám otázku k objednávke', 'Chcem sa dozvedieť viac o Nikol'],
+    cornersTitle: 'Kútiky ASK NIA', modeOn: 'Kútik', modeOff: 'Zavrieť kútik',
+    corners: [
+      ['program', '🧭', 'Find My Program', 'Pár otázok a odporúčim ti ten pravý program', 'Pomôž mi nájsť program, ktorý mi sedí.'],
+      ['science', '🍑', 'Booty Science', 'Ako naozaj rastú sedacie svaly', 'Vysvetli mi, ako fungujú a rastú sedacie svaly.'],
+      ['exercise', '🏋️', 'Exercise Library', 'Technika cvikov krok za krokom', 'Chcem sa naučiť správnu techniku cviku.'],
+      ['kitchen', '🥗', 'Nia’s Kitchen', 'Inšpirácia na chutné jedlá s bielkovinami', 'Daj mi inšpiráciu na chutné jedlo s dostatkom bielkovín.'],
+      ['mindset', '✨', 'Mindset Corner', 'Motivácia, disciplína a sebavedomie', 'Potrebujem nakopnúť motiváciu a disciplínu.']
+    ],
     ph: 'Napíš svoju otázku…', send: 'Odoslať', msgLabel: 'Tvoja správa',
     noteTitle: 'Skôr než začneme',
     note: 'Píšeš s <b>AI asistentkou</b> THE NIA CLUB, nie priamo s Nikol. Odpovede sú orientačné a nenahrádzajú lekára ani fyzioterapeuta. Prosím, nepíš sem zdravotné ani iné citlivé údaje. Správy spracúva AI služba Anthropic; rozhovor neukladáme. Viac v <a href="{p}">ochrane súkromia</a>.',
@@ -45,6 +53,14 @@
     sub: 'Your personal AI fitness concierge', close: 'Close', reset: 'New conversation',
     welcome: 'Hi, gorgeous! 🤍 I’m ASK NIA, the personal AI assistant of THE NIA CLUB. What shall we sort out today?',
     chips: ['I want to start online coaching', 'Help me choose a training programme', 'I have a training question', 'I want to shape my glutes', 'I have a question about my order', 'Tell me more about Nikol'],
+    cornersTitle: 'ASK NIA corners', modeOn: 'Corner', modeOff: 'Close corner',
+    corners: [
+      ['program', '🧭', 'Find My Program', 'A few questions and I’ll match you with the right programme', 'Help me find the programme that fits me.'],
+      ['science', '🍑', 'Booty Science', 'How glutes really grow', 'Explain how the glutes work and grow.'],
+      ['exercise', '🏋️', 'Exercise Library', 'Exercise technique step by step', 'I want to learn the right technique for an exercise.'],
+      ['kitchen', '🥗', 'Nia’s Kitchen', 'Ideas for tasty, protein-rich meals', 'Give me an idea for a tasty meal with plenty of protein.'],
+      ['mindset', '✨', 'Mindset Corner', 'Motivation, discipline and confidence', 'I need a boost of motivation and discipline.']
+    ],
     ph: 'Type your question…', send: 'Send', msgLabel: 'Your message',
     noteTitle: 'Before we start',
     note: 'You are chatting with the <b>AI assistant</b> of THE NIA CLUB, not with Nikol herself. Answers are general guidance and don’t replace a doctor or physio. Please don’t share health or other sensitive details here. Messages are processed by the AI service Anthropic; we don’t store the conversation. More in the <a href="{p}">privacy notice</a>.',
@@ -80,6 +96,20 @@
     'Nikol Klimová, known in fitness as Nia, has coached women for 11 years, in person in Bratislava and online. She founded BootyCartel, NiaFitTeam and THE NIA CLUB and specialises in female proportions and glute development. She reads every application herself. [More about Nikol](' + P('meet-nikol/') + ')'
   ];
 
+  var DEMO_C = SK ? {
+    program: 'Poďme na to 🤍 Prvá otázka: **aký je tvoj hlavný cieľ?**\n- tvarovanie a rast zadku\n- celková postava\n- sila a kondícia\n- reštart po pauze\n\nPotom sa spýtam ešte na pár vecí (doma či posilňovňa, skúsenosti, čas) a odporučím ti jeden program, ktorý ti bude sedieť.',
+    science: 'Sedacie svaly tvoria tri svaly: **veľký** (dáva tvar a silu pri vystieraní bedra), **stredný** a **malý** (stabilita panvy a „bočný“ tvar).\n\nRastú vďaka niekoľkým veciam spolu:\n- **progresívne preťaženie** — postupne pridávať váhu alebo opakovania\n- plný rozsah pohybu a kontrola\n- 2–3 tréningy zadku týždenne\n- dosť bielkovín, energie a spánku\n- trpezlivosť — zmeny sa počítajú v mesiacoch\n\nGenetika a tvar panvy sú u každej iné, a to je v poriadku. Čo ťa zaujíma viac?',
+    exercise: 'Jasné! Ktorý cvik ťa zaujíma? Napríklad hip thrust, rumunský mŕtvy ťah, bulharský drep alebo abdukcie.\n\nVysvetlím ti východiskovú polohu, pohyb, dýchanie, najčastejšie chyby aj ľahšiu a ťažšiu verziu. Fotky 33 cvikov nájdeš v ebooku [Booty plán](' + P('booty-plan/') + ').',
+    kitchen: 'Tu je nápad na rýchly obed 🥗\n\n**Kuracie fajitas bowl** — kuracie kúsky s paprikou a cibuľou na koreninách, ryža alebo quinoa, fazuľa, kukurica, avokádo a lyžica gréckeho jogurtu namiesto kyslej smotany.\n\nChceš nápad skôr na raňajky, snack alebo meal prep na celý týždeň? Ak by si chcela jedálniček na mieru, ten pripraví Nikol v [jedálnom pláne](' + P('coaching/') + ').',
+    mindset: 'Motivácia príde a odíde — preto stavaj na **malých krokoch**, ktoré urobíš aj v horší deň:\n- naplánuj si tréningy do kalendára ako stretnutie\n- keď nemáš chuť, sprav len rozcvičku — často ostaneš\n- po vynechaní nič „nedobiehaj“, jednoducho pokračuj ďalším tréningom\n- sleduj, čo zvládneš, nielen číslo na váhe\n\nČo ťa teraz najviac brzdí? 🤍\n\n_Mindset kútik nie je psychoterapia._'
+  } : {
+    program: 'Let’s do it 🤍 First question: **what is your main goal?**\n- shaping and growing your glutes\n- overall shape\n- strength and fitness\n- a fresh start after a break\n\nThen I’ll ask a few more things (home or gym, experience, time) and recommend one programme that fits you.',
+    science: 'Your glutes are three muscles: **gluteus maximus** (shape and power when you extend the hip), **medius** and **minimus** (pelvic stability and the “side” shape).\n\nThey grow from several things together:\n- **progressive overload**: gradually adding weight or reps\n- full range of motion and control\n- 2–3 glute sessions a week\n- enough protein, energy and sleep\n- patience: changes are counted in months\n\nGenetics and pelvis shape differ for everyone, and that’s fine. What would you like to dig into?',
+    exercise: 'Sure! Which exercise? For example hip thrust, Romanian deadlift, Bulgarian split squat or abductions.\n\nI’ll explain the setup, the movement, breathing, common mistakes and an easier and harder version. Photos of 33 exercises are in the [Booty plan ebook](' + P('booty-plan/') + ').',
+    kitchen: 'Here’s a quick lunch idea 🥗\n\n**Chicken fajita bowl**: spiced chicken strips with peppers and onion, rice or quinoa, beans, corn, avocado and a spoon of Greek yoghurt instead of sour cream.\n\nWould you like an idea for breakfast, a snack or a week of meal prep? If you want a personal meal plan, Nikol creates one in a [custom meal plan](' + P('coaching/') + ').',
+    mindset: 'Motivation comes and goes, so build on **small steps** you can do even on a bad day:\n- put workouts in your calendar like a meeting\n- if you don’t feel like it, just do the warm-up; you’ll often stay\n- after a missed session don’t “make up” for it, just carry on\n- track what you manage, not only the number on the scale\n\nWhat’s holding you back most right now? 🤍\n\n_The Mindset corner is not psychotherapy._'
+  };
+
   function track(n, p) { try { w.niaTrack && w.niaTrack(n, p || {}); } catch (e) {} }
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -99,6 +129,7 @@
       return s ? '<a href="' + esc(s.h) + '"' + (s.ext ? ' target="_blank" rel="noopener"' : '') + ' data-an-link>' + label + '</a>' : label;
     });
     t = t.replace(/\*\*([^*\n]{1,200})\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/(^|\s)_([^_\n]{1,200})_(?=\s|$|[.,!?])/g, '$1<em>$2</em>');
     return t;
   }
   function md(text) {
@@ -117,6 +148,8 @@
   var log = [];
   try { log = JSON.parse(ss('nia_ask_log') || '[]'); if (!Array.isArray(log)) log = []; } catch (e) { log = []; }
   function save() { ss('nia_ask_log', JSON.stringify(log.slice(-30))); }
+  var MODES = TX.corners.map(function (c) { return c[0]; });
+  var mode = ss('nia_ask_mode'); if (MODES.indexOf(mode) < 0) mode = '';
   var busy = false;
 
   /* ---------- markup ---------- */
@@ -149,6 +182,7 @@
       '</form>' +
     '</div>' +
     '<div class="an-foot">' +
+      '<p class="an-mode" hidden><span class="an-mode-t"></span><button type="button" class="an-mode-x" aria-label="' + TX.modeOff + '">×</button></p>' +
       '<form class="an-form"><label class="sr" for="an-in">' + TX.msgLabel + '</label>' +
         '<textarea id="an-in" rows="1" maxlength="' + MAXLEN + '" placeholder="' + TX.ph + '" enterkeyhint="send"></textarea>' +
         '<button type="submit" class="an-send" aria-label="' + TX.send + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>' +
@@ -177,10 +211,27 @@
     });
     elLog.appendChild(wrap); scroll();
   }
+  function corners() {
+    var wrap = d.createElement('div'); wrap.className = 'an-corners'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', TX.cornersTitle);
+    TX.corners.forEach(function (c) {
+      var b = d.createElement('button'); b.type = 'button'; b.className = 'an-corner' + (c[0] === mode ? ' on' : '');
+      b.innerHTML = '<span class="an-c-ico" aria-hidden="true">' + c[1] + '</span><span class="an-c-n">' + esc(c[2]) + '</span><span class="an-c-d">' + esc(c[3]) + '</span>';
+      b.addEventListener('click', function () { if (busy) return; setMode(c[0]); track('ask_nia_corner', { corner: c[0] }); ask(c[4], null, c[0]); });
+      wrap.appendChild(b);
+    });
+    elLog.appendChild(wrap);
+  }
+  function setMode(m) {
+    mode = MODES.indexOf(m) >= 0 ? m : ''; ss('nia_ask_mode', mode || null);
+    var bar = $('.an-mode'), c = TX.corners[MODES.indexOf(mode)];
+    bar.hidden = !c; if (c) $('.an-mode-t').textContent = TX.modeOn + ': ' + c[2];
+    Array.prototype.forEach.call(elLog.querySelectorAll('.an-corner'), function (el, i) { el.classList.toggle('on', TX.corners[i][0] === mode); });
+  }
   function scroll() { elLog.scrollTop = elLog.scrollHeight; }
   function renderAll() {
     elLog.innerHTML = '';
     bubble('assistant', md(TX.welcome), 'an-welcome');
+    corners();
     chips();
     log.forEach(function (m) { bubble(m.role, m.role === 'user' ? '<p>' + esc(m.content).replace(/\n/g, '<br>') + '</p>' : md(m.content)); });
   }
@@ -212,8 +263,10 @@
     ls('nia_ask_ok', '1'); gate.hidden = true; elLog.hidden = false; foot.hidden = false; input.focus(); scroll(); track('ask_nia_consent');
   });
   $('.an-reset').addEventListener('click', function () {
-    if (busy) return; log = []; save(); renderAll(); fab.classList.remove('has'); input.focus(); track('ask_nia_reset');
+    if (busy) return; log = []; save(); mode = ''; renderAll(); setMode(''); fab.classList.remove('has'); input.focus(); track('ask_nia_reset');
   });
+  $('.an-mode-x').addEventListener('click', function () { setMode(''); input.focus(); });
+  setMode(mode);
   elLog.addEventListener('click', function (e) { if (e.target.closest('[data-an-link]')) track('ask_nia_link', { href: e.target.getAttribute('href') }); });
 
   /* ---------- input ---------- */
@@ -230,7 +283,7 @@
 
   /* ---------- ask ---------- */
   function setBusy(b) { busy = b; sendBtn.disabled = b; box.classList.toggle('busy', b); }
-  function ask(text, chipIndex) {
+  function ask(text, chipIndex, corner) {
     if (busy) return;
     if (text.length > MAXLEN) { bubble('assistant', md(TX.errLong), 'an-err'); return; }
     log.push({ role: 'user', content: text }); save(); fab.classList.add('has');
@@ -242,7 +295,7 @@
     if (!LIVE) {               /* preview: sample answers only, nothing leaves the browser */
       setTimeout(function () {
         dots.remove();
-        var demo = chipIndex != null ? DEMO[chipIndex] : null;
+        var demo = corner ? DEMO_C[corner] : chipIndex != null ? DEMO[chipIndex] : null;
         var ans = demo || TX.previewFree;
         log.push({ role: 'assistant', content: ans }); save();
         bubble('assistant', md(ans) + (demo ? '<p class="an-tag">' + TX.previewTag + '</p>' : ''));
@@ -255,7 +308,7 @@
     var history = log.slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
     fetch('/api/ask-nia', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: history, lang: LANG, page: location.pathname })
+      body: JSON.stringify({ messages: history, lang: LANG, page: location.pathname, mode: mode })
     }).then(function (res) {
       if (!res.ok) {
         return res.json().catch(function () { return {}; }).then(function (j) { throw new Error((j && j.error) || 'http'); });

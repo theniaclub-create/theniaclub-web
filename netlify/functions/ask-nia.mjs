@@ -3,7 +3,7 @@
 // editable knowledge, calls the Anthropic Messages API with the server-side key and streams
 // plain text back. Nothing the visitor writes is stored or logged.
 import { getKnowledge, bump, sweep, hashIp } from '../lib/store.mjs';
-import { buildSystem } from '../lib/prompt.mjs';
+import { buildSystem, MODE_KEYS } from '../lib/prompt.mjs';
 import { originAllowed, json, clientIp, today, readJson } from '../lib/http.mjs';
 
 export const config = { path: '/api/ask-nia' };
@@ -113,6 +113,7 @@ export default async (req, context) => {
   if (msgs === 'too_long') return json(400, { error: 'too_long', max: LIMITS.userChars });
   if (!msgs) return json(400, { error: 'bad_request' });
   const lang = body.lang === 'en' ? 'en' : 'sk';
+  const mode = MODE_KEYS.includes(body.mode) ? body.mode : '';
   const page = typeof body.page === 'string' ? body.page.replace(/[^\w\-/#.]/g, '').slice(0, 120) : '/';
 
   // --- abuse protection (IP is only kept as a salted hash, inside short-lived counters)
@@ -134,7 +135,7 @@ export default async (req, context) => {
     model: process.env.ASK_NIA_MODEL || 'claude-haiku-5-5',
     max_tokens: LIMITS.maxTokens,
     stream: true,
-    system: [{ type: 'text', text: buildSystem(knowledge, lang, page), cache_control: { type: 'ephemeral' } }],
+    system: [{ type: 'text', text: buildSystem(knowledge, lang, page, mode), cache_control: { type: 'ephemeral' } }],
     messages: msgs,
   });
   // Older keys use x-api-key; newer account-linked keys may need a bearer token or a newer API version.
