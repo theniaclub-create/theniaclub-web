@@ -69,12 +69,33 @@ function textStream(upstream) {
   });
 }
 
+// GET /api/ask-nia?check  -> safe self-test (no tokens used, never shows the key):
+// tells whether the key is accepted and the model exists.
+async function check(req, context) {
+  const key = (process.env.ANTHROPIC_API_KEY || '').trim();
+  const model = process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
+  const out = { key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), model };
+  if (!key) return json(200, out);
+  const h = await hashIp(clientIp(req, context));
+  if (await bump(`c/${h}/${today()}`) > 20) return json(429, { error: 'rate_limited' });
+  try {
+    const r = await fetch(`https://api.anthropic.com/v1/models/${encodeURIComponent(model)}`, {
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    });
+    let type = '';
+    if (!r.ok) { try { type = (await r.json()).error.type; } catch { /* ignore */ } }
+    out.anthropic = r.ok ? 'ok' : `${r.status} ${type}`;
+  } catch (e) { out.anthropic = 'unreachable'; }
+  return json(200, out, { 'cache-control': 'no-store' });
+}
+
 export default async (req, context) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
+  if (req.method === 'GET' && new URL(req.url).searchParams.has('check')) return check(req, context);
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (!originAllowed(req)) return json(403, { error: 'forbidden' });
 
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = (process.env.ANTHROPIC_API_KEY || '').trim();
   if (!key) return json(503, { error: 'not_configured' });
 
   let body;
