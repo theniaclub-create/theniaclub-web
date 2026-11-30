@@ -89,14 +89,14 @@ Array.prototype.filter.call(d.querySelectorAll('form'),function(f){return f.hasA
       if(s&&s.selectedIndex>=0) v=s.options[s.selectedIndex].text; /* send readable choice, not the code */
       var rb=f.querySelector('input[type=radio][name="'+k+'"]:checked'); if(rb) v=rb.parentNode.textContent.trim();
       body.append(k,v)});
-    var name=f.getAttribute('name');
+    var name=f.getAttribute('name'), ps=f.querySelector('[data-pay-select]'), payKey=ps?ps.value:'';
     if(!LIVE){
-      note.textContent=f.getAttribute('data-preview-msg'); note.className='form-note show'; track('form_preview_submit',{form:name}); showPay(f); return;
+      note.textContent=f.getAttribute('data-preview-msg'); note.className='form-note show'; track('form_preview_submit',{form:name}); showPay(f,payKey); return;
     }
     btn&&(btn.disabled=true);
     fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()})
       .then(function(r){ if(!r.ok) throw new Error(r.status);
-        note.textContent=f.getAttribute('data-ok-msg'); note.className='form-note show ok'; f.reset(); track('form_submit',{form:name}); showPay(f); })
+        note.textContent=f.getAttribute('data-ok-msg'); note.className='form-note show ok'; f.reset(); track('form_submit',{form:name}); showPay(f,payKey); })
       .catch(function(){ note.textContent=f.getAttribute('data-err-msg'); note.className='form-note show'; btn&&(btn.disabled=false); track('form_error',{form:name}); });
   });
   var started=false;
@@ -171,6 +171,9 @@ var ps=d.querySelector('#apply-form select[name=program]');
 if(ps){
   var p=new URLSearchParams(location.search).get('p'); var m=null; try{m=sessionStorage.getItem('nia-match')}catch(e){}
   var v=p||m; if(v && ps.querySelector('option[value="'+v+'"]')) ps.value=v;
+  /* came from a product button (?p=): she already chose, so skip the quiz and go straight to the form */
+  if(p && ps.value===p && !location.hash){ var q=d.getElementById('match'); if(q) q.hidden=true;
+    setTimeout(function(){ var a=d.getElementById('apply'); a&&a.scrollIntoView({block:'start'}); },60); }
 }
 })();
 /* reviews marquee: tap to pause on touch devices */
@@ -232,8 +235,13 @@ document.querySelectorAll('.ba input[type=range]').forEach(function(r){
   if(ios && mobile) setTimeout(show,6000);
 })();
 
-function showPay(f){
+function showPay(f,key){
   var pay=document.getElementById((f.id||'').replace(/-form$/,'-pay')); if(!pay) return;
+  var opts=pay.querySelectorAll('[data-pay]');
+  if(opts.length){ /* several products: show only the chosen one; none matches (e.g. coaching) -> keep the normal thank-you */
+    var hit=null; Array.prototype.forEach.call(opts,function(o){ var on=o.getAttribute('data-pay')===key || o.getAttribute('data-pay')==='gift_'+key; o.hidden=!on; if(on) hit=o; });
+    if(!hit) return;
+  }
   f.hidden=true; pay.hidden=false; try{pay.focus({preventScroll:true})}catch(e){} pay.scrollIntoView({behavior:'smooth',block:'start'});
 }
 document.addEventListener('click',function(e){

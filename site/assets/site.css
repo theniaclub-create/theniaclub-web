@@ -823,9 +823,11 @@ html{-webkit-tap-highlight-color:transparent}
 .phero figure:has(img[src*="eb-cover"]){aspect-ratio:875/1240;box-shadow:0 24px 60px rgba(14,11,10,.18)}
 @media (max-width:860px){.phero figure:has(img[src*="eb-cover"]){max-width:420px}}
 
-.eb-pay{margin-top:36px;border:1px solid var(--line-l);background:#fff;padding:clamp(22px,4vw,40px);display:grid;gap:18px;outline:none}
-.eb-pay[hidden]{display:none}
+.eb-pay{color:var(--ink);text-align:left;margin-top:36px;border:1px solid var(--line-l);background:#fff;padding:clamp(22px,4vw,40px);display:grid;gap:18px;outline:none}
+.eb-pay[hidden],.eb-pay-in[hidden]{display:none}
+.eb-pay h3{color:var(--ink)}
 .eb-pay h3 em{color:var(--burgundy)}
+.eb-pay .fine{color:var(--ink-soft)}
 .eb-pay-in{display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,40px);align-items:center}
 .eb-pay figure{margin:0;text-align:center}
 .eb-pay figure img{width:200px;height:200px;margin:0 auto}

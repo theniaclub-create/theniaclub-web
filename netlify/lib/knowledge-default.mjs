@@ -30,7 +30,9 @@ Pôsobí v Bratislave a online po celom svete. Spolupráca prebieha v slovenčin
     { name: 'Darčekové poukazy', nameEn: 'Gift cards', price: 'podľa služby (50 € až 429 €) alebo ľubovoľná suma', details: 'Na osobný tréning, online tréning, plán na mieru, Mindset 1:1 alebo online coaching. Digitálny (PDF) alebo tlačený. Požiada sa cez formulár, Nikol potvrdí a pošle platobné údaje.', url: 'gift-cards' },
   ],
   payments: `Ceny sú v EUR, platiť sa dá aj zo zahraničia. Online platba kartou sa pripravuje.
-Coaching a plány: po prihláške/objednávke Nikol do 24 hodín osobne odpíše s platobnými údajmi (a pri plánoch s krátkym dotazníkom). Teraz sa nič neplatí vopred.
+Coaching, osobné a online tréningy, Mindset 1:1: po prihláške Nikol do 24 hodín osobne odpíše s ďalším postupom a platobnými údajmi; vopred sa nič neplatí.
+Plány na mieru a BootyCartel Program: po odoslaní objednávky (stránka Prihláška) sa hneď zobrazí QR kód na platbu a IBAN; keď príde platba, Nikol sa ozve e-mailom s krátkym dotazníkom a začne pripravovať plán.
+Darčekové poukazy: po vyplnení formulára sa hneď zobrazí QR kód a IBAN; poukaz príde e-mailom, keď príde platba.
 Ebook: po odoslaní objednávky sa hneď zobrazia platobné údaje (QR kód a IBAN), PDF príde e-mailom, keď príde platba.
 Poukazy: Nikol žiadosť osobne potvrdí a pošle platobné údaje.
 Na otázky ku konkrétnej objednávke (stav, platba, nedoručené PDF) AI nemá prístup — vtedy odporuč napísať Nikol cez tlačidlo „Napísať Nikol“ v chate alebo na theniaclub@gmail.com.`,
