@@ -908,6 +908,18 @@ body.locked .an-fab,html:has(.a2hs.on) .an-fab{opacity:0;pointer-events:none}
 .an-form:focus-within{border-color:var(--champagne-2);box-shadow:0 0 0 3px rgba(217,195,160,.25)}
 .an-form textarea{flex:1;border:0;background:transparent;resize:none;outline:0;font:400 16px/1.45 var(--body);padding:8px 0;max-height:132px;min-height:24px}
 .an-form textarea::placeholder{color:#9A8B80}
+.an-mic{flex:none;width:40px;height:40px;border:1px solid rgba(110,20,35,.22);border-radius:50%;background:transparent;color:var(--burgundy);display:grid;place-items:center;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.an-mic[hidden]{display:none}
+.an-mic:hover{background:rgba(110,20,35,.07)}
+.an-mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.an-mic.on{background:var(--burgundy);color:var(--on-dark);border-color:var(--burgundy);animation:an-pulse 1.4s ease-in-out infinite}
+@keyframes an-pulse{0%,100%{box-shadow:0 0 0 0 rgba(110,20,35,.35)}50%{box-shadow:0 0 0 7px rgba(110,20,35,0)}}
+.an-spk .w{opacity:.35;transition:opacity .25s}
+.an-spk.on{color:var(--champagne)}
+.an-spk.on .w{opacity:1}
+.an-ico[hidden]{display:none}
+.an-vnote{margin:8px 4px 0;font:400 10.5px/1.4 var(--body);color:var(--ink-soft)}
+.an-vnote a{color:inherit}
 .an-send{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--burgundy);color:var(--on-dark);display:grid;place-items:center;cursor:pointer;transition:background .25s,transform .25s}
 .an-send:hover{background:var(--burgundy-2)}
 .an-send:disabled{opacity:.45;cursor:default}
@@ -941,6 +953,6 @@ body.locked .an-fab,html:has(.a2hs.on) .an-fab{opacity:0;pointer-events:none}
   html.an-open,html.an-open body{overflow:hidden}
   .preview-flag{right:auto;left:12px}
 }
-@media (prefers-reduced-motion:reduce){.an,.an-fab,.an-msg,.an-chips,.an-corners,.an-corner,.an-gate,.an-contact{transition:none;animation:none}.an-star,.an-dots i{animation:none}}
+@media (prefers-reduced-motion:reduce){.an,.an-fab,.an-msg,.an-chips,.an-corners,.an-corner,.an-gate,.an-contact{transition:none;animation:none}.an-star,.an-dots i,.an-mic.on{animation:none}}
 @media print{.an,.an-fab{display:none!important}}
 .preview-flag{right:auto;left:12px}

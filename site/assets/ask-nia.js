@@ -25,6 +25,9 @@
     sub: 'Tvoja osobná AI fitness concierge', close: 'Zavrieť', reset: 'Nový rozhovor',
     welcome: 'Ahoj, kráska! 🤍 Som ASK NIA, tvoja osobná AI asistentka THE NIA CLUB. Čo dnes spolu vyriešime?',
     chips: ['Chcem začať s online coachingom', 'Pomôž mi vybrať tréningový program', 'Mám otázku o tréningu', 'Chcem si formovať zadok', 'Mám otázku k objednávke', 'Chcem sa dozvedieť viac o Nikol'],
+    mic: 'Hovoriť (beta)', micStop: 'Zastaviť nahrávanie', listening: 'Počúvam… hovor', speakOn: 'Čítať odpovede nahlas (beta)', speakOff: 'Vypnúť čítanie nahlas',
+    micDenied: 'Mikrofón je zablokovaný. Povoľ ho v nastaveniach prehliadača, alebo mi napíš 🤍', micFail: 'Nerozumela som, skús to prosím znova alebo napíš.',
+    voiceNote: 'Hlasový režim (beta): reč prepisuje na text tvoj prehliadač (napr. Google alebo Apple). Viac v <a href="{p}">ochrane súkromia</a>.',
     cornersTitle: 'Kútiky ASK NIA', modeOn: 'Kútik', modeOff: 'Zavrieť kútik',
     corners: [
       ['program', '🧭', 'Find My Program', 'Pár otázok a odporúčim ti ten pravý program', 'Pomôž mi nájsť program, ktorý mi sedí.'],
@@ -53,6 +56,9 @@
     sub: 'Your personal AI fitness concierge', close: 'Close', reset: 'New conversation',
     welcome: 'Hi, gorgeous! 🤍 I’m ASK NIA, the personal AI assistant of THE NIA CLUB. What shall we sort out today?',
     chips: ['I want to start online coaching', 'Help me choose a training programme', 'I have a training question', 'I want to shape my glutes', 'I have a question about my order', 'Tell me more about Nikol'],
+    mic: 'Speak (beta)', micStop: 'Stop recording', listening: 'Listening… speak now', speakOn: 'Read answers aloud (beta)', speakOff: 'Stop reading aloud',
+    micDenied: 'The microphone is blocked. Allow it in your browser settings, or just type to me 🤍', micFail: 'I didn’t catch that, please try again or type.',
+    voiceNote: 'Voice mode (beta): your browser turns speech into text (e.g. Google or Apple). More in the <a href="{p}">privacy notice</a>.',
     cornersTitle: 'ASK NIA corners', modeOn: 'Corner', modeOff: 'Close corner',
     corners: [
       ['program', '🧭', 'Find My Program', 'A few questions and I’ll match you with the right programme', 'Help me find the programme that fits me.'],
@@ -163,7 +169,7 @@
   box.innerHTML =
     '<div class="an-head">' +
       '<div class="an-id"><span class="an-mono" aria-hidden="true">N</span><div><h2 class="an-title">ASK NIA <span aria-hidden="true">✦</span></h2><p class="an-sub">' + TX.sub + '</p></div></div>' +
-      '<div class="an-tools"><button type="button" class="an-ico an-reset" title="' + TX.reset + '" aria-label="' + TX.reset + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>' +
+      '<div class="an-tools"><button type="button" class="an-ico an-spk" hidden aria-pressed="false" title="' + TX.speakOn + '" aria-label="' + TX.speakOn + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button><button type="button" class="an-ico an-reset" title="' + TX.reset + '" aria-label="' + TX.reset + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>' +
       '<button type="button" class="an-ico an-x" aria-label="' + TX.close + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '</div>' +
     '<div class="an-body">' +
@@ -185,7 +191,9 @@
       '<p class="an-mode" hidden><span class="an-mode-t"></span><button type="button" class="an-mode-x" aria-label="' + TX.modeOff + '">×</button></p>' +
       '<form class="an-form"><label class="sr" for="an-in">' + TX.msgLabel + '</label>' +
         '<textarea id="an-in" rows="1" maxlength="' + MAXLEN + '" placeholder="' + TX.ph + '" enterkeyhint="send"></textarea>' +
+        '<button type="button" class="an-mic" hidden aria-pressed="false" title="' + TX.mic + '" aria-label="' + TX.mic + '"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>' +
         '<button type="submit" class="an-send" aria-label="' + TX.send + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>' +
+      '<p class="an-vnote" hidden>' + TX.voiceNote.replace('{p}', privacy) + '</p>' +
       '<p class="an-meta"><span>' + TX.foot + '</span><button type="button" class="an-to-nikol">' + TX.contact + ' →</button></p>' +
     '</div>';
 
@@ -252,6 +260,7 @@
     track('ask_nia_open');
   }
   function close() {
+    stopSpeak(); if (listening && rec) { try { rec.abort(); } catch (e) {} }
     box.classList.remove('on'); fab.setAttribute('aria-expanded', 'false'); fab.classList.remove('hide'); d.documentElement.classList.remove('an-open');
     setTimeout(function () { box.hidden = true; }, 280);
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); else fab.focus();
@@ -281,10 +290,63 @@
     input.value = ''; grow(); ask(t);
   });
 
+  /* ---------- voice mode (beta): browser speech recognition + speech synthesis ---------- */
+  var SR = w.SpeechRecognition || w.webkitSpeechRecognition, synth = w.speechSynthesis, micBtn = $('.an-mic'), spkBtn = $('.an-spk'), vnote = $('.an-vnote');
+  var VLANG = SK ? 'sk-SK' : 'en-GB', rec = null, listening = false, speakOn = false;
+  function plain(t) { return t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|__|_|[#>*•]/g, '').replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2726\uFE0F]/gu, '').replace(/\n+/g, '. ').replace(/\s{2,}/g, ' ').trim(); }
+  function pickVoice() {
+    var vs = synth.getVoices() || [], l = VLANG.slice(0, 2);
+    return vs.filter(function (v) { return v.lang && v.lang.replace('_', '-').toLowerCase() === VLANG.toLowerCase(); })[0] || vs.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(l) === 0; })[0] || null;
+  }
+  function stopSpeak() { try { synth && synth.cancel(); } catch (e) {} }
+  function speak(t) {
+    if (!speakOn || !synth) return; stopSpeak();
+    var txt = plain(t); if (!txt) return;
+    var u = new SpeechSynthesisUtterance(txt.slice(0, 1200)); u.lang = VLANG; u.rate = 1; var v = pickVoice(); if (v) u.voice = v;
+    try { synth.speak(u); } catch (e) {}
+  }
+  if (synth && w.SpeechSynthesisUtterance) {
+    spkBtn.hidden = false; try { synth.getVoices(); } catch (e) {}
+    spkBtn.addEventListener('click', function () {
+      speakOn = !speakOn; spkBtn.setAttribute('aria-pressed', speakOn); spkBtn.classList.toggle('on', speakOn);
+      spkBtn.title = speakOn ? TX.speakOff : TX.speakOn; spkBtn.setAttribute('aria-label', spkBtn.title);
+      vnote.hidden = false; if (!speakOn) stopSpeak(); track('ask_nia_speak', { on: speakOn });
+    });
+  }
+  function setListening(b) {
+    listening = b; micBtn.classList.toggle('on', b); micBtn.setAttribute('aria-pressed', b);
+    micBtn.title = b ? TX.micStop : TX.mic; micBtn.setAttribute('aria-label', micBtn.title);
+    input.placeholder = b ? TX.listening : TX.ph;
+  }
+  if (SR) {
+    micBtn.hidden = false;
+    micBtn.addEventListener('click', function () {
+      if (busy) return;
+      if (listening) { try { rec.stop(); } catch (e) {} return; }
+      stopSpeak(); vnote.hidden = false;
+      rec = new SR(); rec.lang = VLANG; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+      var base = input.value ? input.value.replace(/\s*$/, ' ') : '', finalT = '', err = '';
+      rec.onresult = function (e) {
+        var interim = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) finalT += e.results[i][0].transcript; else interim += e.results[i][0].transcript; }
+        input.value = (base + finalT + interim).slice(0, MAXLEN); grow();
+      };
+      rec.onerror = function (e) { err = e.error || 'x'; };
+      rec.onend = function () {
+        setListening(false);
+        if (err === 'not-allowed' || err === 'service-not-allowed') { bubble('assistant', md(TX.micDenied), 'an-err'); track('ask_nia_mic_error', { code: err }); return; }
+        if (finalT.trim()) { track('ask_nia_voice'); var t = input.value.trim(); input.value = ''; grow(); ask(t); }
+        else if (err && err !== 'aborted') bubble('assistant', md(TX.micFail), 'an-err');
+      };
+      try { rec.start(); setListening(true); } catch (e) { setListening(false); }
+    });
+  }
+
   /* ---------- ask ---------- */
   function setBusy(b) { busy = b; sendBtn.disabled = b; box.classList.toggle('busy', b); }
   function ask(text, chipIndex, corner) {
     if (busy) return;
+    stopSpeak();
     if (text.length > MAXLEN) { bubble('assistant', md(TX.errLong), 'an-err'); return; }
     log.push({ role: 'user', content: text }); save(); fab.classList.add('has');
     bubble('user', '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>');
@@ -298,6 +360,7 @@
         var demo = corner ? DEMO_C[corner] : chipIndex != null ? DEMO[chipIndex] : null;
         var ans = demo || TX.previewFree;
         log.push({ role: 'assistant', content: ans }); save();
+        speak(ans);
         bubble('assistant', md(ans) + (demo ? '<p class="an-tag">' + TX.previewTag + '</p>' : ''));
         chips();
         setBusy(false);
@@ -334,7 +397,7 @@
     }).then(function (r) {
       var text = r.acc.replace(/\u0000ERR/g, '').trim();
       if (!text) throw new Error('empty');
-      log.push({ role: 'assistant', content: text }); save();
+      log.push({ role: 'assistant', content: text }); save(); speak(text);
       if (r.failed) bubble('assistant', md(TX.errBusy), 'an-err');
       setBusy(false); input.focus({ preventScroll: true });
     }).catch(function (err) {
