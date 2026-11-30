@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>The Christmas Club · Admin</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:ital,wght@0,300;0,400;0,500;1,400&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="/assets/christmas.css?v=50e07a78">
+<style>
+:root{--ivory:#F6F0E6;--ivory-2:#EFE6D7;--card:#FFFDF9;--champagne:#D9C3A0;--champagne-2:#B89A6E;--black:#0E0B0A;--burgundy:#6E1423;--burgundy-2:#8A1E30;--ink:#1B1310;--ink-soft:#5E5049;--soft:#5E5049;--on-dark:#F3EADD;--on-dark-soft:#BCAE9F;--line:rgba(42,29,23,.14);--ok:#2E6B3F;--ease:cubic-bezier(.2,.7,.1,1);--gutter:16px;
+  --display:'Noto Serif Display',Georgia,serif;--body:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--ink);font:400 15px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+.top{background:radial-gradient(120% 140% at 50% 0%,#6E1423,#2A0B12 70%,#0E0B0A);color:#F3EADD;padding:22px 16px;border-bottom:1px solid rgba(217,195,160,.35)}
+.top .in,.wrap{max-width:1040px;margin:0 auto}
+.top .in{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font:400 24px/1 var(--display);letter-spacing:.04em}.brand em{color:var(--champagne)}
+.top small{display:block;margin-top:6px;color:#BCAE9F;font-size:12px;letter-spacing:.08em}
+.wrap{padding:24px 16px 150px}
+h2{font:400 26px/1.15 var(--display);margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px}
+.card>h3{font:500 12px/1.3 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--burgundy);margin:0 0 6px}
+.card p.h{margin:0 0 12px;color:var(--soft);font-size:13px}
+label.f{display:block;font:500 11px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;margin:12px 0 6px}
+label.f small{text-transform:none;letter-spacing:0;color:var(--soft);font-weight:400}
+input[type=text],input[type=password],input[type=email],input[type=date],textarea,select{width:100%;border:1px solid rgba(184,154,110,.5);background:#fff;border-radius:12px;padding:10px 12px;font-size:16px;line-height:1.45}
+textarea{resize:vertical;min-height:80px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--champagne-2);box-shadow:0 0 0 3px rgba(217,195,160,.3)}
+.btn{border:0;border-radius:999px;background:var(--burgundy);color:#F3EADD;padding:12px 20px;font:600 11px/1 var(--body);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--burgundy-2)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:var(--burgundy);border:1px solid rgba(110,20,35,.35)}
+.btn.small{padding:8px 13px;font-size:10px}
+.x{border:0;background:none;color:var(--soft);cursor:pointer;font-size:13px;text-decoration:underline;padding:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,240,230,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar .in{max-width:1040px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.status{font-size:13px;color:var(--soft);flex:1;min-width:180px}
+.status.ok{color:var(--ok)}.status.err{color:var(--burgundy)}
+.login{max-width:420px;margin:8vh auto 0}
+.warn{background:#FBF3F1;border:1px solid rgba(110,20,35,.2);color:var(--burgundy);padding:12px 14px;border-radius:12px;font-size:13px;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--ivory-2);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font:400 28px/1 var(--display)}.stat span{font-size:12px;color:var(--soft)}
+.opens{display:flex;align-items:flex-end;gap:3px;height:70px;margin-top:14px}
+.opens i{flex:1;background:linear-gradient(#C9A96E,#6E1423);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.opens-l{display:flex;gap:3px;font-size:9px;color:var(--soft)}.opens-l span{flex:1;text-align:center}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.day{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;min-height:76px}
+.day b{font:400 22px/1 var(--display);color:var(--burgundy)}
+.day span{font-size:12.5px;line-height:1.35;margin-top:4px}
+.day em{font-style:normal;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-top:auto;padding-top:6px;color:#9A6B12}
+.day.on{border-color:var(--burgundy);box-shadow:0 0 0 2px rgba(110,20,35,.25)}
+.day.today{background:#FFF7E6}
+.tabs{display:flex;gap:6px;margin:6px 0 4px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--black);color:#F3EADD;border-color:var(--black)}
+.blk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;background:#FFFEFB}
+.blk.note{background:#FFF9E8;border-style:dashed}
+.blk-h{display:flex;align-items:center;gap:8px}
+.blk-h b{font:500 15px/1.2 var(--display);flex:1}
+.blk-h .x{text-decoration:none;font-size:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.up{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.up .fn{font-size:13px;color:var(--soft)}
+.prog{height:6px;border-radius:9px;background:var(--ivory-2);overflow:hidden;flex:1;min-width:120px}.prog i{display:block;height:100%;background:var(--burgundy);width:0}
+.q{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+.add{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.add select{width:auto;flex:1;min-width:180px}
+.help{font-size:12px;color:var(--soft);margin-top:4px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.lib .it{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff;font-size:12px;word-break:break-all}
+.lib img,.lib video{width:100%;height:90px;object-fit:cover;border-radius:8px;background:#eee;display:block;margin-bottom:6px}
+.pv{position:fixed;inset:0;z-index:50;background:rgba(14,11,10,.75);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.pv-in{background:linear-gradient(180deg,#FFFBF4,#F6F0E6 220px);max-width:640px;width:100%;border-radius:24px;position:relative}
+.pv .close{position:absolute;right:12px;top:12px}
+@media (max-width:640px){.g2{grid-template-columns:1fr}.card{padding:16px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="in"><div><div class="brand">The Christmas <em>Club</em></div><small>Admin · obsah 24 darčekov, súbory, registrácie</small></div>
+ <button class="btn ghost small" id="logout" hidden style="color:#D9C3A0;border-color:rgba(217,195,160,.5)">Odhlásiť</button></div></div>
+
+<main class="wrap">
+ <div id="previewNote" class="warn" hidden>Toto je náhľad adminu. Úpravy tu môžeš skúšať, ale ukladanie a nahrávanie súborov funguje až na živom webe theniaclub.com.</div>
+
+ <section id="login" class="login card">
+  <h2>Prihlásenie</h2>
+  <p class="lead">Rovnaké heslo ako pri ASK NIA admine (premenná <b>ASK_NIA_ADMIN_PASSWORD</b> v Netlify).</p>
+  <form id="loginForm"><label class="f" for="pw">Heslo</label><input type="password" id="pw" autocomplete="current-password" required>
+  <p style="margin-top:16px"><button class="btn" type="submit">Prihlásiť</button></p><p class="status" id="loginStatus" role="status"></p></form>
+ </section>
+
+ <section id="app" hidden>
+  <div class="card"><h3>Prehľad</h3><p class="h" id="clockInfo"></p>
+   <div class="stats" id="stats"></div>
+   <div class="opens" id="opens" aria-hidden="true"></div><div class="opens-l" id="opensL" aria-hidden="true"></div>
+   <p class="help">Stĺpce = koľko členiek otvorilo darček v daný deň.</p>
+   <div class="add"><button class="btn ghost small" id="csv" type="button">Stiahnuť registrácie (CSV)</button></div>
+  </div>
+
+  <div class="card"><h3>Giveaway · žrebovanie</h3><p class="h">Vylosuje náhodne jednu členku spomedzi tých, ktoré otvorili darček zvoleného dňa. Pri darčeku č. 23 losuj 24. 12. po 10:00, ako je v pravidlách.</p>
+   <div class="add"><label style="display:flex;gap:8px;align-items:center">Deň <input id="drDay" type="number" min="1" max="24" value="23" style="width:70px"></label><button class="btn small" id="drBtn" type="button">Vylosovať výherkyňu</button></div>
+   <p class="help" id="drSt" aria-live="polite"></p>
+  </div>
+
+  <div class="card" id="todo" hidden><h3>Na doplnenie</h3><p class="h">Darčeky, pri ktorých som ti nechal poznámku (žltý blok). Poznámky členky nevidia.</p><div id="todoList"></div></div>
+
+  <div class="card"><h3>24 darčekov</h3><p class="h">Klikni na deň a uprav ho. Členky vidia darček až od polnoci daného dňa.</p><div class="days" id="days"></div></div>
+
+  <div class="card" id="editor" hidden>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 id="edH"></h2><div><button class="btn ghost small" type="button" id="pvBtn">Náhľad</button></div></div>
+   <div class="tabs" role="tablist"><button type="button" data-l="sk" class="on">Slovensky</button><button type="button" data-l="en">English</button></div>
+   <p class="help" id="langHelp"></p>
+   <label class="f" for="eTitle">Názov darčeka</label><input type="text" id="eTitle" maxlength="120">
+   <label class="f" for="eSub">Podnadpis</label><input type="text" id="eSub" maxlength="240">
+   <div id="blocks"></div>
+   <div class="add"><select id="addType" aria-label="Typ bloku"></select><button class="btn small" type="button" id="addBtn">+ Pridať blok</button><button class="btn ghost small" type="button" id="copyEn">Skopírovať SK → EN</button></div>
+  </div>
+
+  <div class="card"><h3>Súbory</h3><p class="h">Fotky (JPG, PNG, WebP), videá (najlepšie MP4, do 300 MB) a PDF (do 60 MB). Súbory nahráš aj priamo v bloku darčeka.</p>
+   <div class="up"><input type="file" id="libFile" accept="image/*,video/mp4,video/quicktime,video/webm,application/pdf"><div class="prog"><i id="libProg"></i></div><span class="fn" id="libSt"></span></div>
+   <div class="lib" id="lib" style="margin-top:14px"></div></div>
+
+  <div class="card"><h3>Nastavenia kampane</h3>
+   <div class="g2"><div><label class="f" for="cStart">Prvý deň (darček 1)</label><input type="date" id="cStart"></div><div><label class="f" for="cEnd">Darčeky dostupné do</label><input type="date" id="cEnd"></div></div>
+   <p class="help">Darček 1 sa odomkne o 00:00 prvého dňa (slovenský čas), každý ďalší o deň neskôr. Po dátume „dostupné do“ sa kalendár zatvorí.</p>
+   <label class="f" for="tpEmail">Test pripomienky <small>(e-mail registrovanej členky so zapnutými pripomienkami)</small></label>
+   <div class="up"><input type="email" id="tpEmail" style="flex:1;min-width:200px"><button class="btn ghost small" type="button" id="tpBtn">Poslať test</button><span class="fn" id="tpSt"></span></div>
+  </div>
+ </section>
+</main>
+
+<div class="bar" id="bar" hidden><div class="in"><p class="status" id="status" role="status"></p>
+ <button class="btn ghost small" type="button" id="resetBtn">Obnoviť pôvodný obsah</button><button class="btn" type="button" id="saveBtn">Uložiť zmeny</button></div></div>
+
+<div class="pv" id="pv" hidden><div class="pv-in"><button class="btn small close" type="button" id="pvClose">Zavrieť</button><div class="xc-body" id="pvBody"></div></div></div>
+
+<script>window.XC = { lang: 'sk', fileBase: '/api/xmas-file/' };</script>
+<script src="/assets/christmas.js?v=50e07a78"></script>
+<script>
+(function () {
+  'use strict';
+  var DEFAULTS = {"version":1,"campaign":{"start":"2026-12-01","end":"2026-12-31"},"days":{"1":{"sk":{"title":"Vitaj v The Christmas Club","subtitle":"Tvoj prvý darček: pravidlá klubu a jeden malý sľub sebe.","blocks":[{"type":"text","text":"Kráska, vitaj v klube. 🤍\n\nNajbližších 24 dní ťa tu každú polnoc čaká nový darček: tréningy, recepty, tipy, ktoré dávam klientkam, kúsok mindsetu a pár prekvapení.\n\n## Ako to funguje\n- Nový darček sa odomkne každý deň o 00:00.\n- Keď deň vynecháš, nič sa nedeje. Staršie darčeky ti tu zostanú až do konca kampane.\n- Zapni si pripomienky a ja ti každé ráno pošlem jemné upozornenie.\n\n## Tvoj prvý darček: jeden malý sľub\nDecember nie je o dokonalosti. Je o tom, aby si do januára vstúpila silnejšia, nie unavenejšia.\nVyber si **jeden** štandard, ktorý budeš držať 24 dní, a napíš si ho do mobilu:\n- každý deň aspoň krátka prechádzka\n- 3 tréningy týždenne, aj keď kratšie\n- pohár vody hneď po prebudení\n- 5 minút strečingu pred spaním\n\nJeden. Nie päť. Sila je v tom, že ho dodržíš."},{"type":"ask","label":"Spýtaj sa ASK NIA, aký štandard sa hodí k tebe","starter":"Pomôž mi vybrať jeden malý denný štandard na december, ktorý zvládnem aj počas sviatkov."}]},"en":{"title":"Welcome to The Christmas Club","subtitle":"Your first gift: the club rules and one small promise to yourself.","blocks":[{"type":"text","text":"Welcome to the club, beautiful. 🤍\n\nFor the next 24 days a new gift opens here every midnight: workouts, recipes, the tips I give my clients, a little mindset and a few surprises.\n\n## How it works\n- A new gift unlocks every day at 00:00 (Bratislava time).\n- Miss a day? No problem. Earlier gifts stay here until the end of the campaign.\n- Turn on reminders and I'll send you a gentle nudge every morning.\n\n## Your first gift: one small promise\nDecember isn't about perfection. It's about walking into January stronger, not more tired.\nPick **one** standard you'll keep for 24 days and write it in your phone:\n- a short walk every day\n- 3 workouts a week, even short ones\n- a glass of water as soon as you wake up\n- 5 minutes of stretching before bed\n\nOne. Not five. The strength is in keeping it."},{"type":"ask","label":"Ask ASK NIA which standard suits you","starter":"Help me choose one small daily standard for December that I can keep even over the holidays."}]}},"2":{"sk":{"title":"Exkluzívny booty tréning","subtitle":"Tréning do posilňovne, ktorý by som ti dala na prvý týždeň spolupráce.","blocks":[{"type":"workout","title":"Booty tréning A","note":"Rozcvička 8–10 minút (bicykel alebo chôdza do kopca + aktivácia s gumou). Pauzy 60–90 s, pri hip thruste pokojne 2 minúty. Prvú sériu ber ako test váhy: posledné 2 opakovania majú byť ťažké, ale technicky čisté.","exercises":"Hip thrust s osou | 4 × 10–12 | hore 1 s stisni zadok, brada k hrudníku\nRumunský mŕtvy ťah | 3 × 10 | panva dozadu, chrbát rovný, dole pomaly\nBulharský drep | 3 × 10 na nohu | trup mierne dopredu = viac zadku\nAbdukcia na stroji | 3 × 15–20 | trup mierne predklonený\nKickback na kladke | 2 × 12–15 na nohu | bez švihu, pohyb z bedra"},{"type":"text","text":"Tento tréning si zopakuj dvakrát do týždňa a skús pri ďalšom tréningu pridať jedno opakovanie alebo trochu váhy. Presne tak funguje progresia."}]},"en":{"title":"Exclusive Booty Workout","subtitle":"A gym session like the one I give in week one of coaching.","blocks":[{"type":"workout","title":"Booty workout A","note":"Warm up for 8–10 minutes (bike or incline walk + band activation). Rest 60–90 s, up to 2 minutes on hip thrusts. Treat the first set as a weight test: the last 2 reps should be hard but clean.","exercises":"Barbell hip thrust | 4 × 10–12 | 1 s squeeze at the top, chin tucked\nRomanian deadlift | 3 × 10 | hips back, flat back, slow on the way down\nBulgarian split squat | 3 × 10 per leg | lean slightly forward = more glutes\nMachine abduction | 3 × 15–20 | torso slightly forward\nCable kickback | 2 × 12–15 per leg | no swinging, move from the hip"},{"type":"text","text":"Repeat this session twice a week and try to add one rep or a little weight each time. That is progression."}]}},"3":{"sk":{"title":"Vianočný proteínový recept","subtitle":"Perníkové proteínové palacinky, ktoré chutia ako Vianoce.","blocks":[{"type":"recipe","title":"Perníkové proteínové palacinky","time":"15 min","serves":"1 porcia (cca 6 malých)","ingredients":"1 zrelý banán\n2 vajcia\n30 g vanilkového proteínu\n30 g jemných ovsených vločiek\n½ ČL perníkového korenia\nštipka sódy bikarbóny\ntrochu mlieka podľa hustoty\nna podávanie: grécky jogurt, granátové jablko, škorica","steps":"Banán roztlač vidličkou a vymiešaj s vajcami.\nPridaj proteín, vločky, korenie a sódu. Ak je cesto husté, prilej trochu mlieka.\nNa nepriľnavej panvici opeč malé palacinky z oboch strán, kým sa na povrchu neurobia bublinky.\nPodávaj s jogurtom, granátovým jablkom a štipkou škorice.","note":"Je to recept, nie jedálniček. Na sviatky si ho kľudne daj s rodinou."}]},"en":{"title":"Christmas Protein Recipe","subtitle":"Gingerbread protein pancakes that taste like Christmas.","blocks":[{"type":"recipe","title":"Gingerbread protein pancakes","time":"15 min","serves":"1 serving (about 6 small)","ingredients":"1 ripe banana\n2 eggs\n30 g vanilla protein\n30 g fine oats\n½ tsp gingerbread spice\na pinch of baking soda\na splash of milk if needed\nto serve: Greek yoghurt, pomegranate, cinnamon","steps":"Mash the banana with a fork and whisk in the eggs.\nAdd the protein, oats, spice and baking soda. If the batter is thick, add a splash of milk.\nCook small pancakes in a non-stick pan on both sides until bubbles form on top.\nServe with yoghurt, pomegranate and a pinch of cinnamon.","note":"A recipe, not a meal plan. Share it with the family over the holidays."}]}},"4":{"sk":{"title":"Tajomstvá rastu zadku","subtitle":"Päť vecí, ktoré rozhodujú viac než nový „zázračný“ cvik.","blocks":[{"type":"text","text":"## 1. Progresia\nSval rastie, keď dostáva o kúsok viac práce než minule: opakovanie navyše, trochu váhy, lepšia technika. Bez zapisovania sa progresia ťažko stráži.\n\n## 2. Plný rozsah a záťaž v natiahnutí\nCviky, kde je zadok zaťažený aj v natiahnutí (rumunský mŕtvy ťah, hlboký výpad, bulharský drep), sú skvelým doplnkom k hip thrustu.\n\n## 3. Frekvencia\nVäčšine žien dáva zmysel trénovať zadok 2–3× do týždňa. Viac nie je automaticky lepšie, regenerácia je súčasť rastu.\n\n## 4. Jedlo a spánok\nSval sa nebuduje z ničoho. Dostatok jedla, bielkovín a spánku je rovnako dôležitý ako samotný tréning.\n\n## 5. Trpezlivosť\nRast svalov je pomalý a u každej ženy iný. Porovnávaj sa so sebou spred mesiaca, nie s niekým na Instagrame."}]},"en":{"title":"Glute Growth Secrets","subtitle":"Five things that matter more than a new “miracle” exercise.","blocks":[{"type":"text","text":"## 1. Progression\nMuscle grows when it gets a little more work than last time: one more rep, a little more weight, better technique. Without writing it down, progression is hard to keep.\n\n## 2. Full range and load in the stretch\nExercises that load the glutes in a stretch (Romanian deadlift, deep lunge, Bulgarian split squat) are a great partner to the hip thrust.\n\n## 3. Frequency\nFor most women, training glutes 2–3 times a week makes sense. More isn't automatically better; recovery is part of growth.\n\n## 4. Food and sleep\nMuscle isn't built from nothing. Enough food, protein and sleep matter as much as the workout itself.\n\n## 5. Patience\nMuscle grows slowly and differently for every woman. Compare yourself with you from a month ago, not with someone on Instagram."}]}},"5":{"sk":{"title":"Fitness kvíz","subtitle":"Šesť otázok. Uvidíme, koľko vieš o svojom zadku. 😉","blocks":[{"type":"quiz","questions":[{"q":"Ktorý sedací sval je najväčší?","options":["Veľký sedací sval (gluteus maximus)","Stredný sedací sval (gluteus medius)","Malý sedací sval (gluteus minimus)"],"correct":0,"why":"Gluteus maximus je najväčší sval na zadku a robí väčšinu práce pri hip thruste, mŕtvom ťahu a drepoch."},{"q":"Čo je progresívne preťaženie?","options":["Každý tréning cvičiť do úplného zlyhania","Postupne zvyšovať nároky: váhu, opakovania alebo série","Stále rovnaká váha, aby si nezabudla techniku"],"correct":1,"why":"Telo sa prispôsobí záťaži, na ktorú je zvyknuté. Aby rástlo, potrebuje postupne o kúsok viac."},{"q":"Koľkokrát týždenne dáva zmysel trénovať zadok, keď chceš rast?","options":["Každý deň","Väčšine žien 2–3× týždenne","Raz za dva týždne"],"correct":1,"why":"2–3 tréningy týždenne dávajú dosť podnetov a zároveň čas na regeneráciu."},{"q":"Kam smeruje hlava pri hip thruste?","options":["Brada k hrudníku, pohľad dopredu","Hlava zaklonená dozadu","Pohľad do stropu počas celého pohybu"],"correct":0,"why":"Brada k hrudníku pomáha udržať panvu v správnej polohe a zadok robí viac práce namiesto bedrových driekov."},{"q":"Ktorý sval posilňuje hlavne abdukcia?","options":["Hamstringy","Stredný sedací sval","Štvorhlavý sval stehna"],"correct":1,"why":"Abdukcia (odtláčanie nôh od seba) cieli na stredný sedací sval, ktorý dáva zadku tvar zboku."},{"q":"Kedy svaly rastú?","options":["Len počas tréningu","Keď sa veľa potíš","Počas regenerácie, keď má telo dosť jedla a spánku"],"correct":2,"why":"Tréning je podnet, rast prichádza počas oddychu. Preto je spánok súčasť plánu."}]}]},"en":{"title":"Fitness Knowledge Quiz","subtitle":"Six questions. Let’s see how well you know your glutes. 😉","blocks":[{"type":"quiz","questions":[{"q":"Which glute muscle is the largest?","options":["Gluteus maximus","Gluteus medius","Gluteus minimus"],"correct":0,"why":"The gluteus maximus is the biggest muscle of the glutes and does most of the work in hip thrusts, deadlifts and squats."},{"q":"What is progressive overload?","options":["Training to total failure every session","Gradually increasing the demand: weight, reps or sets","Keeping the same weight so you don’t forget technique"],"correct":1,"why":"The body adapts to the load it’s used to. To grow, it needs a little more over time."},{"q":"How often does it make sense to train glutes for growth?","options":["Every day","2–3 times a week for most women","Once every two weeks"],"correct":1,"why":"2–3 sessions a week give enough stimulus and time to recover."},{"q":"Where should your head be during a hip thrust?","options":["Chin tucked, eyes forward","Head tilted back","Looking at the ceiling the whole time"],"correct":0,"why":"A tucked chin helps keep the pelvis in position so the glutes work instead of the lower back."},{"q":"Which muscle does abduction mainly train?","options":["Hamstrings","Gluteus medius","Quadriceps"],"correct":1,"why":"Abduction (pushing the legs apart) targets the gluteus medius, which shapes the glutes from the side."},{"q":"When do muscles grow?","options":["Only during the workout","When you sweat a lot","During recovery, with enough food and sleep"],"correct":2,"why":"Training is the signal; growth happens while you rest. That’s why sleep is part of the plan."}]}]}},"6":{"sk":{"title":"Mikulášsky tajný darček","subtitle":"Mikuláš ti nesie 20 % zľavu na online coaching. A tréning do pyžama. 🎅🏻","blocks":[{"type":"note","text":"Kód MIKULAS20 uplatníš ručne: keď ti príde prihláška s kódom, pošli platbu so zľavou 20 %."},{"type":"text","text":"Do čižmy ti dnes dávam to najcennejšie, čo mám: **spoluprácu so mnou o 20 % lacnejšie.**\nNapíš kód do prihlášky (do poľa s tvojím cieľom) a zľavu ti odpočítam z ceny, ktorú ti pošlem."},{"type":"code","code":"MIKULAS20","text":"20 % zľava na online coaching s Niou","until":"31. 12. 2026"},{"type":"link","label":"Vyplniť prihlášku","url":"/sk/apply/"},{"type":"text","text":"A ako bonus Mikulášska 6-minútovka, ktorú zvládneš aj v pyžame:"},{"type":"workout","title":"Mikulášska 6-minútovka","note":"Každý cvik 50 sekúnd, 10 sekúnd prechod. Zvládneš ju doma bez náčinia. Kto chce viac, dá 2 kolá.","exercises":"Glute bridge | 50 s | hore 1 s výdrž\nReverse lunge striedavo | 50 s | krok dozadu, trup mierne dopredu\nFrog pumps | 50 s | chodidlá k sebe, kolená von\nAbdukcia v ľahu na boku | 25 s na každú nohu | špička mierne dole\nSumo drep s výdržou dole | 50 s | 2 s dole, hore pomaly\nGlute bridge – pulzy hore | 50 s | malý pohyb, stále napätie"}]},"en":{"title":"Saint Nicholas Mystery Gift","subtitle":"Saint Nicholas brings you 20% off online coaching. And a pyjama workout. 🎅🏻","blocks":[{"type":"text","text":"In your boot today: the most valuable thing I have, **coaching with me for 20% less.**\nWrite the code in your application (in the goal field) and I'll take the discount off the price I send you."},{"type":"code","code":"MIKULAS20","text":"20% off online coaching with Nia","until":"31 Dec 2026"},{"type":"link","label":"Apply now","url":"/apply/"},{"type":"text","text":"And a bonus, the Saint Nicholas 6-minute burn you can do in your pyjamas:"},{"type":"workout","title":"The Saint Nicholas 6-minute burn","note":"50 seconds per exercise, 10 seconds to switch. At home, no equipment. Want more? Do 2 rounds.","exercises":"Glute bridge | 50 s | hold 1 s at the top\nAlternating reverse lunge | 50 s | step back, lean slightly forward\nFrog pumps | 50 s | soles together, knees out\nSide-lying abduction | 25 s per leg | toes slightly down\nSumo squat with a pause | 50 s | 2 s at the bottom, slow up\nGlute bridge pulses | 50 s | small range, constant tension"}]}},"7":{"sk":{"title":"Pondelkový reset rituál","subtitle":"Rituál, ktorým si nastavíš celý týždeň. Dnes, aj každý ďalší pondelok.","blocks":[{"type":"text","text":"Je pondelok. Ideálny deň, aby si si týždeň nastavila ty, a nie on teba. Daj si dnes večer 20 minút len pre seba.\n\n## Môj reset v 7 krokoch\n1. **Tréningy do kalendára.** Napíš si konkrétne dni a časy. Čo je v kalendári, to sa deje.\n2. **Taška pripravená.** Oblečenie, slúchadlá, fľaša. O jednu výhovorku menej.\n3. **Nákup a príprava jedla.** Aspoň bielkoviny na pár dní dopredu.\n4. **Pozri sa na minulý týždeň.** Čo išlo, čo nie? Bez súdenia, len poznámky.\n5. **10 minút mobility.** Telo ti poďakuje.\n6. **Mobil preč o hodinu skôr.** Spánok je tvoj najlacnejší doplnok.\n7. **Tri malé výhry.** Napíš si, čo sa ti minulý týždeň podarilo."}]},"en":{"title":"Monday Reset Ritual","subtitle":"The ritual that sets up your whole week. Today, and every Monday after.","blocks":[{"type":"text","text":"It's Monday. The perfect day to set up your week before it sets you up. Take 20 minutes just for yourself tonight.\n\n## My reset in 7 steps\n1. **Workouts in the calendar.** Real days and times. What's in the calendar happens.\n2. **Bag packed.** Clothes, headphones, bottle. One less excuse.\n3. **Shopping and food prep.** At least your protein for a few days.\n4. **Look back at last week.** What worked, what didn't? No judging, just notes.\n5. **10 minutes of mobility.** Your body will thank you.\n6. **Phone away an hour earlier.** Sleep is your cheapest supplement.\n7. **Three small wins.** Write down what went well last week."}]}},"8":{"sk":{"title":"Môj tajný tréningový tip","subtitle":"Tip, ktorý klientkam zmení tréning už pri prvej sérii.","blocks":[{"type":"text","text":"## Spomaľ cestu dole\nVäčšina žien rieši, koľko zdvihne. Ja riešim, **ako** to zdvihne.\n\nPri každom opakovaní:\n- **dole pomaly**, približne 2–3 sekundy\n- **hore silno**, s kontrolou\n- **hore na 1 sekundu stisni** sval, ktorý trénuješ\n\nS nižšou váhou a pomalým tempom budeš cítiť zadok viac než s ťažkou váhou „nahádzanou“ zotrvačnosťou. Skús to dnes pri hip thruste a rumunskom mŕtvom ťahu. Napíš mi na Instagram, či si cítila rozdiel. 😉"}]},"en":{"title":"Nia’s Secret Training Tip","subtitle":"The tip that changes my clients’ training from the very first set.","blocks":[{"type":"text","text":"## Slow down on the way down\nMost women focus on how much they lift. I focus on **how** they lift it.\n\nOn every rep:\n- **lower slowly**, about 2–3 seconds\n- **lift strong**, with control\n- **squeeze for 1 second at the top** in the muscle you're training\n\nWith a lighter weight and slow tempo you'll feel your glutes more than with a heavy weight thrown up by momentum. Try it today on hip thrusts and Romanian deadlifts. Tell me on Instagram if you felt the difference. 😉"}]}},"9":{"sk":{"title":"Zdravý vianočný dezert","subtitle":"Tiramisu v pohári, ktoré nikto neodhalí ako „fit“.","blocks":[{"type":"recipe","title":"Tvarohové tiramisu v pohári","time":"15 min + 2 h v chladničke","serves":"2 poháre","ingredients":"250 g jemného tvarohu\n150 g bieleho gréckeho jogurtu\n1–2 PL medu alebo sladidla podľa chuti\n½ ČL vanilkovej pasty\n1 šálka studeného espressa\n6 piškót alebo cantuccini\nkakao na posypanie","steps":"Tvaroh, jogurt, med a vanilku vyšľahaj do hladka.\nPiškóty krátko namoč do espressa a polož na dno pohárov.\nNavrstvi krém, potom znova piškóty a krém.\nDaj aspoň na 2 hodiny do chladničky a pred podávaním posyp kakaom.","note":""}]},"en":{"title":"Healthy Christmas Dessert","subtitle":"Tiramisu in a glass nobody will guess is “healthy”.","blocks":[{"type":"recipe","title":"Quark tiramisu in a glass","time":"15 min + 2 h in the fridge","serves":"2 glasses","ingredients":"250 g smooth quark (or skyr)\n150 g plain Greek yoghurt\n1–2 tbsp honey or sweetener to taste\n½ tsp vanilla paste\n1 cup cold espresso\n6 sponge fingers or cantuccini\ncocoa for dusting","steps":"Whisk the quark, yoghurt, honey and vanilla until smooth.\nBriefly dip the sponge fingers in espresso and lay them in the glasses.\nAdd a layer of cream, then sponge fingers and cream again.\nChill for at least 2 hours and dust with cocoa before serving.","note":""}]}},"10":{"sk":{"title":"Mobilita a regenerácia","subtitle":"10 minút pre boky a chrbát, ktoré ti otvoria pohyb aj spánok.","blocks":[{"type":"workout","title":"10 minút mobility","note":"Pokojne, s dychom. Žiadna bolesť, len príjemné natiahnutie. Ideálne po tréningu alebo večer.","exercises":"90/90 prekladanie bokov | 1 min | chrbát vystretý, pomaly zo strany na stranu\nWorld’s greatest stretch | 1 min na stranu | výpad, lakeť k chodidlu, rotácia hore\nNatiahnutie bedrového flexora v kľaku | 1 min na stranu | stisni zadok zadnej nohy\nHolub | 1 min na stranu | panva rovno, dýchaj do natiahnutia\nMačka – krava | 1 min | pomaly, stavec po stavci\nGlute bridge s výdržou | 1 min | 3 × 20 s výdrž hore"},{"type":"text","text":"## Regenerácia nie je lenivosť\n- **Spánok** je čas, keď sa sval opravuje.\n- **Prechádzky** v dňoch bez tréningu podporujú regeneráciu viac než gauč.\n- **Ľahší týždeň** po pár týždňoch tvrdého tréningu nie je krok späť. Je to rozbeh na ďalší skok."}]},"en":{"title":"Mobility & Recovery","subtitle":"10 minutes for hips and back that open up your movement and your sleep.","blocks":[{"type":"workout","title":"10-minute mobility","note":"Calm, with your breath. No pain, just a pleasant stretch. Best after training or in the evening.","exercises":"90/90 hip switches | 1 min | tall spine, slowly side to side\nWorld’s greatest stretch | 1 min per side | lunge, elbow to foot, rotate up\nKneeling hip flexor stretch | 1 min per side | squeeze the back glute\nPigeon | 1 min per side | hips square, breathe into the stretch\nCat–cow | 1 min | slowly, one vertebra at a time\nGlute bridge hold | 1 min | 3 × 20 s hold at the top"},{"type":"text","text":"## Recovery isn't laziness\n- **Sleep** is when muscle repairs.\n- **Walks** on rest days help recovery more than the sofa.\n- **A lighter week** after a few hard ones isn't a step back. It's the run-up to the next jump."}]}},"11":{"sk":{"title":"Masterclass sebavedomia","subtitle":"Tri lekcie, ktoré učím ženy na mindset konzultáciách.","blocks":[{"type":"text","text":"## 1. Sebavedomie sú dodržané sľuby sebe\nNevzniká z afirmácií. Vzniká vždy, keď spravíš to, čo si si sľúbila, aj keď sa ti nechcelo. Preto začínaj malými sľubmi, ktoré naozaj dodržíš.\n\n## 2. Hovor so svojím telom ako s najlepšou kamarátkou\nVšimni si, čo si hovoríš pred zrkadlom. Povedala by si to kamarátke? Ak nie, nemáš to hovoriť ani sebe.\n\n## 3. Zaber priestor\nNarovnaj sa, spomaľ reč, pozri sa ľuďom do očí. Telo a myseľ sa ovplyvňujú navzájom.\n\n## Dnešná úloha\nNapíš si 3 veci, ktoré tvoje telo dnes zvládlo. Nie ako vyzerá. Čo **dokázalo**."},{"type":"link","label":"Mindset 1:1 s Nikol","url":"/sk/coaching/#mindset"},{"type":"text","text":"_Mindset coaching nie je psychoterapia a nenahrádza starostlivosť odborníka._"}]},"en":{"title":"Confidence Masterclass","subtitle":"Three lessons I teach women in mindset sessions.","blocks":[{"type":"text","text":"## 1. Confidence is promises kept to yourself\nIt doesn't come from affirmations. It grows every time you do what you promised yourself, even when you didn't feel like it. So start with small promises you'll really keep.\n\n## 2. Talk to your body like your best friend\nNotice what you say in front of the mirror. Would you say it to a friend? If not, don't say it to yourself.\n\n## 3. Take up space\nStand tall, slow your speech, look people in the eye. Body and mind shape each other.\n\n## Today's task\nWrite down 3 things your body managed today. Not how it looks. What it **did**."},{"type":"link","label":"Mindset 1:1 with Nikol","url":"/coaching/#mindset"},{"type":"text","text":"_Mindset coaching is not psychotherapy and doesn’t replace professional care._"}]}},"12":{"sk":{"title":"Exkluzívny mini e-book: Silný stred","subtitle":"Pravda o bruchu a dva 12-minútové tréningy. Len pre členky The Christmas Club.","blocks":[{"type":"text","text":"Na brucho sa ma pýtate najčastejšie, tak som vám o ňom napísala mini e-book. 🤍\n\n- prečo sa tuk nedá spáliť len z brucha a čo naozaj funguje\n- dýchanie a spevnenie stredu (základ každého cviku)\n- 2 tréningy doma: základ a pokročilé, 12 minút\n- cviky na stred do posilňovne\n- najčastejšie chyby a 14-dňový tracker\n\nUlož si ho do mobilu a začni ešte pred Vianocami."},{"type":"pdf","asset":"","url":"/assets/g/1feaf89cc0cfb0ed/Silny-stred-mini-ebook.pdf","label":"Stiahnuť mini e-book Silný stred (PDF)"}]},"en":{"title":"Exclusive Mini E-book: Strong Core","subtitle":"The truth about the belly and two 12-minute workouts. Only for The Christmas Club members.","blocks":[{"type":"text","text":"The belly is what you ask me about most, so I wrote you a mini e-book about it. 🤍\n\n- why you can't burn fat just from your belly, and what actually works\n- breathing and bracing (the foundation of every exercise)\n- 2 home workouts: foundation and advanced, 12 minutes\n- core exercises for the gym\n- the most common mistakes and a 14-day tracker\n\nSave it on your phone and start before Christmas."},{"type":"pdf","asset":"","url":"/assets/g/1feaf89cc0cfb0ed/Strong-Core-mini-ebook.pdf","label":"Download the Strong Core mini e-book (PDF)"}]}},"13":{"sk":{"title":"ASK NIA exkluzívne","subtitle":"Moja AI asistentka je dnes celá tvoja. Vyskúšaj tieto otázky.","blocks":[{"type":"text","text":"ASK NIA je asistentka, ktorú som naučila, ako premýšľam o tréningu, mindsete a mojich programoch. Odpovedá v slovenčine, češtine aj angličtine a kľudne sa jej môžeš aj ozvať hlasom.\n\nDnes som ti pripravila otázky, ktoré sa oplatí položiť:"},{"type":"ask","label":"Zostav mi 20-minútový booty tréning doma","starter":"Zostav mi 20-minútový tréning na zadok doma, len s odporovou gumou."},{"type":"ask","label":"Ako zvládnuť tréning počas sviatkov?","starter":"Ako mám trénovať počas Vianoc, keď mám málo času a veľa návštev?"},{"type":"ask","label":"Ktorá spolupráca s Nikol je pre mňa?","starter":"Pomôž mi vybrať, ktorá spolupráca s Nikol by bola pre mňa najlepšia."}]},"en":{"title":"ASK NIA Exclusive Experience","subtitle":"My AI assistant is all yours today. Try these questions.","blocks":[{"type":"text","text":"ASK NIA is the assistant I taught how I think about training, mindset and my programmes. It answers in English, Slovak and Czech, and you can even talk to it with your voice.\n\nHere are the questions worth asking today:"},{"type":"ask","label":"Build me a 20-minute booty workout at home","starter":"Build me a 20-minute glute workout at home with just a resistance band."},{"type":"ask","label":"How do I train over the holidays?","starter":"How should I train over Christmas when I have little time and lots of visitors?"},{"type":"ask","label":"Which way of working with Nikol suits me?","starter":"Help me choose which way of working with Nikol would suit me best."}]}},"14":{"sk":{"title":"Domáci booty tréning","subtitle":"Stačí odporová guma, stolička a 25 minút.","blocks":[{"type":"workout","title":"Booty doma","note":"3 kolá, medzi cvikmi 20–30 s, medzi kolami 90 s. Keď je to ľahké, spomaľ tempo dole na 3 sekundy.","exercises":"Glute bridge s gumou nad kolenami | 15 | hore 1 s stisk, kolená von\nBulharský drep so stoličkou | 10 na nohu | zadná noha na stoličke\nRumunský mŕtvy ťah na jednej nohe | 10 na nohu | v rukách fľaše s vodou\nAbdukcia v ľahu s gumou | 15 na nohu | pomaly, bez hojdania\nFrog pumps | 20 | chodidlá k sebe\nKickback na štyroch s gumou | 12 na nohu | chrbát rovný"}]},"en":{"title":"Home Booty Workout","subtitle":"All you need is a band, a chair and 25 minutes.","blocks":[{"type":"workout","title":"Booty at home","note":"3 rounds, 20–30 s between exercises, 90 s between rounds. Too easy? Slow the lowering to 3 seconds.","exercises":"Banded glute bridge | 15 | 1 s squeeze at the top, knees out\nBulgarian split squat on a chair | 10 per leg | back foot on the chair\nSingle-leg Romanian deadlift | 10 per leg | water bottles in your hands\nBanded side-lying abduction | 15 per leg | slow, no rocking\nFrog pumps | 20 | soles together\nBanded quadruped kickback | 12 per leg | flat back"}]}},"15":{"sk":{"title":"Môj vianočný nákupný zoznam","subtitle":"Čo mám doma, aby sviatky chutili a telo bolo spokojné.","blocks":[{"type":"text","text":"## Bielkoviny\n- morčacie mäso, losos, vajcia\n- tvaroh, grécky jogurt, skyr\n- šošovica a cícer\n\n## Sacharidy, ktoré zasýtia\n- ovsené vločky, ryža, zemiaky\n- celozrnné pečivo\n\n## Ovocie a zelenina\n- mandarínky, granátové jablko, jablká\n- červená kapusta, brokolica, listový šalát\n\n## Zdravé tuky\n- vlašské orechy, mandle\n- olivový olej, avokádo\n\n## Vianočná chuť bez veľkej námahy\n- škorica, perníkové korenie, vanilka\n- horká čokoláda (lebo život je aj o radosti)\n\n_Je to inšpirácia na nákup, nie jedálniček. Jedálny plán na mieru ti pripravím osobne._"},{"type":"link","label":"Jedálny plán na mieru","url":"/sk/coaching/#single"}]},"en":{"title":"Nia’s Christmas Grocery List","subtitle":"What I keep at home so the holidays taste good and the body is happy.","blocks":[{"type":"text","text":"## Protein\n- turkey, salmon, eggs\n- quark, Greek yoghurt, skyr\n- lentils and chickpeas\n\n## Carbs that keep you full\n- oats, rice, potatoes\n- wholegrain bread\n\n## Fruit and veg\n- mandarins, pomegranate, apples\n- red cabbage, broccoli, salad leaves\n\n## Healthy fats\n- walnuts, almonds\n- olive oil, avocado\n\n## Christmas flavour with no effort\n- cinnamon, gingerbread spice, vanilla\n- dark chocolate (because life is also about joy)\n\n_This is shopping inspiration, not a meal plan. A custom meal plan I'll write for you personally._"},{"type":"link","label":"Custom meal plan","url":"/coaching/#single"}]}},"16":{"sk":{"title":"Booty Science","subtitle":"Ako je zadok postavený a prečo potrebuje viac než jeden cvik.","blocks":[{"type":"text","text":"## Tri svaly, tri úlohy\n- **Veľký sedací sval** vystiera bedro: hip thrust, mŕtvy ťah, drep. Dáva zadku objem.\n- **Stredný sedací sval** odťahuje nohu do strany a stabilizuje panvu: abdukcie, chôdza do strany. Dáva tvar zboku.\n- **Malý sedací sval** pomáha strednému a drží bedro stabilné.\n\n## Čo z toho vyplýva\nDobrý booty plán kombinuje:\n1. ťažký cvik na vystretie bedra (hip thrust),\n2. cvik v natiahnutí (rumunský mŕtvy ťah, výpady),\n3. cvik na stredný sedací sval (abdukcia).\n\nPreto v mojich plánoch nikdy nenájdeš len „100 mostíkov denne“."},{"type":"ask","label":"Spýtaj sa viac v kútiku Booty Science","starter":"Vysvetli mi, prečo potrebujem na zadok viac rôznych cvikov a nie len hip thrust."}]},"en":{"title":"Booty Science","subtitle":"How your glutes are built and why they need more than one exercise.","blocks":[{"type":"text","text":"## Three muscles, three jobs\n- **Gluteus maximus** extends the hip: hip thrust, deadlift, squat. It gives volume.\n- **Gluteus medius** moves the leg out to the side and stabilises the pelvis: abductions, side walks. It shapes the side.\n- **Gluteus minimus** supports the medius and keeps the hip stable.\n\n## What that means\nA good booty plan combines:\n1. a heavy hip extension exercise (hip thrust),\n2. an exercise in the stretch (Romanian deadlift, lunges),\n3. a gluteus medius exercise (abduction).\n\nThat's why you'll never find just “100 bridges a day” in my plans."},{"type":"ask","label":"Ask more in the Booty Science corner","starter":"Explain why I need several different glute exercises and not just hip thrusts."}]}},"17":{"sk":{"title":"Špeciálna ponuka na e-book","subtitle":"Booty plán na január: štyri týždne, ktoré začnú tvoj rok.","blocks":[{"type":"note","text":"Kód VIANOCE15 kontroluješ ručne: platba 19,47 € so správou VIANOCE15 = zľava uplatnená."},{"type":"text","text":"Ak chceš do januára vstúpiť s jasným plánom, pripravila som ho za teba. A pre členky The Christmas Club je dnes **o 15 % lacnejší: 19,47 € namiesto 22,90 €.**\n\n- 4 týždne, 3 tréningy na zadok + voliteľný 4. na hornú časť\n- posilňovňa aj doma, pre začiatočníčky aj pokročilé\n- 33 cvikov s fotkami, štartovacie váhy a progresia\n- ťahák celého týždňa a tracker\n- PDF hneď po zaplatení do e-mailu\n\n## Ako uplatniť zľavu\n1. Na stránke e-booku vyplň objednávku.\n2. QR kód nepoužívaj. Pošli **19,47 €** na IBAN, ktorý tam uvidíš.\n3. Do správy pre prijímateľa napíš **VIANOCE15** a svoj e-mail."},{"type":"code","code":"VIANOCE15","text":"15 % zľava na e-book Booty plán na január","until":"24. 12. 2026"},{"type":"link","label":"Pozrieť e-book Booty plán na január","url":"/sk/booty-plan/"}]},"en":{"title":"Special E-book Offer","subtitle":"Booty plan for January: four weeks to start your year.","blocks":[{"type":"text","text":"If you want to walk into January with a clear plan, I've written it for you. And for The Christmas Club members it's **15% off today: €19.47 instead of €22.90.**\n\n- 4 weeks, 3 glute sessions + an optional 4th for the upper body\n- gym or home, beginners and advanced\n- 33 exercises with photos, starting weights and progression\n- a one-page weekly cheat sheet and a tracker\n- PDF straight to your email after payment\n\n## How to use the discount\n1. Fill in the order on the ebook page.\n2. Don't use the QR code. Send **€19.47** to the IBAN shown there.\n3. In the payment note, write **VIANOCE15** and your email."},{"type":"code","code":"VIANOCE15","text":"15% off the Booty plan for January ebook","until":"24 Dec 2026"},{"type":"link","label":"See the Booty plan for January ebook","url":"/booty-plan/"}]}},"18":{"sk":{"title":"Tréningový checklist","subtitle":"Odškrtni si ho pred každým tréningom.","blocks":[{"type":"text","text":"## Pred tréningom\n- [ ] vyspatá aspoň tak, ako sa dalo\n- [ ] jedlo 1–3 hodiny pred tréningom\n- [ ] fľaša s vodou\n- [ ] viem, čo dnes cvičím (plán v mobile)\n\n## Počas tréningu\n- [ ] rozcvička + aktivácia zadku\n- [ ] prvá séria = test váhy\n- [ ] tempo: dole pomaly, hore silno\n- [ ] zapisujem váhy a opakovania\n\n## Po tréningu\n- [ ] 5 minút strečingu\n- [ ] jedlo s bielkovinami\n- [ ] jedna veta do denníka: ako som sa cítila"}]},"en":{"title":"Training Checklist","subtitle":"Tick it off before every workout.","blocks":[{"type":"text","text":"## Before training\n- [ ] slept as well as I could\n- [ ] ate 1–3 hours before\n- [ ] water bottle\n- [ ] I know what I'm training today (plan on my phone)\n\n## During training\n- [ ] warm-up + glute activation\n- [ ] first set = weight test\n- [ ] tempo: slow down, strong up\n- [ ] I log weights and reps\n\n## After training\n- [ ] 5 minutes of stretching\n- [ ] a meal with protein\n- [ ] one line in my journal: how I felt"}]}},"19":{"sk":{"title":"NIA UNFILTERED","subtitle":"Bez filtra, bez stories. Len ja.","blocks":[{"type":"note","text":"NAHRAJ VIDEO (na výšku, 60–90 s, bez filtra, pokojne doma alebo v aute). Návrh, o čom hovoriť:\n1. Prečo som pred 11 rokmi začala trénovať (úprimne, aj keď to nebolo „fitness“).\n2. Moment, keď som chcela všetko zabaliť, a čo ma podržalo.\n3. Čo by som povedala Nikol spred 11 rokov.\n4. Čo mi tréning dáva dnes, okrem tela.\n5. Ďakujem, že ste tu. 🤍\nVideo nahraj do bloku „Video“ (v SK aj EN). Kým ho nenahráš, členky uvidia len text nižšie."},{"type":"video","asset":"","url":"","caption":""},{"type":"text","text":"Ženy trénujem 11 rokov. Prešlo mi rukami viac než 3 000 klientiek a viem, že za každou premenou je oveľa viac než tréning.\n\nVerím, že sila je ženská. Verím, že jedlo ani tréning nemajú byť trest. A verím v osobný prístup: každú prihlášku aj každú kontrolu čítam sama.\n\nĎakujem, že si tu. 🤍"}]},"en":{"title":"NIA UNFILTERED","subtitle":"No filter, no stories. Just me.","blocks":[{"type":"video","asset":"","url":"","caption":""},{"type":"text","text":"I've been training women for 11 years. More than 3,000 clients have passed through my hands, and I know there's much more than training behind every transformation.\n\nI believe strength is feminine. I believe food and training should never be a punishment. And I believe in the personal touch: I read every application and every check-in myself.\n\nThank you for being here. 🤍"}]}},"20":{"sk":{"title":"Vianočné raňajky","subtitle":"Jablkový koláč v pohári, pripravený už večer.","blocks":[{"type":"recipe","title":"Overnight oats „jablkový koláč“","time":"10 min večer","serves":"1 porcia","ingredients":"40 g ovsených vločiek\n150 g gréckeho jogurtu\n100 ml mlieka\n1 jablko nastrúhané\n½ ČL škorice\n1 ČL medu\nhrsť vlašských orechov","steps":"Vločky, jogurt, mlieko, polovicu jablka, škoricu a med premiešaj v pohári.\nNechaj cez noc v chladničke.\nRáno navrch daj zvyšok jablka, orechy a štipku škorice.","note":"Kto chce viac bielkovín, primieša lyžicu vanilkového proteínu."}]},"en":{"title":"Christmas Breakfast","subtitle":"Apple pie in a jar, made the night before.","blocks":[{"type":"recipe","title":"“Apple pie” overnight oats","time":"10 min the night before","serves":"1 serving","ingredients":"40 g oats\n150 g Greek yoghurt\n100 ml milk\n1 grated apple\n½ tsp cinnamon\n1 tsp honey\na handful of walnuts","steps":"Mix the oats, yoghurt, milk, half the apple, cinnamon and honey in a jar.\nLeave in the fridge overnight.\nIn the morning top with the rest of the apple, walnuts and a pinch of cinnamon.","note":"For more protein, stir in a spoon of vanilla protein."}]}},"21":{"sk":{"title":"Fitness plánovač 2027","subtitle":"Päť otázok, s ktorými si naplánuješ celý rok.","blocks":[{"type":"text","text":"Vezmi si papier alebo poznámky v mobile a odpovedz si úprimne.\n\n## 1. Ako sa chcem cítiť o rok?\nNie koľko chcem vážiť. Ako sa chcem **cítiť** v tele, v šatách, v posilňovni.\n\n## 2. Tri ciele na rok 2027\n- jeden **výkonnostný** (napr. prvý hip thrust s vlastnou váhou tela na osi)\n- jeden **návykový** (napr. 3 tréningy týždenne)\n- jeden **pocitový** (napr. prestať sa porovnávať)\n\n## 3. Môj minimálny týždeň\nČo urobím aj v najhoršom týždni? Toto je tvoje dno, pod ktoré nejdeš.\n\n## 4. Prvý štvrťrok\nNa čo sa sústredím január až marec? Jedna priorita.\n\n## 5. Ako budem merať pokrok?\nTracker, fotky raz za mesiac, váhy v posilňovni, oblečenie. Vyber si dve."},{"type":"link","label":"Booty plán na január: hotový plán na prvý mesiac","url":"/sk/booty-plan/"}]},"en":{"title":"2027 Fitness Planner","subtitle":"Five questions to plan your whole year.","blocks":[{"type":"text","text":"Grab paper or your phone notes and answer honestly.\n\n## 1. How do I want to feel a year from now?\nNot what I want to weigh. How I want to **feel** in my body, my clothes, the gym.\n\n## 2. Three goals for 2027\n- one **performance** goal (e.g. a first bodyweight hip thrust on the bar)\n- one **habit** goal (e.g. 3 workouts a week)\n- one **feeling** goal (e.g. stop comparing myself)\n\n## 3. My minimum week\nWhat will I do even in my worst week? That's the floor you never go below.\n\n## 4. The first quarter\nWhat do I focus on from January to March? One priority.\n\n## 5. How will I measure progress?\nTracker, a photo once a month, gym weights, clothes. Pick two."},{"type":"link","label":"Booty plan for January: your first month, done","url":"/booty-plan/"}]}},"22":{"sk":{"title":"Nahliadnutie do online coachingu","subtitle":"Ako vyzerá spolupráca so mnou, krok za krokom.","blocks":[{"type":"text","text":"Veľa žien sa ma pýta, čo presne sa deje po prihláške. Tak tu je to bez tajomstiev:\n\n## 1. Prihláška\nVyplníš krátky formulár. Čítam ho sama a do 24 hodín sa ti osobne ozvem.\n\n## 2. Tvoj plán\nDostaneš tréningový plán, jedálniček a odporúčania k suplementácii. Na mieru tvojmu cieľu, času a vybaveniu.\n\n## 3. Pravidelné kontroly\nFoto alebo video kontroly techniky aj pokroku. Plán sa vyvíja spolu s tebou.\n\n## 4. Osobné vedenie\nNie si číslo. Píšeš priamo mne.\n\nOnline coaching začína na 2 mesiacoch (199 €) a funguje v slovenčine, češtine aj angličtine."},{"type":"link","label":"Viac o online coachingu","url":"/sk/coaching/"},{"type":"link","label":"Prihláška","url":"/sk/apply/"}]},"en":{"title":"Online Coaching Preview","subtitle":"What working with me looks like, step by step.","blocks":[{"type":"text","text":"Lots of women ask me what exactly happens after they apply. So here it is, no secrets:\n\n## 1. Application\nYou fill in a short form. I read it myself and reply personally within 24 hours.\n\n## 2. Your plan\nYou get a training plan, a meal plan and supplement guidance, tailored to your goal, time and equipment.\n\n## 3. Regular check-ins\nPhoto or video check-ins on technique and progress. The plan evolves with you.\n\n## 4. Personal guidance\nYou're not a number. You message me directly.\n\nOnline coaching starts at 2 months (€199) and runs in English, Slovak and Czech."},{"type":"link","label":"More about online coaching","url":"/coaching/"},{"type":"link","label":"Apply","url":"/apply/"}]}},"23":{"sk":{"title":"Exkluzívny giveaway","subtitle":"Dnes máme pre teba súťaž. 🎁","blocks":[{"type":"note","text":"Žrebuj 24. 12. po 10:00 v admine (karta „Giveaway · žrebovanie“, deň 23). Výherkyni napíš e-mail a pošli e-book."},{"type":"text","text":"Dnes hráme o môj e-book **Booty plán na január** (hodnota 22,90 €). 🎁\n\n## Ako sa zapojiť\nUž si zapojená. Otvorením tohto darčeka si v hre. 🤍\nVýherkyňu vylosujem **24. 12. 2026 po 10:00** a napíšem jej e-mail.\n\n## Pravidlá\n- Organizátor: Nikol Klimová, THE NIA CLUB (theniaclub.com).\n- Zapojiť sa môže každá registrovaná členka The Christmas Club staršia ako 18 rokov, ktorá otvorí darček č. 23 do 24. 12. 2026 do 10:00.\n- Účasť je bezplatná, každá členka sa zapojí raz.\n- Výhra: 1× e-book Booty plán na január v PDF. Výhru nie je možné vymeniť za peniaze. Ak už e-book máš, dohodneme sa na inej odmene v rovnakej hodnote.\n- Výherkyňu vyberieme náhodne zo všetkých zapojených a oznámime jej výhru e-mailom do 48 hodín. Ak sa neozve do 31. 12. 2026, vylosujeme náhradníčku.\n- Tvoje údaje použijeme len na vyhodnotenie a odovzdanie výhry, podľa zásad ochrany súkromia na theniaclub.com."},{"type":"link","label":"Zásady ochrany súkromia","url":"/sk/privacy/"}]},"en":{"title":"Exclusive Giveaway","subtitle":"We have a giveaway for you today. 🎁","blocks":[{"type":"text","text":"Today you can win my ebook **Booty plan for January** (worth €22.90). 🎁\n\n## How to enter\nYou're already in. Opening this gift is your entry. 🤍\nI'll draw the winner on **24 December 2026 after 10:00** and email her.\n\n## Rules\n- Organiser: Nikol Klimová, THE NIA CLUB (theniaclub.com).\n- Open to every registered member of The Christmas Club aged 18+ who opens gift no. 23 by 24 December 2026, 10:00 (Bratislava time).\n- Free to enter, one entry per member.\n- Prize: 1× Booty plan for January ebook (PDF). No cash alternative. If you already have the ebook, we'll agree on another reward of the same value.\n- The winner is drawn at random from all entries and notified by email within 48 hours. If she doesn't reply by 31 December 2026, we draw a runner-up.\n- Your data is used only to run the giveaway and deliver the prize, under the privacy policy at theniaclub.com."},{"type":"link","label":"Privacy policy","url":"/privacy/"}]}},"24":{"sk":{"title":"Veľký vianočný darček","subtitle":"Posledné okienko. To najkrajšie na koniec.","blocks":[{"type":"note","text":"Návrh: najväčšia zľava sezóny VIANOCE25 (25 % na online coaching, BootyCartel Program a e-book, 24.–31. 12.) + vianočný tréning. Uplatňuješ ručne. Ak chceš iný darček, uprav to tu."},{"type":"text","text":"Kráska,\n\n24 dní. 24 darčekov. A ty si tu stále.\n\nNeviem, či si otvorila všetky, alebo len pár. Na tom nezáleží. Dôležité je, že si si v najrušnejšom mesiaci roka našla chvíľu pre seba. Presne takto sa buduje sila: malými krokmi, ktoré sa opakujú.\n\nĎakujem, že si súčasťou THE NIA CLUB. Prajem ti pokojné Vianoce, veľa lásky a rok, v ktorom budeš na seba hrdá.\n\nS láskou,\nNia 🤍\n\n## Môj veľký darček pre teba\nNajväčšia zľava celého roka, len pre členky The Christmas Club: **25 % na online coaching, BootyCartel Program aj e-book.** Kód napíš do prihlášky alebo do správy pri platbe. Kódy sa nesčítavajú."},{"type":"code","code":"VIANOCE25","text":"25 % na online coaching, BootyCartel Program a e-book","until":"31. 12. 2026"},{"type":"link","label":"Začať v januári so mnou","url":"/sk/apply/"},{"type":"workout","title":"Vianočný tréning na Štedrý deň","note":"Pred večerou, 20 minút, doma bez náčinia. 3 kolá, medzi kolami 60 s pauza. Pre dobrý pocit, nie na „vypálenie“ večere. 🤍","exercises":"Drep s výdržou dole | 12 | 2 s dole, hore silno\nGlute bridge | 15 | hore 1 s výdrž\nReverse lunge striedavo | 10 na nohu | trup mierne dopredu\nAbdukcia v ľahu na boku | 15 na nohu | špička mierne dole\nDead bug | 8 na stranu | spodný chrbát na zemi\nPlank | 30 s | zadok zatnutý, dýchaj"}]},"en":{"title":"The Grand Christmas Gift","subtitle":"The last door. The best saved for last.","blocks":[{"type":"text","text":"Beautiful,\n\n24 days. 24 gifts. And you're still here.\n\nI don't know if you opened them all or just a few. It doesn't matter. What matters is that in the busiest month of the year you found time for yourself. That's exactly how strength is built: small steps, repeated.\n\nThank you for being part of THE NIA CLUB. I wish you a peaceful Christmas, lots of love and a year you'll be proud of.\n\nWith love,\nNia 🤍\n\n## My grand gift to you\nThe biggest discount of the year, only for The Christmas Club members: **25% off online coaching, the BootyCartel Program and the ebook.** Write the code in your application or in the payment note. Codes can't be combined."},{"type":"code","code":"VIANOCE25","text":"25% off online coaching, the BootyCartel Program and the ebook","until":"31 Dec 2026"},{"type":"link","label":"Start January with me","url":"/apply/"},{"type":"workout","title":"Christmas Eve workout","note":"Before dinner, 20 minutes, at home, no equipment. 3 rounds, 60 s rest between rounds. For feeling good, not to \"burn off\" dinner. 🤍","exercises":"Squat with a pause | 12 | 2 s down, strong up\nGlute bridge | 15 | hold 1 s at the top\nAlternating reverse lunge | 10 per leg | lean slightly forward\nSide-lying abduction | 15 per leg | toes slightly down\nDead bug | 8 per side | lower back on the floor\nPlank | 30 s | squeeze glutes, breathe"}]}}}};
+  var PREVIEW = 'prod' === 'preview';
+  var API = '/api/xmas-admin';
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var pw = '', C = null, day = 1, lang = 'sk', dirty = false, assets = [];
+  try { pw = sessionStorage.getItem('xc_admin') || ''; } catch (e) {}
+
+  var TYPES = { text: 'Text', workout: 'Tréning', recipe: 'Recept', quiz: 'Kvíz', image: 'Fotka', video: 'Video', pdf: 'PDF na stiahnutie', code: 'Zľavový kód', link: 'Odkaz / tlačidlo', ask: 'Otázka pre ASK NIA', note: 'Poznámka (vidíš len ty)' };
+  var F = {
+    text: [['text', 'Text', 'area', 10, '## Nadpis · - odrážka · 1. číslovaný bod · - [ ] políčko na odškrtnutie · **tučné** · _kurzíva_']],
+    image: [['asset', 'Fotka', 'file', 'image/*'], ['url', 'alebo odkaz na fotku (https://)', 'text'], ['alt', 'Popis fotky (pre nevidiace a Google)', 'text'], ['caption', 'Popisok pod fotkou', 'text']],
+    video: [['asset', 'Video súbor', 'file', 'video/mp4,video/quicktime,video/webm'], ['url', 'alebo odkaz (YouTube, Vimeo, Instagram…)', 'text'], ['caption', 'Popisok', 'text']],
+    pdf: [['asset', 'PDF súbor', 'file', 'application/pdf'], ['url', 'alebo odkaz na PDF (https://)', 'text'], ['label', 'Text tlačidla', 'text']],
+    recipe: [['title', 'Názov receptu', 'text'], ['time', 'Čas', 'text'], ['serves', 'Porcie', 'text'], ['ingredients', 'Suroviny', 'area', 7, 'Jedna surovina na riadok.'], ['steps', 'Postup', 'area', 6, 'Jeden krok na riadok.'], ['note', 'Poznámka', 'text']],
+    workout: [['title', 'Názov tréningu', 'text'], ['note', 'Úvod / rozcvička / pauzy', 'area', 3], ['exercises', 'Cviky', 'area', 7, 'Jeden cvik na riadok: Názov | série × opakovania | poznámka']],
+    code: [['code', 'Kód', 'text'], ['text', 'Text nad kódom (napr. −20 % na e-book)', 'text'], ['until', 'Platí do', 'text']],
+    link: [['label', 'Text tlačidla', 'text'], ['url', 'Odkaz', 'text', 0, 'Stránka webu, napr. /sk/booty-plan/ alebo celý odkaz https://…']],
+    ask: [['label', 'Text tlačidla', 'text'], ['starter', 'Otázka, ktorá sa vloží do ASK NIA', 'area', 2]],
+    note: [['text', 'Poznámka (členky ju nevidia)', 'area', 3]],
+  };
+
+  function call(method, q, body, raw) {
+    var o = { method: method, headers: { authorization: 'Bearer ' + pw } };
+    if (raw) { o.body = raw; o.headers['content-type'] = 'application/octet-stream'; }
+    else if (body) { o.body = JSON.stringify(body); o.headers['content-type'] = 'application/json'; }
+    return fetch(API + (q ? '?' + q : ''), o).then(function (r) { if (r.status === 401) throw new Error('pw'); if (r.status === 429) throw new Error('locked'); return r; });
+  }
+  function st(msg, cls) { var s = $('#status'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+  function setDirty() { dirty = true; st('Neuložené zmeny', ''); }
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------- login ---------- */
+  function boot(data) {
+    C = data.content; $('#login').hidden = true; $('#app').hidden = false; $('#bar').hidden = false; $('#logout').hidden = PREVIEW;
+    stats(data); drawDays(); drawCampaign(); pick(data.clock && data.clock.phase === 'live' ? data.clock.unlocked : 1); loadLib();
+    st(data.custom ? 'Načítaný uložený obsah.' : 'Zatiaľ pôvodný obsah (nič si ešte neuložila).', '');
+  }
+  function load() {
+    if (PREVIEW) { $('#previewNote').hidden = false; return boot({ content: JSON.parse(JSON.stringify(DEFAULTS)), custom: false, stats: { users: 0, push: 0, opens: {} }, clock: { phase: 'live', unlocked: 7 } }); }
+    return call('GET', 'what=content').then(function (r) { return r.json(); }).then(boot);
+  }
+  $('#loginForm').addEventListener('submit', function (e) {
+    e.preventDefault(); pw = $('#pw').value; $('#loginStatus').textContent = 'Overujem…';
+    load().then(function () { try { sessionStorage.setItem('xc_admin', pw); } catch (x) {} }, function (err) { $('#loginStatus').textContent = err.message === 'locked' ? 'Príliš veľa pokusov, skús zajtra.' : 'Nesprávne heslo.'; });
+  });
+  $('#logout').addEventListener('click', function () { try { sessionStorage.removeItem('xc_admin'); } catch (x) {} location.reload(); });
+  if (PREVIEW) load(); else if (pw) load().catch(function () { pw = ''; });
+
+  /* ---------- overview ---------- */
+  function stats(d) {
+    var s = d.stats || {}, opens = s.opens || {}, k = d.clock || {};
+    $('#clockInfo').textContent = k.phase === 'before' ? 'Kalendár sa ešte neotvoril.' : k.phase === 'live' ? 'Dnes je odomknutý darček č. ' + k.unlocked + '.' : k.phase === 'after' ? 'Všetkých 24 darčekov je odomknutých.' : 'Kampaň je ukončená.';
+    var total = 0; for (var i = 1; i <= 24; i++) total += opens[i] || 0;
+    $('#stats').innerHTML = '<div class="stat"><b>' + (s.users || 0) + '</b><span>registrovaných</span></div><div class="stat"><b>' + (s.push || 0) + '</b><span>zariadení s pripomienkami</span></div><div class="stat"><b>' + total + '</b><span>otvorených darčekov spolu</span></div>';
+    var max = 1; for (i = 1; i <= 24; i++) max = Math.max(max, opens[i] || 0);
+    var h = '', l = ''; for (i = 1; i <= 24; i++) { h += '<i style="height:' + Math.round((opens[i] || 0) / max * 100) + '%" title="' + i + '. deň: ' + (opens[i] || 0) + '"></i>'; l += '<span>' + i + '</span>'; }
+    $('#opens').innerHTML = h; $('#opensL').innerHTML = l;
+    window._today = k.phase === 'live' ? k.unlocked : 0;
+  }
+  $('#csv').addEventListener('click', function () {
+    if (PREVIEW) return st('CSV funguje až na živom webe.', 'err');
+    call('GET', 'what=users').then(function (r) { return r.blob(); }).then(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'christmas-club.csv'; a.click(); });
+  });
+
+  $('#drBtn').addEventListener('click', function () {
+    var out = $('#drSt');
+    if (PREVIEW) return (out.textContent = 'Žrebovanie funguje až na živom webe.');
+    out.textContent = 'Losujem…';
+    call('POST', 'action=draw', { day: Number($('#drDay').value) }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.count) { out.textContent = 'Tento darček zatiaľ nikto neotvoril.'; return; }
+      out.textContent = 'Výherkyňa (zo ' + j.count + ' zapojených): ' + j.winner.name + ' · ' + j.winner.email + '. Urob si screenshot a napíš jej e-mail.';
+    }, function () { out.textContent = 'Nepodarilo sa.'; });
+  });
+
+  /* ---------- days ---------- */
+  function hasNote(n) { var d = C.days[n]; return ['sk', 'en'].some(function (L) { return (d[L].blocks || []).some(function (b) { return b.type === 'note'; }); }); }
+  function drawDays() {
+    var h = '', todo = '';
+    for (var n = 1; n <= 24; n++) {
+      var d = C.days[n]; var note = hasNote(n);
+      h += '<button type="button" class="day' + (n === day ? ' on' : '') + (n === window._today ? ' today' : '') + '" data-n="' + n + '"><b>' + n + '</b><span>' + esc(d.sk.title || '—') + '</span>' + (note ? '<em>✎ na doplnenie</em>' : '') + '</button>';
+      if (note) { var t = (d.sk.blocks.filter(function (b) { return b.type === 'note'; })[0] || {}).text || ''; todo += '<p style="margin:6px 0"><button class="x" type="button" data-n="' + n + '">' + n + '. ' + esc(d.sk.title) + '</button> — <span class="help">' + esc(t) + '</span></p>'; }
+    }
+    $('#days').innerHTML = h; $('#todo').hidden = !todo; $('#todoList').innerHTML = todo;
+  }
+  $('#days').addEventListener('click', function (e) { var b = e.target.closest('.day'); if (b) pick(+b.getAttribute('data-n'), true); });
+  $('#todoList').addEventListener('click', function (e) { var b = e.target.closest('[data-n]'); if (b) pick(+b.getAttribute('data-n'), true); });
+  function pick(n, scroll) {
+    day = n; drawDays(); drawEditor(); $('#editor').hidden = false;
+    if (scroll) $('#editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { lang = b.getAttribute('data-l'); document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); }); drawEditor(); }); });
+
+  /* ---------- editor ---------- */
+  function cur() { return C.days[day][lang]; }
+  function drawEditor() {
+    var g = cur();
+    $('#edH').textContent = 'Darček ' + day + (C.days[day].sk.title ? ' · ' + C.days[day].sk.title : '');
+    $('#langHelp').textContent = lang === 'en' ? 'Anglická verzia. Ak ju necháš prázdnu, anglicky hovoriace členky uvidia slovenskú.' : '';
+    $('#eTitle').value = g.title || ''; $('#eSub').value = g.subtitle || '';
+    $('#blocks').innerHTML = (g.blocks || []).map(blockHTML).join('') || '<p class="help" style="margin-top:12px">Zatiaľ žiadne bloky. Pridaj text, tréning, recept, fotku…</p>';
+  }
+  $('#eTitle').addEventListener('input', function () { cur().title = this.value; setDirty(); drawDaysLite(); });
+  $('#eSub').addEventListener('input', function () { cur().subtitle = this.value; setDirty(); });
+  function drawDaysLite() { var b = document.querySelector('.day[data-n="' + day + '"] span'); if (b && lang === 'sk') b.textContent = cur().title || '—'; }
+  function fieldHTML(i, b, f) {
+    var key = f[0], label = f[1], kind = f[2], v = b[key] == null ? '' : b[key], help = f[4] ? '<p class="help">' + esc(f[4]) + '</p>' : '';
+    var id = 'b' + i + key;
+    if (kind === 'area') return '<label class="f" for="' + id + '">' + label + '</label><textarea id="' + id + '" data-i="' + i + '" data-k="' + key + '" rows="' + (f[3] || 4) + '">' + esc(v) + '</textarea>' + help;
+    if (kind === 'file') {
+      var a = assets.filter(function (x) { return x.id === v; })[0];
+      return '<label class="f">' + label + '</label><div class="up"><input type="file" accept="' + f[3] + '" data-up="' + i + '"><div class="prog"><i></i></div><span class="fn">' + (v ? '✓ ' + esc(a ? a.name : 'nahraný súbor') + ' <button class="x" type="button" data-clear="' + i + '">odstrániť</button>' : '') + '</span></div>' +
+        (assets.length ? '<select data-pickasset="' + i + '" style="margin-top:6px"><option value="">… alebo vyber z nahraných súborov</option>' + assets.filter(function (x) { return accepts(f[3], x.type); }).map(function (x) { return '<option value="' + x.id + '"' + (x.id === v ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' : '');
+    }
+    return '<label class="f" for="' + id + '">' + label + '</label><input type="text" id="' + id + '" data-i="' + i + '" data-k="' + key + '" value="' + esc(v) + '">' + help;
+  }
+  function accepts(acc, type) { return acc.split(',').some(function (a) { a = a.trim(); return a === type || (a.slice(-2) === '/*' && type.indexOf(a.slice(0, -1)) === 0); }); }
+  function blockHTML(b, i) {
+    var n = cur().blocks.length;
+    var head = '<div class="blk-h"><b>' + TYPES[b.type] + '</b><button class="x" type="button" data-mv="' + i + ',-1"' + (i ? '' : ' disabled') + ' title="Vyššie">↑</button><button class="x" type="button" data-mv="' + i + ',1"' + (i < n - 1 ? '' : ' disabled') + ' title="Nižšie">↓</button><button class="x" type="button" data-del="' + i + '" title="Odstrániť">✕</button></div>';
+    var body = '';
+    if (b.type === 'quiz') {
+      body = (b.questions || []).map(function (q, j) {
+        return '<div class="q"><label class="f">Otázka ' + (j + 1) + ' <button class="x" type="button" data-qdel="' + i + ',' + j + '">odstrániť</button></label><input type="text" data-q="' + i + ',' + j + ',q" value="' + esc(q.q) + '">' +
+          '<label class="f">Možnosti <small>(jedna na riadok)</small></label><textarea rows="3" data-q="' + i + ',' + j + ',options">' + esc((q.options || []).join('\n')) + '</textarea>' +
+          '<div class="g2"><div><label class="f">Správna odpoveď</label><select data-q="' + i + ',' + j + ',correct">' + (q.options || []).map(function (o, k) { return '<option value="' + k + '"' + (k === q.correct ? ' selected' : '') + '>' + (k + 1) + '. ' + esc(o.slice(0, 40)) + '</option>'; }).join('') + '</select></div>' +
+          '<div><label class="f">Vysvetlenie</label><input type="text" data-q="' + i + ',' + j + ',why" value="' + esc(q.why) + '"></div></div></div>';
+      }).join('') + '<p style="margin-top:10px"><button class="btn ghost small" type="button" data-qadd="' + i + '">+ Otázka</button></p>';
+    } else body = (F[b.type] || []).map(function (f) { return fieldHTML(i, b, f); }).join('');
+    return '<div class="blk' + (b.type === 'note' ? ' note' : '') + '">' + head + body + '</div>';
+  }
+  var blocksEl = $('#blocks');
+  blocksEl.addEventListener('input', function (e) {
+    var el = e.target, B = cur().blocks;
+    if (el.hasAttribute('data-k')) { B[+el.getAttribute('data-i')][el.getAttribute('data-k')] = el.value; setDirty(); return; }
+    if (el.hasAttribute('data-q')) {
+      var p = el.getAttribute('data-q').split(','), q = B[+p[0]].questions[+p[1]];
+      if (p[2] === 'options') { q.options = el.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); if (q.correct >= q.options.length) q.correct = 0; }
+      else if (p[2] === 'correct') q.correct = +el.value; else q[p[2]] = el.value;
+      setDirty();
+    }
+  });
+  blocksEl.addEventListener('change', function (e) {
+    var el = e.target, B = cur().blocks;
+    if (el.hasAttribute('data-q') && /options$/.test(el.getAttribute('data-q'))) drawEditor();
+    if (el.hasAttribute('data-q') && /correct$/.test(el.getAttribute('data-q'))) { var p = el.getAttribute('data-q').split(','); B[+p[0]].questions[+p[1]].correct = +el.value; setDirty(); }
+    if (el.hasAttribute('data-pickasset')) { B[+el.getAttribute('data-pickasset')].asset = el.value; setDirty(); drawEditor(); }
+    if (el.hasAttribute('data-up') && el.files[0]) {
+      var i = +el.getAttribute('data-up'), wrap = el.parentNode;
+      upload(el.files[0], wrap.querySelector('.prog i'), wrap.querySelector('.fn')).then(function (a) { B[i].asset = a.id; B[i].url = ''; setDirty(); drawEditor(); }, function () {});
+    }
+  });
+  blocksEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var B = cur().blocks, p;
+    if (b.hasAttribute('data-del')) { B.splice(+b.getAttribute('data-del'), 1); }
+    else if (b.hasAttribute('data-mv')) { p = b.getAttribute('data-mv').split(',').map(Number); var x = B.splice(p[0], 1)[0]; B.splice(p[0] + p[1], 0, x); }
+    else if (b.hasAttribute('data-clear')) { B[+b.getAttribute('data-clear')].asset = ''; }
+    else if (b.hasAttribute('data-qadd')) { B[+b.getAttribute('data-qadd')].questions.push({ q: '', options: ['', ''], correct: 0, why: '' }); }
+    else if (b.hasAttribute('data-qdel')) { p = b.getAttribute('data-qdel').split(',').map(Number); B[p[0]].questions.splice(p[1], 1); }
+    else return;
+    setDirty(); drawEditor(); drawDays();
+  });
+  $('#addType').innerHTML = Object.keys(TYPES).map(function (k) { return '<option value="' + k + '">' + TYPES[k] + '</option>'; }).join('');
+  $('#addBtn').addEventListener('click', function () {
+    var tp = $('#addType').value, b = { type: tp };
+    (F[tp] || []).forEach(function (f) { b[f[0]] = ''; });
+    if (tp === 'quiz') b.questions = [{ q: '', options: ['', '', ''], correct: 0, why: '' }];
+    cur().blocks.push(b); setDirty(); drawEditor(); drawDays();
+  });
+  $('#copyEn').addEventListener('click', function () {
+    C.days[day].en = JSON.parse(JSON.stringify(C.days[day].sk)); setDirty();
+    st('Skopírované do angličtiny. Teraz prelož texty na karte English.', 'ok');
+    if (lang === 'en') drawEditor();
+  });
+
+  /* ---------- preview ---------- */
+  $('#pvBtn').addEventListener('click', function () {
+    var g = cur();
+    $('#pvBody').innerHTML = '<p class="xc-geb">Darček ' + day + ' / 24</p><h2 class="xc-gt">' + esc(g.title) + '</h2>' + (g.subtitle ? '<p class="xc-gs">' + esc(g.subtitle) + '</p>' : '') + '<div class="xc-gc">' + window.XCRender(g.blocks, lang, { admin: true }) + '</div>';
+    $('#pv').hidden = false;
+  });
+  window.XCWire($('#pvBody'));
+  $('#pvClose').addEventListener('click', function () { $('#pv').hidden = true; $('#pvBody').innerHTML = ''; });
+  $('#pv').addEventListener('click', function (e) { if (e.target === this) { this.hidden = true; $('#pvBody').innerHTML = ''; } });
+
+  /* ---------- files ---------- */
+  function upload(file, bar, label) {
+    if (PREVIEW) { label.textContent = 'Nahrávanie funguje až na živom webe.'; return Promise.reject(); }
+    label.textContent = 'Nahrávam ' + file.name + '…';
+    var type = file.type || (/\.mov$/i.test(file.name) ? 'video/quicktime' : '');
+    return call('POST', 'action=upload-start', { name: file.name, type: type, size: file.size }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.id) throw new Error(j.error === 'type' ? 'Tento typ súboru nie je podporovaný.' : j.error === 'size' ? 'Súbor je príliš veľký (max ' + j.max + ' MB).' : 'Nahrávanie sa nepodarilo.');
+      var n = Math.ceil(file.size / j.chunk), k = 0;
+      function next() {
+        if (k >= n) return call('POST', 'action=upload-done', { id: j.id }).then(function (r) { return r.json(); });
+        var part = file.slice(k * j.chunk, Math.min(file.size, (k + 1) * j.chunk));
+        return call('PUT', 'action=chunk&id=' + j.id + '&n=' + k, null, part).then(function (r) { if (!r.ok) throw new Error('Nahrávanie sa prerušilo, skús znova.'); k++; bar.style.width = Math.round(k / n * 100) + '%'; return next(); });
+      }
+      return next();
+    }).then(function (j) {
+      if (!j.asset) throw new Error('Nahrávanie sa nedokončilo.');
+      assets.unshift(j.asset); drawLib(); label.textContent = '✓ ' + file.name; return j.asset;
+    }).catch(function (e) { label.textContent = e.message || 'Nahrávanie sa nepodarilo.'; bar.style.width = '0'; throw e; });
+  }
+  function loadLib() { if (PREVIEW) return drawLib(); call('GET', 'what=assets').then(function (r) { return r.json(); }).then(function (j) { assets = j.assets || []; drawLib(); drawEditor(); }); }
+  function drawLib() {
+    $('#lib').innerHTML = assets.length ? assets.map(function (a) {
+      var u = '/api/xmas-file/' + a.id, prev = /^image/.test(a.type) ? '<img src="' + u + '" alt="">' : /^video/.test(a.type) ? '<video src="' + u + '#t=0.1" muted preload="metadata"></video>' : '<div style="height:90px;display:flex;align-items:center;justify-content:center;background:#F3EADD;border-radius:8px;margin-bottom:6px">PDF</div>';
+      return '<div class="it">' + prev + esc(a.name) + '<br><span class="help">' + (a.size / 1048576).toFixed(1) + ' MB</span> <button class="x" type="button" data-adel="' + a.id + '">zmazať</button></div>';
+    }).join('') : '<p class="help">Zatiaľ žiadne súbory.</p>';
+  }
+  $('#libFile').addEventListener('change', function () { if (this.files[0]) upload(this.files[0], $('#libProg'), $('#libSt')).then(function () { drawEditor(); }, function () {}); this.value = ''; });
+  $('#lib').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-adel]'); if (!b) return;
+    var id = b.getAttribute('data-adel');
+    var used = Object.keys(C.days).some(function (n) { return ['sk', 'en'].some(function (L) { return C.days[n][L].blocks.some(function (x) { return x.asset === id; }); }); });
+    if (used) return st('Tento súbor je použitý v darčeku. Najprv ho odstráň z bloku.', 'err');
+    if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'naozaj zmazať?'; return; }
+    call('POST', 'action=asset-delete', { id: id }).then(function () { assets = assets.filter(function (a) { return a.id !== id; }); drawLib(); });
+  });
+
+  /* ---------- campaign + test push ---------- */
+  function drawCampaign() { $('#cStart').value = C.campaign.start; $('#cEnd').value = C.campaign.end; }
+  $('#cStart').addEventListener('change', function () { C.campaign.start = this.value; setDirty(); });
+  $('#cEnd').addEventListener('change', function () { C.campaign.end = this.value; setDirty(); });
+  $('#tpBtn').addEventListener('click', function () {
+    if (PREVIEW) return ($('#tpSt').textContent = 'Funguje až na živom webe.');
+    $('#tpSt').textContent = 'Posielam…';
+    call('POST', 'action=test-push', { email: $('#tpEmail').value }).then(function (r) { return r.json(); }).then(function (j) {
+      $('#tpSt').textContent = j.error === 'not_found' ? 'Tento e-mail nie je registrovaný.' : j.devices ? 'Odoslané na ' + j.sent + ' z ' + j.devices + ' zariadení.' : 'Táto členka nemá zapnuté pripomienky.';
+    }, function () { $('#tpSt').textContent = 'Nepodarilo sa.'; });
+  });
+
+  /* ---------- save / reset ---------- */
+  $('#saveBtn').addEventListener('click', function () {
+    if (PREVIEW) return st('Toto je náhľad, ukladanie funguje až na živom webe.', 'err');
+    st('Ukladám…', ''); this.disabled = true; var btn = this;
+    call('PUT', '', { content: C }).then(function (r) { return r.json(); }).then(function (j) {
+      btn.disabled = false; if (!j.ok) throw new Error();
+      C = j.content; dirty = false; drawDays(); drawEditor(); drawCampaign(); st('Uložené ✓ Zmeny vidia členky hneď.', 'ok');
+    }).catch(function () { btn.disabled = false; st('Uloženie sa nepodarilo. Skús znova.', 'err'); });
+  });
+  $('#resetBtn').addEventListener('click', function () {
+    var b = this;
+    if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Naozaj? Klikni znova'; setTimeout(function () { b.removeAttribute('data-sure'); b.textContent = 'Obnoviť pôvodný obsah'; }, 4000); return; }
+    if (PREVIEW) { C = JSON.parse(JSON.stringify(DEFAULTS)); drawDays(); drawEditor(); return st('Obnovené (náhľad).', 'ok'); }
+    call('POST', 'action=reset', {}).then(function (r) { return r.json(); }).then(function (j) { C = j.content; dirty = false; drawDays(); drawEditor(); drawCampaign(); st('Obnovený pôvodný obsah.', 'ok'); });
+  });
+})();
+</script>
+</body>
+</html>

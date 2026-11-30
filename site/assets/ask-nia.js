@@ -438,5 +438,5 @@
   });
 
   /* deep link: any element with data-ask-nia opens the chat */
-  d.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-ask-nia]'); if (t) { e.preventDefault(); open(); } });
+  d.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-ask-nia]'); if (t) { e.preventDefault(); open(); var q = t.getAttribute('data-ask-nia'); if (q) { input.value = q; try { input.dispatchEvent(new Event('input')); } catch (x) {} } } });
 })();

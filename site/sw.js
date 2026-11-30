@@ -1,6 +1,6 @@
 /* THE NIA CLUB — service worker (app mode: fast repeat visits + offline fallback) */
-var VER = 'nia-45ecdc2cde';
-var PRE = ["/", "/sk/", "/assets/site.css?v=b2f11def", "/assets/site.js?v=78d1e22a", "/assets/ask-nia.js?v=8a19a871", "/assets/favicon.svg", "/assets/apple-touch-icon.png"];
+var VER = 'nia-eb49191a85';
+var PRE = ["/", "/sk/", "/assets/site.css?v=b2f11def", "/assets/site.js?v=78d1e22a", "/assets/ask-nia.js?v=31fafa91", "/assets/favicon.svg", "/assets/apple-touch-icon.png"];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VER).then(function (c) { return c.addAll(PRE); }).then(function () { return self.skipWaiting(); }));
@@ -43,4 +43,26 @@ self.addEventListener('fetch', function (e) {
       });
     }));
   }
+});
+
+/* THE CHRISTMAS CLUB — daily reminder (the push carries no data; the text comes from the site) */
+self.addEventListener('push', function (e) {
+  var sk = /^(sk|cs)/i.test((self.navigator && self.navigator.language) || '');
+  e.waitUntil(fetch('/api/xmas?sw=1', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
+    var n = j && j.n;
+    var body = n ? (sk ? 'Darček č. ' + n + ' je pripravený' + (j.sk ? ': ' + j.sk : '') + ' 🎁' : 'Gift no. ' + n + ' is ready' + (j.en ? ': ' + j.en : '') + ' 🎁')
+                 : (sk ? 'Nový darček ťa čaká. 🎁' : 'A new gift is waiting. 🎁');
+    return self.registration.showNotification('The Christmas Club', {
+      body: body, icon: '/assets/icon-192.png', badge: '/assets/icon-192.png', tag: 'xmas-' + (n || 0),
+      data: { url: sk ? '/sk/christmas/' : '/christmas/' }
+    });
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || '/christmas/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) { if (list[i].url.indexOf(url) >= 0 && 'focus' in list[i]) return list[i].focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
