@@ -76,7 +76,10 @@ function textStream(upstream) {
 async function check(req, context) {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim();
   const model = process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
-  const out = { version: 'v3', key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), model };
+  const raw = process.env.ANTHROPIC_API_KEY || '';
+  // safe hints only (never the key): its length, the public prefix and stray spaces / quotes from copy-paste
+  const out = { version: 'v4', key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), key_length: key.length, key_prefix: key.slice(0, 7),
+    key_has_space_inside: /\s/.test(key), key_had_space_around: raw !== raw.trim(), key_has_quotes: /["']/.test(key), model };
   if (!key) return json(200, out);
   const h = await hashIp(clientIp(req, context));
   if (await bump(`c/${h}/${today()}`) > 20) return json(429, { error: 'rate_limited' });
