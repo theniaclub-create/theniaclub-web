@@ -7,6 +7,7 @@ import { PRODUCTS, customerFromReq, get, put, del, listKeys } from '../lib/club.
 import { makeService, publicFoods, NError, MODES } from '../lib/nutrition/service.mjs';
 import { claude } from '../lib/nutrition/ai.mjs';
 import { LIMITS } from '../lib/nutrition/engine.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/nutrition' };
 export const PRODUCT = 'nutrition-concierge';
@@ -23,7 +24,7 @@ export function access(c) {
 const svc = makeService({ get, put, del, listKeys, ai: (s, u, o) => claude(s, u, o) });
 const AI_CAP = { plan: 30, ai: 150 };   // per member per day
 
-export default async (req) => {
+export default observe('nutrition', async (req, context) => {
   if (!originAllowed(req)) return json(403, { error: 'forbidden' });
   const url = new URL(req.url);
   try {
@@ -84,4 +85,4 @@ export default async (req) => {
     console.error('nutrition error', e && e.message);
     return json(e && e.message === 'too_large' ? 413 : 500, { error: 'server' });
   }
-};
+});

@@ -22,7 +22,7 @@ export async function createCheckout(order, successUrl, cancelUrl) {
     'metadata[order]': order.id, 'metadata[product]': order.product,
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST', headers: { authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f,
+    method: 'POST', signal: AbortSignal.timeout(8000), headers: { authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f,
   });
   const j = await r.json();
   if (!r.ok) throw new Error('stripe_' + (j?.error?.code || r.status));

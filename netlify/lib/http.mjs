@@ -2,15 +2,29 @@
 const DEFAULT_HOSTS = ['theniaclub.com', 'www.theniaclub.com', 'theniaclub.sk', 'www.theniaclub.sk'];
 
 // Only accept browser calls coming from the site itself (or its Netlify previews).
+// Browsers send no Origin header on same-origin GET requests (Chrome, Firefox, Edge; Safari does send one),
+// so without an Origin we accept the request when the browser itself marks it as same-origin
+// (Sec-Fetch-Site) or when the Referer is one of our pages. Scripts and bots without these stay blocked.
 export function originAllowed(req) {
   const origin = req.headers.get('origin');
-  if (!origin) return false;
+  if (!origin) {
+    if (req.headers.get('sec-fetch-site') === 'same-origin') return true;
+    const ref = req.headers.get('referer');
+    if (ref) { try { return hostAllowed(new URL(ref).hostname, new URL(ref).origin); } catch { return false; } }
+    return false;
+  }
   let host;
   try { host = new URL(origin).hostname; } catch { return false; }
+  return hostAllowed(host, origin);
+}
+function hostAllowed(host, origin) {
   const extra = (process.env.ASK_NIA_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
   if (extra.includes(origin) || extra.includes(host)) return true;
   if (DEFAULT_HOSTS.includes(host)) return true;
-  if (host.endsWith('.netlify.app')) return true;
+  // our own *.netlify.app address and its deploy previews (Netlify sets SITE_NAME); other people's Netlify sites stay out
+  const sn = process.env.SITE_NAME || '';
+  if (sn ? (host === `${sn}.netlify.app` || host.endsWith(`--${sn}.netlify.app`)) : host.endsWith('.netlify.app')) return true;
+  for (const v of [process.env.DEPLOY_PRIME_URL, process.env.DEPLOY_URL]) { try { if (v && new URL(v).hostname === host) return true; } catch { /* ignore */ } }
   // the site's own Netlify URL / deploy previews
   const site = process.env.URL || '';
   try { if (site && new URL(site).hostname === host) return true; } catch { /* ignore */ }

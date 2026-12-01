@@ -7,6 +7,7 @@ import {
 } from '../lib/club.mjs';
 import { accessMail, orderMail, send, mailReady } from '../lib/mail.mjs';
 import { stripeEnabled } from '../lib/stripe.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/club-admin' };
 const MAX_FAILS = 8;
@@ -35,7 +36,7 @@ async function unlock(o, by) {
   return { order: adminOrder(o), mail: draft(m, r) };
 }
 
-export default async (req, context) => {
+export default observe('club-admin', async (req, context) => {
   if (req.headers.get('origin') && !originAllowed(req)) return json(403, { error: 'forbidden' });
   const real = process.env.ASK_NIA_ADMIN_PASSWORD;
   if (!real || real.length < 10) return json(503, { error: 'not_configured' });
@@ -115,4 +116,4 @@ export default async (req, context) => {
     console.error('club-admin error', e?.message);
     return json(e?.message === 'too_large' ? 413 : 500, { error: 'server' });
   }
-};
+});

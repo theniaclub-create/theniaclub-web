@@ -2,11 +2,12 @@
 // Files are stored in 4 MB chunks; range requests (needed by iPhone video playback) are answered
 // with at most one chunk's worth of bytes, which browsers handle by asking for the next range.
 import { xstore, ASSET_RE } from '../lib/xmas.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/xmas-file/:id' };
 const CHUNK = 4 * 1024 * 1024;
 
-export default async (req, context) => {
+export default observe('xmas-file', async (req, context) => {
   const id = (context.params && context.params.id || '').split('.')[0];
   if (!ASSET_RE.test(id)) return new Response('Not found', { status: 404 });
   const s = xstore();
@@ -50,4 +51,4 @@ export default async (req, context) => {
   const headers = { ...base, 'content-length': String(end - start + 1) };
   if (partial) headers['content-range'] = `bytes ${start}-${end}/${size}`;
   return new Response(req.method === 'HEAD' ? null : stream, { status: partial ? 206 : 200, headers });
-};
+});

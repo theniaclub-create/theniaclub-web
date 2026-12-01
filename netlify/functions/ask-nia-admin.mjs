@@ -3,6 +3,7 @@
 import { getKnowledge, saveKnowledge, resetKnowledge, bump, peek, hashIp } from '../lib/store.mjs';
 import { DEFAULT_KNOWLEDGE, PATHS } from '../lib/knowledge-default.mjs';
 import { originAllowed, json, clientIp, today, readJson } from '../lib/http.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/ask-nia-admin' };
 
@@ -40,7 +41,7 @@ function sanitize(k) {
   };
 }
 
-export default async (req, context) => {
+export default observe('ask-nia-admin', async (req, context) => {
   // Browsers omit Origin on same-origin GETs; the password (sent as a header, never a cookie) is the real guard.
   if (req.headers.get('origin') && !originAllowed(req)) return json(403, { error: 'forbidden' });
   const real = process.env.ASK_NIA_ADMIN_PASSWORD;
@@ -82,4 +83,4 @@ export default async (req, context) => {
     console.error('ask-nia-admin:', e && e.message);
     return json(500, { error: 'storage' });
   }
-};
+});

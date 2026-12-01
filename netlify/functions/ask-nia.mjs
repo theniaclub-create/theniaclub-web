@@ -5,8 +5,10 @@
 import { getKnowledge, bump, sweep, hashIp } from '../lib/store.mjs';
 import { buildSystem, MODE_KEYS } from '../lib/prompt.mjs';
 import { originAllowed, json, clientIp, today, readJson } from '../lib/http.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/ask-nia' };
+let lastGoodAuth = 0;   // index of the auth variant that last worked (kept while the instance is warm)
 
 const LIMITS = {
   perTenMin: 20,      // messages per visitor per 10 minutes
@@ -114,7 +116,7 @@ async function check(req, context) {
   return json(200, out, { 'cache-control': 'no-store' });
 }
 
-export default async (req, context) => {
+export default observe('ask-nia', async (req, context) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
   if (req.method === 'GET' && new URL(req.url).searchParams.has('check')) return check(req, context);
   if (req.method !== 'POST') return json(405, { error: 'method' });
@@ -137,9 +139,9 @@ export default async (req, context) => {
   const now = new Date();
   const slot = `${day}T${String(now.getUTCHours()).padStart(2, '0')}-${Math.floor(now.getUTCMinutes() / 10)}`;
   const h = await hashIp(clientIp(req, context));
-  const { knowledge } = await getKnowledge();
+  // knowledge and the three rate counters are independent: read/write them in parallel (saves a few hundred ms)
+  const [{ knowledge }, m10, mDay, gDay] = await Promise.all([getKnowledge(), bump(`m/${h}/${slot}`), bump(`d/${h}/${day}`), bump(`g/${day}`)]);
   const dailyCap = Math.max(1, Number(knowledge.dailyLimit) || 1500);
-  const [m10, mDay, gDay] = await Promise.all([bump(`m/${h}/${slot}`), bump(`d/${h}/${day}`), bump(`g/${day}`)]);
   if (Math.random() < 0.02) sweep(day);
   if (m10 > LIMITS.perTenMin || mDay > LIMITS.perDay) return json(429, { error: 'rate_limited' }, { 'retry-after': '600' });
   if (gDay > dailyCap) return json(503, { error: 'busy' });
@@ -165,15 +167,19 @@ export default async (req, context) => {
   ];
   let upstream;
   try {
-    for (const [i, auth] of authVariants.entries()) {
+    // start with the variant that worked last time in this warm instance, so no request pays for failed tries
+    const order = authVariants.map((a, i) => i).sort((a, b) => (a === lastGoodAuth ? -1 : b === lastGoodAuth ? 1 : a - b));
+    for (const [k, i] of order.entries()) {
+      const auth = authVariants[i];
       upstream = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         signal: ctrl.signal,
         headers: { 'content-type': 'application/json', ...auth },
         body: body2,
       });
+      if (upstream.ok) lastGoodAuth = i;
       // try the next auth/version variant on any client error except rate limits
-      if (upstream.ok || upstream.status === 429 || upstream.status >= 500 || i === authVariants.length - 1) break;
+      if (upstream.ok || upstream.status === 429 || upstream.status >= 500 || k === order.length - 1) break;
       try { await upstream.body?.cancel(); } catch { /* ignore */ }
     }
   } catch (e) {
@@ -192,4 +198,4 @@ export default async (req, context) => {
   return new Response(textStream(upstream), {
     headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-accel-buffering': 'no' },
   });
-};
+});

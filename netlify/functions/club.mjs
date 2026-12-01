@@ -8,6 +8,7 @@ import {
 } from '../lib/club.mjs';
 import { recoverMail, send, mailReady } from '../lib/mail.mjs';
 import program from '../lib/programs/glute-architecture.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/club' };
 const PROGRAMS = { 'glute-architecture': program };
@@ -78,7 +79,7 @@ function report(workouts, checks) {
 
 async function loadAll(prefix) { const out = []; for (const k of await listKeys(prefix)) { const v = await get(k); if (v) out.push(v); } return out; }
 
-export default async (req, context) => {
+export default observe('club', async (req, context) => {
   if (!originAllowed(req)) return json(403, { error: 'forbidden' });
   const url = new URL(req.url);
   const ipH = await hashIp(clientIp(req, context));
@@ -183,4 +184,4 @@ export default async (req, context) => {
     console.error('club error', e?.message);
     return json(e?.message === 'too_large' ? 413 : 500, { error: 'server' });
   }
-};
+});

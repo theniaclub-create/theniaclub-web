@@ -5,10 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import nutrition from '../netlify/functions/nutrition.mjs';
 import club from '../netlify/functions/club.mjs';
+import shop from '../netlify/functions/shop.mjs';
+import healthAdmin from '../netlify/functions/health-admin.mjs';
+import clubAdmin from '../netlify/functions/club-admin.mjs';
+const FN = { '/api/nutrition': nutrition, '/api/club': club, '/api/shop': shop, '/api/health-admin': healthAdmin, '/api/club-admin': clubAdmin };
 import { ensureCustomer, newSession, fulfil } from '../netlify/lib/club.mjs';
 
 process.env.ANTHROPIC_API_KEY = 'sk-ant-dev-' + 'x'.repeat(40);
 process.env.ASK_NIA_ALLOWED_ORIGINS = 'localhost';
+process.env.ASK_NIA_ADMIN_PASSWORD = 'dev-password-123';
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, o) => {
   if (!String(url).includes('anthropic.com')) return realFetch(url, o);
@@ -43,10 +48,10 @@ const ROOT = path.resolve('site');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.xml': 'application/xml' };
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost:8788');
-  if (u.pathname === '/api/nutrition' || u.pathname === '/api/club') {
+  if (FN[u.pathname]) {
     const chunks = []; for await (const ch of req) chunks.push(ch);
-    const headers = { ...req.headers, origin: 'https://theniaclub.com' };
-    const r = await (u.pathname === '/api/nutrition' ? nutrition : club)(new Request('https://theniaclub.com' + req.url, { method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks) }), {});
+    const headers = { ...req.headers }; if (headers.origin) headers.origin = 'https://theniaclub.com';   // GETs keep no Origin, like real browsers
+    const r = await FN[u.pathname](new Request('https://theniaclub.com' + req.url, { method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks) }), {});
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
   if (u.pathname.startsWith('/api/')) { res.writeHead(404); res.end('{}'); return; }

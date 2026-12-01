@@ -3,6 +3,7 @@
 // from foods.mjs through engine.mjs.
 import { FOODS, ALLERGEN_NAMES } from './foods.mjs';
 
+let lastGood = 0;   // auth variant that last worked in this warm instance
 const MODEL = () => process.env.NUTRITION_MODEL || process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
 
 // One Messages API call, non-streaming, with the same key/version fallbacks as ASK NIA.
@@ -21,9 +22,11 @@ export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000 
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     let r;
-    for (const [i, headers] of variants.entries()) {
-      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', ...headers }, body });
-      if (r.ok || r.status === 429 || r.status >= 500 || i === variants.length - 1) break;
+    const order = variants.map((v, i) => i).sort((a, b) => (a === lastGood ? -1 : b === lastGood ? 1 : a - b));
+    for (const [k, i] of order.entries()) {
+      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: ctrl.signal, headers: { 'content-type': 'application/json', ...variants[i] }, body });
+      if (r.ok) lastGood = i;
+      if (r.ok || r.status === 429 || r.status >= 500 || k === order.length - 1) break;
       try { await r.body?.cancel(); } catch { /* ignore */ }
     }
     if (!r.ok) { const e = new Error('upstream_' + r.status); e.code = r.status === 429 || r.status === 529 ? 'busy' : 'upstream'; throw e; }

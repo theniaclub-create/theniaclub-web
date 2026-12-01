@@ -4,10 +4,11 @@ import { createReadStream, statSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import path from 'node:path';
 import { PRODUCTS, verifyDownload, get } from '../lib/club.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/club-file' };
 
-export default async req => {
+export default observe('club-file', async (req, context) => {
   const q = new URL(req.url).searchParams;
   const p = q.get('p'), f = q.get('f'), c = q.get('c');
   const pr = PRODUCTS[p]; const file = pr && pr.files.find(x => x.id === f);
@@ -26,4 +27,4 @@ export default async req => {
       'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
     },
   });
-};
+});

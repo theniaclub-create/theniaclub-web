@@ -9,6 +9,7 @@ import { originAllowed, json, clientIp, today, readJson } from '../lib/http.mjs'
 import { bump, peek, hashIp } from '../lib/store.mjs';
 import { xstore, clock, getContent, dayFor, publicBlocks, userFromReq, saveUser, publicUser, newToken, sha, normEmail, emailOk, inc } from '../lib/xmas.mjs';
 import { vapidKeys, validSub, subKey } from '../lib/webpush.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/xmas' };
 
@@ -23,7 +24,7 @@ function overview(content, k, lang) {
   return days;
 }
 
-export default async (req, context) => {
+export default observe('xmas', async (req, context) => {
   if (req.headers.get('origin') && !originAllowed(req)) return json(403, { error: 'forbidden' });
   const url = new URL(req.url);
   try {
@@ -109,4 +110,4 @@ export default async (req, context) => {
     console.error('xmas error', e?.message);
     return json(500, { error: 'server' });
   }
-};
+});

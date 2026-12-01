@@ -1,6 +1,7 @@
 // Transactional e-mail. Sends through Resend when RESEND_API_KEY and MAIL_FROM are set;
 // otherwise returns the prepared message so the admin can copy it and send it by hand.
 import { PRODUCTS, BANK, ptitle } from './club.mjs';
+import { tally, clean } from './obs.mjs';
 
 export const mailReady = () => !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
 const SITE = () => (process.env.SITE_URL || 'https://theniaclub.com').replace(/\/$/, '');
@@ -126,14 +127,23 @@ export function notifyMail(formName, d, createdAt) {
 const emailLike = e => typeof e === 'string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(e) && e.length < 200;
 
 export async function send(msg) {
-  if (!mailReady()) return { sent: false, reason: 'not_configured' };
+  if (!mailReady()) { await tally('mail', false, 'not_configured'); return { sent: false, reason: 'not_configured' }; }
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
+      method: 'POST', signal: ctrl.signal,
       headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({ from: process.env.MAIL_FROM, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text, reply_to: msg.replyTo || process.env.MAIL_REPLY_TO || undefined }),
     });
-    if (!r.ok) { console.error('mail failed', r.status, (await r.text()).slice(0, 200)); return { sent: false, reason: 'provider_' + r.status }; }
-    return { sent: true };
-  } catch (e) { console.error('mail error', e?.message); return { sent: false, reason: 'network' }; }
+    if (!r.ok) {
+      const reason = 'provider_' + r.status;
+      console.error(JSON.stringify({ event: 'mail_failed', status: r.status, detail: clean((await r.text()).slice(0, 200)) }));
+      await tally('mail', false, reason); return { sent: false, reason };
+    }
+    await tally('mail', true); return { sent: true };
+  } catch (e) {
+    const reason = e && e.name === 'AbortError' ? 'timeout' : 'network';
+    console.error(JSON.stringify({ event: 'mail_error', reason }));
+    await tally('mail', false, reason); return { sent: false, reason };
+  } finally { clearTimeout(timer); }
 }

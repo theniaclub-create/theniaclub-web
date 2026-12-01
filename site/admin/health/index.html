@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>System Health · THE NIA CLUB Admin</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:ital,wght@0,300;0,400;0,500;1,400&family=Jost:wght@300;400;500;600&display=swap">
+<style>
+:root{--ivory:#F6F0E6;--ivory-2:#EFE6D7;--card:#FFFDF9;--champagne:#D9C3A0;--champagne-2:#B89A6E;--black:#0E0B0A;--burgundy:#6E1423;--burgundy-2:#8A1E30;--ink:#1B1310;--soft:#5E5049;--line:rgba(42,29,23,.14);--ok:#2E6B3F;--warn:#8A5A00;
+  --display:'Noto Serif Display',Georgia,serif;--body:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--ink);font:400 15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+.top{background:radial-gradient(120% 140% at 50% 0%,#6E1423,#2A0B12 70%,#0E0B0A);color:#F3EADD;padding:20px 16px;border-bottom:1px solid rgba(217,195,160,.35)}
+.top .in,.wrap{max-width:980px;margin:0 auto}
+.top .in{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font:400 22px/1 var(--display);letter-spacing:.04em}.brand em{color:var(--champagne)}
+.top small{display:block;margin-top:6px;color:#BCAE9F;font-size:12px;letter-spacing:.08em}
+.top .x{color:#BCAE9F}
+.wrap{padding:20px 16px 120px}
+h2{font:400 26px/1.15 var(--display);margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+label.f{display:block;font:500 11px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;margin:12px 0 6px}
+input[type=text],input[type=password],input[type=email],input[type=search],textarea,select{width:100%;border:1px solid rgba(184,154,110,.5);background:#fff;border-radius:12px;padding:10px 12px;font-size:16px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--champagne-2);box-shadow:0 0 0 3px rgba(217,195,160,.3)}
+.btn{border:0;border-radius:999px;background:var(--burgundy);color:#F3EADD;padding:12px 18px;font:600 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;cursor:pointer;white-space:nowrap;min-height:42px}
+.btn:hover{background:var(--burgundy-2)}.btn:disabled{opacity:.5;cursor:default}
+.btn.ok{background:var(--ok)}.btn.ok:hover{background:#245632}
+.btn.ghost{background:transparent;color:var(--burgundy);border:1px solid rgba(110,20,35,.35)}
+.btn.small{padding:8px 12px;font-size:10px;min-height:34px}
+.x{border:0;background:none;color:var(--soft);cursor:pointer;font-size:13px;text-decoration:underline;padding:4px}
+.login{max-width:420px;margin:8vh auto 0}
+.msg{font-size:13px;margin-top:10px;min-height:1.2em}.msg.err{color:var(--burgundy)}.msg.ok{color:var(--ok)}
+.sys{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 11px;font-size:12px;background:#fff;border:1px solid var(--line)}
+.pill i{width:8px;height:8px;border-radius:50%;background:#C9C1B6}.pill.on i{background:var(--ok)}.pill.off i{background:#C89B3C}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 14px;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--black);color:#F3EADD;border-color:var(--black)}
+.tabs button b{font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font:400 28px/1 var(--display)}.stat span{font-size:12px;color:var(--soft)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.tools input{flex:1;min-width:200px}
+.ord{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 10px;display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:start}
+.ord.aw{border-left:4px solid #C89B3C}.ord.pd{border-left:4px solid var(--ok)}.ord.cx{opacity:.6}
+.vs{font:400 22px/1 var(--display);letter-spacing:.02em}
+.who{font-weight:600;margin-top:6px}
+.meta{font-size:13px;color:var(--soft)}
+.badge{display:inline-block;border-radius:999px;padding:5px 10px;font:600 10px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;margin-left:6px;vertical-align:middle}
+.badge.aw{background:#FBF3E4;color:var(--warn)}.badge.pd{background:#E5F1E8;color:var(--ok)}.badge.cx{background:#F3E4E4;color:#9B1C1C}
+.amt{font:400 22px/1 var(--display);text-align:right}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{grid-column:1/-1;font-size:13px;background:#FFF9E8;border-radius:10px;padding:8px 10px}
+.empty{color:var(--soft);text-align:center;padding:30px 10px}
+.modal{position:fixed;inset:0;background:rgba(14,11,10,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:16px}
+.modal .box{background:var(--card);border-radius:18px;max-width:560px;width:100%;padding:20px;max-height:90vh;overflow:auto}
+.modal pre{white-space:pre-wrap;background:var(--ivory);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font:600 10px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--soft);padding:8px 6px;border-bottom:1px solid var(--line)}td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tw{overflow-x:auto}
+.demo{background:#FFF3D6;color:#6B4A0E;text-align:center;font-size:13px;padding:8px}
+@media (min-width:700px){.modal{align-items:center}}
+@media (max-width:600px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:22px}.g2{grid-template-columns:1fr}.ord{grid-template-columns:1fr}.amt{text-align:left}}
+</style>
+<style>
+.nav{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}.nav a{color:#D9C3A0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border-bottom:1px solid transparent}.nav a:hover,.nav a[aria-current]{border-color:#D9C3A0}
+.hero{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border-radius:20px;padding:18px 20px;margin:0 0 14px;color:#F3EADD;background:radial-gradient(130% 160% at 0% 0%,#2E6B3F,#13301C 70%)}
+.hero.warn{background:radial-gradient(130% 160% at 0% 0%,#9A6A12,#3B2706 70%)}.hero.bad{background:radial-gradient(130% 160% at 0% 0%,#8A1E30,#2A0B12 70%)}
+.hero .dot{width:14px;height:14px;border-radius:50%;background:#B8F0C6;box-shadow:0 0 0 6px rgba(184,240,198,.15)}.hero.warn .dot{background:#F3D27A;box-shadow:0 0 0 6px rgba(243,210,122,.15)}.hero.bad .dot{background:#F2A1A9;box-shadow:0 0 0 6px rgba(242,161,169,.15)}
+.hero h2{color:#F3EADD;margin:0}.hero p{margin:2px 0 0;font-size:13px;color:rgba(243,234,221,.75)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.bar .meta{margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin:0 0 18px}
+.svc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;position:relative}
+.svc h3{font:400 20px/1.15 var(--display);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.svc h3 i{width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:#C9C1B6}.svc h3 i.ok{background:var(--ok)}.svc h3 i.warn{background:#C89B3C}.svc h3 i.bad{background:#B3263E}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-size:13.5px}.kv span:nth-child(odd){color:var(--soft)}.kv b{font-weight:600;text-align:right}
+.hint{font-size:12.5px;color:var(--soft);margin:10px 0 0;line-height:1.45}
+.fn td b{font-weight:600}.fn .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spark{display:flex;align-items:flex-end;gap:1px;height:26px;min-width:96px}.spark i{flex:1;background:var(--champagne);border-radius:1px;min-height:1px}.spark i.e{background:#B3263E}
+.rate{display:inline-block;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:600}.rate.ok{background:#E5F1E8;color:var(--ok)}.rate.warn{background:#FBF3E4;color:var(--warn)}.rate.bad{background:#F6E1E4;color:#9B1C1C}
+.err{font-size:12px;color:#9B1C1C;max-width:260px}
+.legend{font-size:12.5px;color:var(--soft);margin:8px 0 0}
+@media (max-width:700px){.fn thead{display:none}.fn tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}.fn td{border:0;padding:2px 0}.fn td:first-child{grid-column:1/-1}.fn .num{text-align:left}.fn td[data-l]::before{content:attr(data-l) " ";color:var(--soft);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.hero{grid-template-columns:auto 1fr}.hero .btn{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><div><div class="brand">THE NIA <em>CLUB</em></div><small>System Health</small><nav class="nav"><a href="/admin/club/">Objednávky</a><a href="/admin/ask-nia/">ASK NIA</a><a href="/admin/christmas/">Christmas Club</a><a href="/admin/health/" aria-current="page">System Health</a></nav></div><button class="x" id="out" hidden>Odhlásiť</button></div></header>
+<main class="wrap" id="app"></main>
+<script>
+(function(){
+'use strict';
+var app=document.getElementById('app'),PW=null,DATA=null,timer=null,PROBES=null,probing=false;
+try{PW=sessionStorage.getItem('nia_club_admin')||sessionStorage.getItem('nia_admin')}catch(e){}
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var when=function(t){if(!t)return '—';try{return new Date(t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+var ago=function(t){if(!t)return '—';var s=Math.round((Date.now()-new Date(t).getTime())/1000);if(s<60)return 'pred '+s+' s';if(s<3600)return 'pred '+Math.round(s/60)+' min';if(s<86400)return 'pred '+Math.round(s/3600)+' h';return when(t)};
+var pct=function(a,b){return b?Math.round(a/b*1000)/10:0};
+var NAMES={'ask-nia':'ASK NIA · chat','ask-nia-admin':'ASK NIA · admin','club':'Členská zóna','club-admin':'Objednávky · admin','club-file':'Sťahovanie PDF','shop':'Obchod · objednávky','stripe-webhook':'Stripe webhook','submission-created':'Formuláre · notifikácie','xmas':'Christmas Club','xmas-admin':'Christmas · admin','xmas-file':'Christmas · súbory','xmas-push':'Christmas · push (plánované)','nutrition':'Nutrition Concierge','health-admin':'System Health'};
+var CODES={400:'zlá požiadavka',401:'neprihlásený',403:'zakázané',404:'nenájdené',405:'zlá metóda',409:'konflikt',413:'príliš veľké',416:'rozsah',423:'zamknuté',429:'limit',500:'chyba servera',502:'AI nedostupná',503:'služba nedostupná'};
+
+function api(probe){
+  return fetch('/api/health-admin'+(probe?'?probe=1':''),{headers:{authorization:'Bearer '+PW}}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){var e=new Error(j.error||r.status);e.code=j.error;e.status=r.status;throw e}return j})});
+}
+function login(err){
+  document.getElementById('out').hidden=true;clearInterval(timer);
+  app.innerHTML='<form class="card login" id="lf"><h2>Prihlásenie</h2><p class="meta">Rovnaké heslo ako pri Objednávkach, ASK NIA a Christmas Club.</p><label class="f" for="pw">Heslo</label><input type="password" id="pw" autocomplete="current-password" required><div style="margin-top:14px"><button class="btn" type="submit">Prihlásiť</button></div><p class="msg err">'+esc(err||'')+'</p></form>';
+  document.getElementById('lf').addEventListener('submit',function(e){e.preventDefault();PW=document.getElementById('pw').value;load()});
+}
+function load(probe){
+  if(!PW) return login();
+  if(probe){probing=true;render()}
+  return api(probe).then(function(d){DATA=d;if(d.probes)PROBES={at:d.generatedAt,p:d.probes};probing=false;try{sessionStorage.setItem('nia_club_admin',PW)}catch(e){}document.getElementById('out').hidden=false;render()},
+    function(e){probing=false;if(e.status===401||e.status===429||e.code==='not_configured'){PW=null;try{sessionStorage.removeItem('nia_club_admin')}catch(x){}login(e.code==='locked'?'Príliš veľa pokusov, skús zajtra.':e.code==='not_configured'?'Heslo admina nie je nastavené v Netlify.':'Nesprávne heslo.');return}
+      if(DATA){render();toast('Obnovenie zlyhalo, zobrazujem posledné údaje.')}else app.innerHTML='<div class="card"><h2>Údaje sa nepodarilo načítať</h2><p class="meta">Skús to o chvíľu znova.</p><button class="btn" onclick="location.reload()">Skúsiť znova</button></div>'});
+}
+document.getElementById('out').addEventListener('click',function(){PW=null;try{sessionStorage.removeItem('nia_club_admin')}catch(e){}login()});
+function toast(t){var m=document.getElementById('tmsg');if(m)m.textContent=t}
+
+/* status rules: 5xx = real failure; 4xx = rejected request (expected: wrong password, expired session, limits) */
+function fnState(m){if(!m||!m.n)return 'none';var e=pct(m.s5,m.n);if(m.s5>=3&&e>=5)return 'bad';if(m.s5>0)return 'warn';if(m.n>=10&&pct(m.s4,m.n)>=40)return 'warn';return 'ok'}
+function svcState(list){if(list.indexOf('bad')>=0)return 'bad';if(list.indexOf('warn')>=0)return 'warn';if(list.every(function(x){return x==='none'}))return 'none';return 'ok'}
+function probeState(p){return !p?'none':p.ok?'ok':'bad'}
+function kv(rows){return '<div class="kv">'+rows.map(function(r){return '<span>'+r[0]+'</span><b>'+r[1]+'</b>'}).join('')+'</div>'}
+function svc(title,state,rows,hint){return '<section class="svc"><h3><i class="'+state+'"></i>'+title+'</h3>'+kv(rows)+(hint?'<p class="hint">'+hint+'</p>':'')+'</section>'}
+function fm(n){return n==null?'—':String(n).replace('.',',')}
+function probeRow(p){if(!PROBES)return ['Živá kontrola','neoverené'];var x=PROBES.p[p];return ['Živá kontrola',x?(x.ok?'✓ ':'✕ ')+esc(x.detail||'')+(x.ms!=null?' · '+x.ms+' ms':''):'—']}
+
+function render(){
+  if(!DATA)return;var d=DATA,F=d.functions||{},C=d.config,O=d.orders,T=d.tallies||{};
+  var fstates=Object.keys(F).map(function(k){return fnState(F[k])});
+  var total=Object.keys(F).reduce(function(a,k){var m=F[k];a.n+=m.n;a.s4+=m.s4;a.s5+=m.s5;return a},{n:0,s4:0,s5:0});
+  // services
+  var aiS=svcState([fnState(F['ask-nia']),C.anthropicKey?'ok':'bad',PROBES?probeState(PROBES.p.anthropic):'none']);
+  var payS=svcState([fnState(F.shop),fnState(F['stripe-webhook']),O.review?'warn':'ok',O.awaitingOver3d?'warn':'ok']);
+  var mailS=svcState([C.mail?'ok':'warn',(T.mail&&T.mail.fail)?'warn':'ok',PROBES?probeState(PROBES.p.resend):'none']);
+  var storeS=svcState([PROBES?probeState(PROBES.p.blobs):'none',fnState(F.club)]);
+  var states=[aiS,payS,mailS,storeS].concat(fstates);
+  var overall=states.indexOf('bad')>=0?'bad':states.indexOf('warn')>=0?'warn':'ok';
+  var headline={ok:'Všetky služby fungujú',warn:'Funguje, ale niečo si vyžaduje pozornosť',bad:'Niektorá služba má problém'}[overall];
+  var h='<div class="hero '+overall+'"><span class="dot"></span><div><h2>'+headline+'</h2><p>Posledných 24 hodín · '+total.n+' požiadaviek · skutočné chyby (5xx): '+total.s5+' ('+fm(pct(total.s5,total.n))+' %) · odmietnuté (4xx): '+total.s4+'</p></div><button class="btn small ghost" id="rf" style="color:#F3EADD;border-color:rgba(243,234,221,.4)">Obnoviť</button></div>';
+  h+='<div class="bar"><button class="btn small" id="pr"'+(probing?' disabled':'')+'>'+(probing?'Overujem…':'Overiť služby naživo')+'</button><span class="meta">Aktualizované '+when(d.generatedAt)+(PROBES?' · živá kontrola '+ago(PROBES.at):'')+(d.deploy&&d.deploy.commit?' · verzia '+esc(d.deploy.commit):'')+'</span><span class="meta" id="tmsg" style="margin-left:0"></span></div>';
+  if(!total.n) h+='<div class="card"><p class="meta" style="margin:0">Štatistiky požiadaviek sa začali zbierať po nasadení tejto verzie. Prvé čísla sa objavia po niekoľkých návštevách webu.</p></div>';
+  var a=F['ask-nia']||{},nu=F.nutrition||{},sh=F.shop||{},cl=F.club||{};
+  h+='<div class="grid">';
+  h+=svc('AI asistentka',aiS,[['API kľúč',C.anthropicKey?'nastavený':'chýba'],['Model',esc(C.model)],['ASK NIA dnes',fm(d.ai.askNiaToday)+' / '+fm(d.ai.askNiaDailyCap)+' správ'],['Chat · 24 h',(a.n||0)+' požiadaviek · '+(a.s5||0)+' chýb'],['Čas do prvej odpovede',a.avgMs!=null?fm(Math.round(a.avgMs/100)/10)+' s':'—'],['Nutrition · 24 h',(nu.n||0)+' požiadaviek · '+(nu.s5||0)+' chýb'],probeRow('anthropic')],'Živá kontrola overí kľúč a model bez míňania kreditu.');
+  h+=svc('Platby a objednávky',payS,[['Objednávky · 24 h / 7 dní',O.last24h+' / '+O.last7d],['Čaká na platbu',(O.byStatus.awaiting||0)+(O.awaitingOver3d?' (z toho '+O.awaitingOver3d+' dlhšie ako 3 dni)':'')],['Na kontrolu',O.review||0],['Zaplatené · 7 dní',O.paid7d],['Posledná objednávka',ago(O.lastOrderAt)],['Posledná platba',ago(O.lastPaidAt)],['Karta (Stripe)',C.stripe?'zapnutá · '+esc(C.stripeMode):'vypnutá'+(C.stripeMode?' ('+C.stripeMode+' kľúč)':'')],['Stripe webhook · 24 h',(T.stripe_webhook?T.stripe_webhook.ok+' OK · '+T.stripe_webhook.fail+' chýb':'—')],probeRow('stripe')],C.stripe?'':'QR platby fungujú. Platba kartou sa zapne po dokončení overenia v Stripe a nastavení premenných.');
+  h+=svc('E-mailové notifikácie',mailS,[['Odosielanie (Resend)',C.mail?'nastavené':'nenastavené'],['E-maily · 24 h',T.mail?T.mail.ok+' odoslaných · '+T.mail.fail+' neúspešných':'—'],['Platobné údaje odoslané',O.mail.orderMailSent+' z '+O.mail.orderMailTotal],['Prístupové e-maily odoslané',O.mail.accessMailSent+' z '+O.mail.accessMailTotal],['Notifikácie pre Nikol','Netlify Forms'+(C.notifyBranded?' + vlastné':'')],probeRow('resend')],C.mail?'':'Kým nie je Resend nastavený, web e-maily neposiela: prístup posielaš ručne z Objednávok a notifikácie chodia len z Netlify Forms (ktoré môžu skončiť v spame).');
+  h+=svc('Úložisko a členská zóna',storeS,[['Členská zóna · 24 h',(cl.n||0)+' požiadaviek · '+(cl.s5||0)+' chýb'],['Odmietnuté (napr. vypršané prihlásenie)',cl.s4||0],['Obchod · 24 h',(sh.n||0)+' požiadaviek · '+(sh.s5||0)+' chýb'],['Priemerný čas obchodu',sh.avgMs!=null?sh.avgMs+' ms':'—'],probeRow('blobs')]);
+  var X=d.xmas;
+  h+=svc('Adventný kalendár',svcState([fnState(F.xmas),fnState(F['xmas-push']),(T.push&&T.push.fail)?'warn':'ok']),[['Fáza',{before:'pred začiatkom',live:'beží · okienko '+X.unlocked,after:'po skončení',closed:'ukončený'}[X.phase]||X.phase],['Odberatelia notifikácií',fm(X.subscribers)],['Dnešná notifikácia',X.pushedToday?'odoslaná':X.phase==='live'?'čaká (po 8:00)':'—'],['Posledné odoslanie',X.lastPush?ago(X.lastPush.at)+' · '+X.lastPush.ok+' OK, '+X.lastPush.failed+' chýb, '+X.lastPush.expired+' neplatných':'—'],['Kalendár · 24 h',((F.xmas||{}).n||0)+' požiadaviek · '+((F.xmas||{}).s5||0)+' chýb']]);
+  h+=svc('Konfigurácia',svcState([C.anthropicKey?'ok':'bad',C.clubSecret?'ok':'warn',C.salt?'ok':'warn']),[['ANTHROPIC_API_KEY',C.anthropicKey?'✓':'✕'],['RESEND_API_KEY + MAIL_FROM',C.mail?'✓':'✕'],['STRIPE_ENABLED + kľúč',C.stripe?'✓':'✕'],['STRIPE_WEBHOOK_SECRET',C.stripeWebhookSecret?'✓':'✕'],['CLUB_SECRET',C.clubSecret?'✓':'✕ (použije sa náhradný)'],['ASK_NIA_SALT',C.salt?'✓':'✕ (použije sa náhradná)']],'Zobrazuje sa len to, či je premenná nastavená, nikdy jej hodnota.');
+  h+='</div>';
+  // functions table
+  h+='<div class="card"><h2>Serverové funkcie · 24 h</h2><div class="tw"><table class="fn"><thead><tr><th>Funkcia</th><th class="num">Požiadavky</th><th class="num">OK</th><th class="num">Odmietnuté 4xx</th><th class="num">Chyby 5xx</th><th class="num">Ø čas</th><th class="num">Max</th><th>Priebeh</th><th>Posledná chyba</th></tr></thead><tbody>';
+  Object.keys(NAMES).forEach(function(k){var m=F[k];if(!m)return;var st=fnState(m);var mx=Math.max.apply(null,m.hourly.map(function(x){return x.n}).concat([1]));
+    var codes=Object.keys(m.codes||{}).sort(function(a,b){return m.codes[b]-m.codes[a]}).slice(0,3).map(function(c){return c+' '+(CODES[c]||'')+' ×'+m.codes[c]}).join(', ');
+    h+='<tr><td><b>'+esc(NAMES[k])+'</b><br><span class="meta">'+esc(k)+(codes?' · '+esc(codes):'')+'</span></td><td class="num" data-l="Požiadavky">'+m.n+'</td><td class="num" data-l="OK">'+(m.s2+m.s3)+'</td><td class="num" data-l="4xx">'+m.s4+'</td><td class="num" data-l="5xx"><span class="rate '+(st==='bad'?'bad':m.s5?'warn':'ok')+'">'+m.s5+(m.n?' · '+fm(pct(m.s5,m.n))+' %':'')+'</span></td><td class="num" data-l="Ø čas">'+(m.avgMs!=null?m.avgMs+' ms':'—')+'</td><td class="num" data-l="Max">'+(m.max?m.max+' ms':'—')+'</td><td><div class="spark" aria-label="Požiadavky po hodinách">'+m.hourly.map(function(x){return '<i class="'+(x.s5?'e':'')+'" style="height:'+Math.max(4,Math.round(x.n/mx*100))+'%" title="'+esc(x.h)+':00 · '+x.n+'"></i>'}).join('')+'</div></td><td>'+(m.lastError?'<span class="err">'+esc(ago(m.lastError.at))+' · '+esc(m.lastError.status||'')+' '+esc(m.lastError.msg||'')+'</span>':'<span class="meta">—</span>')+'</td></tr>'});
+  h+='</tbody></table></div><p class="legend"><b>Odmietnuté 4xx</b> sú zväčša očakávané (nesprávne heslo, vypršané prihlásenie, limit správ, zatvorené okienko). Skutočné poruchy sú <b>chyby 5xx</b>. Čas pri ASK NIA je čas do prvého slova odpovede. Údaje sú z vlastného merania webu (po hodinách, uchovávané 8 dní); pri veľmi súbežných požiadavkách sa môže stratiť ojedinelý záznam.</p></div>';
+  app.innerHTML=h;
+  document.getElementById('rf').onclick=function(){load()};document.getElementById('pr').onclick=function(){load(true)};
+}
+load();
+timer=setInterval(function(){if(PW&&!document.hidden)load()},60000);
+})();
+</script>
+</body>
+</html>
