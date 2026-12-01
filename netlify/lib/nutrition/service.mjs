@@ -358,22 +358,34 @@ export function makeService(S) {
     plan.meals[mi].locked = wasLocked;
     const nm = plan.meals[mi];
     nm.details = null; nm.swapped = true;
-    nm.name = await rename(nm, plan.lang || 'sk');
+    nm.name = await rename(nm, plan.lang || 'sk', fo, fd);
     finalize(plan); checks(plan, prefs);
     await savePlan(cid, plan);
     return { plan };
   }
 
   // Short new name after an ingredient swap; keeps the old one if the AI is slow or odd.
-  async function rename(m, lang) {
+  async function rename(m, lang, fo, fd) {
+    const L = lang === 'en' ? 'en' : 'sk';
+    // fallback without AI: "Šťavnaté kuracie prsia s brokolicou" → "Losos s brokolicou"
+    const simple = () => {
+      const name = String(m.name || '');
+      const oldWord = (L === 'en' ? fo.en : fo.sk).split(/[\s(]/)[0].toLowerCase().slice(0, 5);
+      if (!oldWord || !name.toLowerCase().includes(oldWord)) return name;
+      const newName = (L === 'en' ? fd.en : fd.sk).replace(/\s*\(.*\)\s*/g, '');
+      const k = name.search(/\s(s|so|with|a|and|&)\s/i);
+      return k > 0 && !name.slice(k).toLowerCase().includes(oldWord) ? newName + name.slice(k) : newName;
+    };
     try {
-      const L = lang === 'en' ? 'en' : 'sk';
       const items = m.items.map(it => L === 'en' ? FOODS[it.id].en : FOODS[it.id].sk).join(', ');
-      const raw = await S.ai(`Navrhni krátky, elegantný názov jedla (max 5 slov) v jazyku ${L === 'en' ? 'angličtina' : 'slovenčina'}, gramaticky správne. Vráť iba názov, bez úvodzoviek a bez ďalšieho textu.`,
-        `Pôvodný názov: ${String(m.name).slice(0, 80)}\nSuroviny teraz: ${items}`, { maxTokens: 40, timeoutMs: 4000 });
-      const n = String(raw || '').split('\n')[0].replace(/^["'„“”\s*#-]+|["'„“”\s*.]+$/g, '').trim();
-      return n && n.length <= 60 && n.split(/\s+/).length <= 8 ? n : m.name;
-    } catch { return m.name; }
+      const raw = await S.ai(`Navrhni krátky, elegantný názov jedla (max 5 slov) v jazyku ${L === 'en' ? 'angličtina' : 'slovenčina'}, gramaticky správne. Hlavná surovina musí byť v názve. Vráť iba názov, bez úvodzoviek a bez ďalšieho textu.`,
+        `Pôvodný názov: ${String(m.name).slice(0, 80)}\nSuroviny teraz: ${items}`, { maxTokens: 60, timeoutMs: 5000 });
+      const n = String(raw || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
+      const c = n.replace(/^(názov|name)\s*:\s*/i, '').replace(/^["'„“”\s*#-]+|["'„“”\s*.]+$/g, '').trim();
+      if (c && c.length <= 60 && c.split(/\s+/).length <= 8) return c;
+      console.error(JSON.stringify({ event: 'nutrition_rename_odd', len: n.length }));
+    } catch (e) { console.error(JSON.stringify({ event: 'nutrition_rename_failed', code: e.code || 'error' })); }
+    return simple();
   }
 
   async function setLock(cid, body) {
