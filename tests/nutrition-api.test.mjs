@@ -13,6 +13,7 @@ globalThis.fetch = async (url, o) => {
   calls.push({ sys: sys.slice(0, 60), user });
   let out;
   if (sys.includes('Napíš kuchársky text')) out = { steps: ['Krok 1', 'Krok 2', 'Krok 3', 'Krok 4', 'Krok 5'], swaps: ['Skyr → grécky jogurt'], tip: 'NIA TIP: podávaj teplé.' };
+  else if (sys.includes('Navrhni krátky')) { return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Morčacie prsia so zemiakmi' }] }), { status: 200 }); }
   else if (sys.includes('Prevedieš text')) out = { items: [['oats', 60], ['banana', 120], ['skyr', 150]], unknown: ['kebab'] };
   else {
     const slots = (user.match(/Vytvor presne tieto chody: ([^.]+)\./) || [])[1].split(', ');
@@ -85,6 +86,8 @@ test('details, swap, lock + regenerate the rest, portion + rebalance, replace', 
   r = await call('POST', '', { action: 'swap', planId: PLAN.id, mi: 2, ii: 0, to: 'turkey_breast' });
   const after = r.j.plan.meals[2].totals;
   assert.equal(r.j.plan.meals[2].items[0].id, 'turkey_breast');
+  assert.equal(r.j.plan.meals[2].name, 'Morčacie prsia so zemiakmi');
+  { const t = dayTotals(r.j.plan.meals); assert.ok(Math.abs(t.p - r.j.plan.targets.p) / r.j.plan.targets.p < 0.08, 'day protein stays on target ' + JSON.stringify(t)); }
   assert.ok(Math.abs(after.kcal - before.kcal) < 40 && Math.abs(after.p - before.p) < 5, JSON.stringify({ before, after }));
   assert.equal(r.j.plan.meals[2].details, null);
   r = await call('POST', '', { action: 'lock', planId: PLAN.id, mi: 2, locked: true });

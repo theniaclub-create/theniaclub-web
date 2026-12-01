@@ -344,15 +344,36 @@ export function makeService(S) {
     if (!body.to) return { options: opts };
     if (!opts.includes(body.to)) throw new NError('swap');
     const m = plan.meals[mi]; const target = sum(m.items); const old = m.items[ii];
-    const fd = FOODS[body.to];
-    // start with the same energy as the old ingredient, then let the solver re-balance the meal
-    const g0 = Math.min(fd.hi, Math.max(fd.lo, FOODS[old.id].kcal * old.g / Math.max(1, fd.kcal)));
+    const fo = FOODS[old.id], fd = FOODS[body.to];
+    // start from the same amount of the macro the ingredient is there for (protein for P, carbs for C, fat for F)
+    const key = { P: 'p', C: 'c', F: 'f' }[old.role];
+    const base = key && fd[key] > 1 ? fo[key] * old.g / fd[key] : old.role === 'V' || old.role === 'A' ? old.g : fo.kcal * old.g / Math.max(1, fd.kcal);
+    const g0 = Math.min(fd.hi, Math.max(fd.lo, base));
     m.items[ii] = { id: body.to, g: Math.round(g0), role: old.role };
-    m.items = solve(m.items, target);
-    m.details = null; m.swapped = true;
+    m.items = solve(m.items, target, key === 'p' ? { weights: { p: 3, kcal: 0.3, f: 0.2 } } : key ? { weights: { [key]: 3 } } : {});
+    // then let the other open meals absorb the difference, so the whole day stays on target
+    const wasLocked = m.locked; m.locked = true;
+    const day = plan.mode === 'finish' && plan.eaten && plan.eaten.length ? remainingDay(plan) : plan.targets;
+    if (day) plan.meals = solveDay(plan.meals, day);
+    plan.meals[mi].locked = wasLocked;
+    const nm = plan.meals[mi];
+    nm.details = null; nm.swapped = true;
+    nm.name = await rename(nm, plan.lang || 'sk');
     finalize(plan); checks(plan, prefs);
     await savePlan(cid, plan);
     return { plan };
+  }
+
+  // Short new name after an ingredient swap; keeps the old one if the AI is slow or odd.
+  async function rename(m, lang) {
+    try {
+      const L = lang === 'en' ? 'en' : 'sk';
+      const items = m.items.map(it => L === 'en' ? FOODS[it.id].en : FOODS[it.id].sk).join(', ');
+      const raw = await S.ai(`Navrhni krátky, elegantný názov jedla (max 5 slov) v jazyku ${L === 'en' ? 'angličtina' : 'slovenčina'}, gramaticky správne. Vráť iba názov, bez úvodzoviek a bez ďalšieho textu.`,
+        `Pôvodný názov: ${String(m.name).slice(0, 80)}\nSuroviny teraz: ${items}`, { maxTokens: 40, timeoutMs: 4000 });
+      const n = String(raw || '').split('\n')[0].replace(/^["'„“”\s*#-]+|["'„“”\s*.]+$/g, '').trim();
+      return n && n.length <= 60 && n.split(/\s+/).length <= 8 ? n : m.name;
+    } catch { return m.name; }
   }
 
   async function setLock(cid, body) {

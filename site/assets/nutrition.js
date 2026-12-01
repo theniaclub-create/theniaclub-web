@@ -526,7 +526,7 @@
     if (b.hasAttribute('data-restore')) { post({ action: 'restore', planId: b.getAttribute('data-restore') }).then(function (r) { PLAN = r.plan; OPEN = {}; HIST = null; TAB = 'today'; pane(); toast(L('Menu restored for today.', 'Menu je obnovené na dnes.')); }); return; }
     if (b.hasAttribute('data-swap-to')) {
       var to = b.getAttribute('data-swap-to'), s = SWAP; SWAP = null;
-      planAction({ action: 'swap', mi: s.mi, ii: s.ii, to: to }, function () { OPEN[PLAN.id + ':' + s.mi] = true; }).then(function () { loadDetails(s.mi); toast(L('Swapped, the meal keeps its macros.', 'Vymenené, jedlo si drží makrá.')); });
+      planAction({ action: 'swap', mi: s.mi, ii: s.ii, to: to }, function () { OPEN[PLAN.id + ':' + s.mi] = true; }).then(function () { loadDetails(s.mi); toast(L('Swapped. Grams were recalculated so your day stays on target.', 'Vymenené. Gramáže som prepočítala, aby celý deň sedel na makrá.')); });
       return;
     }
     if (b.hasAttribute('data-swap')) {
