@@ -1,5 +1,5 @@
 /* THE NIA CLUB — service worker (app mode: fast repeat visits + offline fallback) */
-var VER = 'nia-nutrition-2';
+var VER = 'nia-nutrition-3';
 var PRE = ["/", "/sk/", "/assets/site.css?v=2eadd232", "/assets/site.js?v=e485c0fd", "/assets/ask-nia.js?v=3f41ee2b", "/assets/favicon.svg", "/assets/apple-touch-icon.png"];
 
 self.addEventListener('install', function (e) {

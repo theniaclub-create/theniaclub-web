@@ -615,3 +615,43 @@
 
   start();
 })();
+
+/* Sample day on the sales page (no sign-in): three steps, plays by itself while visible, pauses on interaction. */
+(function () {
+  var box = document.querySelector('[data-nc-demo]'); if (!box) return;
+  var tabs = [].slice.call(box.querySelectorAll('[role="tab"]')), panes = [].slice.call(box.querySelectorAll('[role="tabpanel"]'));
+  var bar = box.querySelector('.nc-demo-bar i'), playBtn = box.querySelector('[data-play]');
+  var typeEl = box.querySelector('[data-type]'), full = typeEl ? typeEl.textContent : '';
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DUR = [5200, 7600, 6800], step = 0, playing = !calm, seen = false, t0 = 0, raf = 0, typeTimer = 0;
+  function show(i) {
+    step = (i + 3) % 3;
+    tabs.forEach(function (t, k) { t.setAttribute('aria-selected', k === step); t.tabIndex = k === step ? 0 : -1; });
+    panes.forEach(function (p, k) { p.classList.toggle('is-on', k === step); });
+    clearInterval(typeTimer);
+    if (typeEl) {
+      if (step === 0 && playing && !calm) {
+        var n = 0; typeEl.textContent = ''; var c = document.createElement('span'); c.className = 'caret'; typeEl.parentNode.appendChild(c);
+        typeTimer = setInterval(function () { n += 2; typeEl.textContent = full.slice(0, n); if (n >= full.length) { clearInterval(typeTimer); c.remove(); } }, 38);
+      } else { typeEl.textContent = full; var old = typeEl.parentNode.querySelector('.caret'); if (old) old.remove(); }
+    }
+    t0 = performance.now(); if (bar) bar.style.width = '0';
+  }
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    if (!playing || !seen || document.hidden) { t0 = now - (bar ? parseFloat(bar.style.width || 0) / 100 * DUR[step] : 0); return; }
+    var p = Math.min(1, (now - t0) / DUR[step]); if (bar) bar.style.width = (p * 100).toFixed(1) + '%';
+    if (p >= 1) show(step + 1);
+  }
+  function setPlay(on) { playing = on; playBtn.setAttribute('aria-pressed', on); playBtn.textContent = on ? box.getAttribute('data-l-pause') : box.getAttribute('data-l-play'); }
+  tabs.forEach(function (t, k) {
+    t.addEventListener('click', function () { setPlay(false); show(k); });
+    t.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); setPlay(false); show(step + d); tabs[step].focus(); });
+  });
+  box.querySelector('[data-prev]').addEventListener('click', function () { setPlay(false); show(step - 1); });
+  box.querySelector('[data-next]').addEventListener('click', function () { setPlay(false); show(step + 1); });
+  playBtn.addEventListener('click', function () { setPlay(!playing); if (playing) show(step === 2 ? 0 : step + 1); });
+  if (!playing) setPlay(false);
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }, { threshold: .35 }).observe(box); else seen = true;
+  show(0); raf = requestAnimationFrame(tick);
+})();

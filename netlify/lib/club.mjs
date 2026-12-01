@@ -148,7 +148,7 @@ export function publicCustomer(c) {
   const library = Object.entries(c.products || {}).filter(([k]) => PRODUCTS[k]).map(([k, v]) => ({
     id: k, title: ptitle(k, c.lang), short: PRODUCTS[k].short, program: !!PRODUCTS[k].program, at: v.at,
     files: PRODUCTS[k].files.map(f => ({ id: f.id, label: f.label })),
-    ...(PRODUCTS[k].service ? { service: true, url: PRODUCTS[k].page[c.lang === 'en' ? 'en' : 'sk'], until: v.until || v.at + (PRODUCTS[k].days || 90) * 864e5 } : {}),
+    ...(PRODUCTS[k].service ? { service: true, url: PRODUCTS[k].page[c.lang === 'en' ? 'en' : 'sk'], urls: PRODUCTS[k].page, until: v.until || v.at + (PRODUCTS[k].days || 90) * 864e5 } : {}),
   }));
   return { name: (c.name || '').split(' ')[0], email: c.email, lang: c.lang, library, consent: c.consent || {} };
 }
