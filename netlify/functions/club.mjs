@@ -100,7 +100,8 @@ export default async (req, context) => {
       if (what === 'export') {
         const orders = (await loadAll('o/')).filter(o => o.cid === c.id).map(publicOrder);
         const { codeKey, ...account } = c;
-        const body = JSON.stringify({ exportedAt: new Date().toISOString(), account, orders, workouts: await loadAll(`w/${c.id}/`), readiness: await loadAll(`r/${c.id}/`) }, null, 1);
+        const nutrition = { profile: await get(`n/${c.id}/prof`), plans: await loadAll(`n/${c.id}/plan/`), recipes: await loadAll(`n/${c.id}/book/`), list: await get(`n/${c.id}/list`) };
+        const body = JSON.stringify({ exportedAt: new Date().toISOString(), account, orders, workouts: await loadAll(`w/${c.id}/`), readiness: await loadAll(`r/${c.id}/`), nutrition }, null, 1);
         return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="theniaclub-moje-data.json"', 'cache-control': 'no-store' } });
       }
       return json(400, { error: 'what' });

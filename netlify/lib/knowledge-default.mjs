@@ -27,6 +27,7 @@ Pôsobí v Bratislave a online po celom svete. Spolupráca prebieha v slovenčin
     { name: 'Jedálny plán', nameEn: 'Custom meal plan', price: '99 €', details: '', url: 'coaching#single' },
     { name: 'Prednostné vypracovanie plánov', nameEn: 'Priority plan delivery', price: '+50 €', details: 'Príplatok k plánu na mieru.', url: 'coaching#single' },
     { name: 'Ebook Booty plán na január (PDF)', nameEn: 'Ebook Booty plan for January (PDF)', price: '22,90 €', details: '4 týždne, 3 tréningy na zadok + voliteľný 4. na hornú časť, posilňovňa aj doma, začiatočníčky aj pokročilé, 33 cvikov s fotkami, štartovacie váhy, progresia, ťahák a tracker, 61 strán. Slovenská aj anglická verzia. Objednávka cez formulár na stránke, hneď po odoslaní sa zobrazí QR kód a IBAN; PDF príde e-mailom po prijatí platby.', url: 'booty-plan' },
+    { name: 'NIA AI | Nutrition Concierge (online služba)', nameEn: 'NIA AI | Nutrition Concierge (online service)', price: '19,90 € / 90 dní', details: 'AI jedálniček na celý deň podľa chutí, toho, čo má doma, a jej vlastných makier; gramáže dopočíta výpočtový engine z databázy USDA. Režimy Craving, Fridge, Macro match, Finish my day, Meal prep, Quick meals, Budget; výmena surovín a jedál, zamykanie, kuchárka, nákupný zoznam, hlasové zadávanie. Bezpečnostné limity (nie pod 1 200 kcal pre ženy). Nenahrádza lekára ani nutričného terapeuta. Objednávka na stránke, prístup po zaplatení v knižnici.', url: 'nutrition' },
     { name: 'Darčekové poukazy', nameEn: 'Gift cards', price: 'podľa služby (50 € až 429 €) alebo ľubovoľná suma', details: 'Na osobný tréning, online tréning, plán na mieru, Mindset 1:1 alebo online coaching. Digitálny (PDF) alebo tlačený. Po vyplnení formulára sa hneď zobrazí QR kód na platbu; poukaz príde e-mailom, keď príde platba.', url: 'gift-cards' },
   ],
   payments: `Ceny sú v EUR, platiť sa dá aj zo zahraničia. Platí sa bankovým prevodom cez QR kód (PAY by square) alebo IBAN. Online platba kartou sa pripravuje.
@@ -57,7 +58,7 @@ export const PATHS = {
   home: ['/', '/sk/'], coaching: ['/coaching/', '/sk/coaching/'], bootycartel: ['/bootycartel/', '/sk/bootycartel/'],
   'booty-plan': ['/booty-plan/', '/sk/booty-plan/'], 'gift-cards': ['/gift-cards/', '/sk/gift-cards/'], apply: ['/apply/', '/sk/apply/'],
   'meet-nikol': ['/meet-nikol/', '/sk/meet-nikol/'], transformations: ['/transformations/', '/sk/transformations/'],
-  app: ['/app/', '/sk/app/'], privacy: ['/privacy/', '/sk/privacy/'],
+  app: ['/app/', '/sk/app/'], privacy: ['/privacy/', '/sk/privacy/'], nutrition: ['/nutrition/', '/sk/nutrition/'],
 };
 export function pathFor(key, lang) {
   const [k, hash] = String(key || '').split('#');

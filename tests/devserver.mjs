@@ -1,0 +1,57 @@
+// Local preview: static site + /api/nutrition, /api/club with in-memory storage and a fake AI.
+// node --import ./tests/loader.mjs tests/devserver.mjs  → http://localhost:8788
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import nutrition from '../netlify/functions/nutrition.mjs';
+import club from '../netlify/functions/club.mjs';
+import { ensureCustomer, newSession, fulfil } from '../netlify/lib/club.mjs';
+
+process.env.ANTHROPIC_API_KEY = 'sk-ant-dev-' + 'x'.repeat(40);
+process.env.ASK_NIA_ALLOWED_ORIGINS = 'localhost';
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, o) => {
+  if (!String(url).includes('anthropic.com')) return realFetch(url, o);
+  const b = JSON.parse(o.body); const sys = b.system[0].text; const user = b.messages[0].content;
+  await new Promise(r => setTimeout(r, 700));
+  let out;
+  if (sys.includes('Napíš kuchársky text')) {
+    const name = (user.match(/Recept: "([^"]+)"/) || [])[1] || '';
+    out = { steps: ['Zemiaky umy a uvar v osolenej vode doměkka, asi 15 minút.', 'Kuracie prsia osoľ, okoreň a opeč na rozpálenej panvici z oboch strán dozlatista.', 'Brokolicu naparuj 4 minúty, aby ostala chrumkavá a sýto zelená.', 'Cottage cheese premiešaj s cesnakom, bylinkami a štipkou soli.', 'Na tanier navrstvi zemiaky, mäso a brokolicu, dozdob cottage dipom.'], swaps: ['Kuracie prsia → morčacie prsia', 'Zemiaky → batáty', 'Cottage cheese → skyr'], tip: name.includes('bowl') ? 'Čučoriedky pridaj až na záver, nech ostanú pevné a šťavnaté.' : 'Mäso nechaj po opečení 3 minúty odpočívať, ostane šťavnaté a krásne sa krája.' };
+  } else if (sys.includes('Prevedieš text')) out = { items: [['oats', 60], ['banana', 120], ['skyr', 150]], unknown: ['kebab'] };
+  else {
+    const slots = (user.match(/Vytvor presne tieto chody: ([^.]+)\./) || [])[1].split(', ');
+    const lib = {
+      breakfast: { name: 'Skyr bowl s čučoriedkami', taste: 'sweet', time: 8, items: [['oats', 50, 'C'], ['skyr', 200, 'P'], ['blueberries', 100, 'V'], ['peanut_butter', 10, 'F']] },
+      snack1: { name: 'Cottage s jablkom a škoricou', taste: 'sweet', time: 3, items: [['cottage', 150, 'P'], ['apple', 150, 'V']] },
+      lunch: { name: 'Zlaté kura, zemiaky a cottage dip', taste: 'savory', time: 30, items: [['chicken_breast', 150, 'P'], ['potato', 250, 'C'], ['broccoli', 150, 'V'], ['cottage', 60, 'P'], ['olive_oil', 8, 'F']] },
+      snack2: { name: 'Jogurt s jahodami a orechmi', taste: 'sweet', time: 3, items: [['greek_yogurt', 170, 'P'], ['strawberries', 100, 'V'], ['walnuts', 10, 'F']] },
+      dinner: { name: 'Losos s citrónovou ryžou', taste: 'savory', time: 25, items: [['salmon', 120, 'P'], ['rice_white', 60, 'C'], ['zucchini', 150, 'V'], ['olive_oil', 5, 'F']] },
+      snack3: { name: 'Kakaový tvaroh', taste: 'sweet', time: 3, items: [['tvaroh', 150, 'P'], ['cocoa', 5, 'A']] },
+    };
+    out = { meals: slots.map(s => ({ slot: s, difficulty: 'easy', ...lib[s] })), craved: ['chicken_breast', 'potato', 'cottage'], missing: [] };
+  }
+  return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(out) }] }), { status: 200 });
+};
+
+const c = await ensureCustomer('lucia@example.com', 'Lucia Nováková', 'sk');
+await fulfil({ id: 'dev1', vs: '26000001', product: 'nutrition-concierge', amount: '19.90', email: c.email, name: c.name, lang: 'sk', status: 'awaiting', method: 'transfer', createdAt: Date.now() }, 'dev');
+const TOKEN = await newSession(c.id);
+fs.writeFileSync('/tmp/nia-token', TOKEN);
+
+const ROOT = path.resolve('site');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.xml': 'application/xml' };
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, 'http://localhost:8788');
+  if (u.pathname === '/api/nutrition' || u.pathname === '/api/club') {
+    const chunks = []; for await (const ch of req) chunks.push(ch);
+    const headers = { ...req.headers, origin: 'https://theniaclub.com' };
+    const r = await (u.pathname === '/api/nutrition' ? nutrition : club)(new Request('https://theniaclub.com' + req.url, { method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks) }), {});
+    res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
+  }
+  if (u.pathname.startsWith('/api/')) { res.writeHead(404); res.end('{}'); return; }
+  let p = path.join(ROOT, decodeURIComponent(u.pathname));
+  if (p.endsWith('/')) p += 'index.html';
+  if (!p.startsWith(ROOT) || !fs.existsSync(p)) { res.writeHead(404); res.end('not found'); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
+}).listen(8788, () => console.log('dev on 8788'));

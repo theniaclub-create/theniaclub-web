@@ -19,6 +19,11 @@ export const PRODUCTS = {
             { id: 'en', file: 'booty-plan-en.pdf', name: 'Booty-plan-for-January.pdf', label: 'PDF (EN)' }],
     program: false, forSale: true, page: { sk: '/sk/booty-plan/', en: '/booty-plan/' },
   },
+  // an online service, not a PDF: access for `days` from payment, opened at /sk/nutrition/
+  'nutrition-concierge': {
+    title: 'NIA AI | Nutrition Concierge', titleEn: 'NIA AI | Nutrition Concierge', short: 'Nutrition Concierge', price: '19.90', currency: 'EUR',
+    files: [], program: false, service: true, days: 90, forSale: true, page: { sk: '/sk/nutrition/', en: '/nutrition/' },
+  },
 };
 export const ptitle = (k, lang) => { const p = PRODUCTS[k]; return p ? (lang === 'en' ? p.titleEn : p.title) : k; };
 export const BANK = { iban: 'SK5009000000000479517633', bic: 'GIBASKBX', name: 'Nikol Klimova', ibanPretty: 'SK50 0900 0000 0004 7951 7633' };
@@ -125,7 +130,12 @@ export function publicOrder(o) {
 export async function fulfil(order, by) {
   const c = await ensureCustomer(order.email, order.name, order.lang);
   c.products = c.products || {};
-  if (!c.products[order.product]) c.products[order.product] = { at: Date.now(), order: order.id };
+  const pr = PRODUCTS[order.product];
+  if (pr && pr.service) {                         // services run for `days`; buying again extends the access
+    const cur = c.products[order.product];
+    const from = cur ? Math.max(Date.now(), cur.until || cur.at + pr.days * 864e5) : Date.now();
+    c.products[order.product] = { at: cur ? cur.at : Date.now(), until: from + pr.days * 864e5, order: order.id };
+  } else if (!c.products[order.product]) c.products[order.product] = { at: Date.now(), order: order.id };
   const code = await setCode(c);
   const link = await newLink(c.id, 24 * 7);
   order.status = 'paid'; order.paidAt = order.paidAt || Date.now(); order.cid = c.id; order.paidBy = by;
@@ -138,6 +148,7 @@ export function publicCustomer(c) {
   const library = Object.entries(c.products || {}).filter(([k]) => PRODUCTS[k]).map(([k, v]) => ({
     id: k, title: ptitle(k, c.lang), short: PRODUCTS[k].short, program: !!PRODUCTS[k].program, at: v.at,
     files: PRODUCTS[k].files.map(f => ({ id: f.id, label: f.label })),
+    ...(PRODUCTS[k].service ? { service: true, url: PRODUCTS[k].page[c.lang === 'en' ? 'en' : 'sk'], until: v.until || v.at + (PRODUCTS[k].days || 90) * 864e5 } : {}),
   }));
   return { name: (c.name || '').split(' ')[0], email: c.email, lang: c.lang, library, consent: c.consent || {} };
 }
@@ -162,10 +173,10 @@ export async function verifyDownload(p, f, c, e, s) {
 }
 export { hmac };
 
-// GDPR erase: account, code, sessions, links, training data. Paid orders stay (accounting duty),
+// GDPR erase: account, code, sessions, links, training and nutrition data. Paid orders stay (accounting duty),
 // stripped of the account link.
 export async function deleteCustomer(c) {
-  const keys = [...await listKeys(`w/${c.id}/`), ...await listKeys(`r/${c.id}/`)];
+  const keys = [...await listKeys(`w/${c.id}/`), ...await listKeys(`r/${c.id}/`), ...await listKeys(`n/${c.id}/`)];
   for (const k of keys) await del(k);
   for (const pre of ['t/', 'm/']) for (const k of await listKeys(pre)) { const v = await get(k); if (v && v.id === c.id) await del(k); }
   if (c.codeKey) await del('k/' + c.codeKey);

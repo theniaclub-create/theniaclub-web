@@ -34,9 +34,9 @@ export function orderMail(o) {
   const subject = en ? `Order ${o.vs} · ${pr.short}` : `Objednávka ${o.vs} · ${pr.short}`;
   const html = en
     ? shell('Thank you for your order', p(`Hi${first(o.name)},`) + p(`your order <b>${esc(title)}</b> is waiting for payment. You can pay with the QR code on the order page or by bank transfer:`) + box(rows) +
-      p('Please include the reference (VS), it is how I match your payment to your order. As soon as the payment arrives you will get an e-mail with access to your library and the PDF.'))
+      p('Please include the reference (VS), it is how I match your payment to your order. As soon as the payment arrives you will get an e-mail with access to your library' + (pr.service ? '.' : ' and the PDF.')))
     : shell('Ďakujem za objednávku', p(`Ahoj${first(o.name)},`) + p(`tvoja objednávka <b>${esc(title)}</b> čaká na platbu. Zaplatiť môžeš QR kódom na stránke objednávky alebo prevodom s týmito údajmi:`) + box(rows) +
-      p('Variabilný symbol prosím nevynechaj, podľa neho platbu spárujem s tvojou objednávkou. Hneď ako platba príde, pošlem ti e-mail s prístupom do tvojej knižnice a PDF na stiahnutie.'));
+      p('Variabilný symbol prosím nevynechaj, podľa neho platbu spárujem s tvojou objednávkou. Hneď ako platba príde, pošlem ti e-mail s prístupom do tvojej knižnice' + (pr.service ? '.' : ' a PDF na stiahnutie.')));
   const text = (en ? `Thank you for your order: ${title}.\n\nAmount: ${amount}\nIBAN: ${BANK.ibanPretty}\nReference (VS): ${o.vs}\nRecipient: Nikol Klimová\n\nAs soon as the payment arrives you will get access to your library.`
     : `Ďakujem za objednávku ${title}.\n\nSuma: ${amount}\nIBAN: ${BANK.ibanPretty}\nVariabilný symbol: ${o.vs}\nPríjemca: Nikol Klimová\n\nHneď ako platba príde, pošlem ti e-mail s prístupom do tvojej knižnice.`) + '\n\nNikol · THE NIA CLUB';
   return { to: o.email, subject, html, text };
@@ -48,10 +48,10 @@ export function accessMail(c, product, code, link) {
   const codeBox = box([['E-mail', esc(c.email)], [en ? 'Access code' : 'Prístupový kód', `<span style="font-family:monospace;font-size:17px">${code}</span>`]]);
   const subject = en ? `Your access: ${pr.short}` : `Tvoj prístup: ${pr.short}`;
   const html = en
-    ? shell('Payment received, you are in', p(`Hi${first(c.name)},`) + p(`thank you, your payment arrived. <b>${esc(title)}</b> is unlocked in your THE NIA CLUB library. You can download the PDF there at any time.`) +
+    ? shell('Payment received, you are in', p(`Hi${first(c.name)},`) + p(pr.service ? `thank you, your payment arrived. <b>${esc(title)}</b> is unlocked for ${pr.days} days. You open it from your THE NIA CLUB library.` : `thank you, your payment arrived. <b>${esc(title)}</b> is unlocked in your THE NIA CLUB library. You can download the PDF there at any time.`) +
       btn(url, 'Open my library') + p('The button is personal, works once and is valid for 7 days. Later you sign in with your e-mail and this personal code:') + codeBox +
       p(`Keep the code private. If you lose it, request a new sign-in link at <a href="${mUrl}" style="color:#6E1423">${mUrl.replace(/^https?:\/\//, '')}</a>.`))
-    : shell('Platba prišla, máš otvorené', p(`Ahoj${first(c.name)},`) + p(`ďakujem, platba prišla. <b>${esc(title)}</b> máš odomknutý v tvojej knižnici THE NIA CLUB${pr.program ? ' spolu s interaktívnymi tréningami, kontrolou pripravenosti a tvojím reportom' : ''}. PDF si tam stiahneš kedykoľvek.`) +
+    : shell('Platba prišla, máš otvorené', p(`Ahoj${first(c.name)},`) + p(pr.service ? `ďakujem, platba prišla. <b>${esc(title)}</b> máš odomknutú na ${pr.days} dní. Otvoríš ju z tvojej knižnice THE NIA CLUB: jedálniček podľa chutí, tvoje makrá, kuchárka aj nákupný zoznam.` : `ďakujem, platba prišla. <b>${esc(title)}</b> máš odomknutý v tvojej knižnici THE NIA CLUB${pr.program ? ' spolu s interaktívnymi tréningami, kontrolou pripravenosti a tvojím reportom' : ''}. PDF si tam stiahneš kedykoľvek.`) +
       btn(url, 'Otvoriť moju knižnicu') + p('Tlačidlo je osobné, platí 7 dní a dá sa použiť raz. Neskôr sa prihlásiš svojím e-mailom a týmto osobným kódom:') + codeBox +
       p(`Kód si ulož a s nikým ho nezdieľaj. Ak ho stratíš, nový prihlasovací odkaz si vyžiadaš na <a href="${mUrl}" style="color:#6E1423">${mUrl.replace(/^https?:\/\//, '')}</a>.`));
   const text = en ? `Payment received, ${title} is unlocked.\n\nOpen your library (valid 7 days, works once):\n${url}\n\nSign in later: ${c.email} + code ${code}\n\nNikol · THE NIA CLUB`
@@ -70,6 +70,7 @@ export function recoverMail(c, link) {
 // ---------------------------------------------------------------- notifications for Nikol
 const TYPES = {
   ebook: { icon: '🛍️', title: 'Nová objednávka e-booku', kind: 'order' },
+  nutrition: { icon: '🥗', title: 'Nová objednávka Nutrition Concierge', kind: 'order' },
   'waitlist-app': { icon: '📱', title: 'Záujem o aplikáciu', what: () => 'The Nia App · čakacia listina' },
   apply: { icon: '💌', title: 'Záujem o online coaching', what: d => d.program || 'Coaching' },
   'gift-card': { icon: '🎁', title: 'Objednávka darčekového poukazu', what: d => d.gift || 'Darčekový poukaz' },
@@ -77,7 +78,7 @@ const TYPES = {
   'waitlist-journal': { icon: '📓', title: 'Záujem o journal', what: () => 'The Nia Journal · čakacia listina' },
   intake: { icon: '📋', title: 'Vstupný dotazník', what: () => 'Vyplnený vstupný dotazník', private: true },
 };
-const SK_NAMES = { 'ebook-objednavka': 'ebook', 'app-zaujem': 'waitlist-app', prihlaska: 'apply', poukaz: 'gift-card', 'journal-zaujem': 'waitlist-journal', 'vstupny-dotaznik': 'intake' };
+const SK_NAMES = { 'ebook-objednavka': 'ebook', 'nutrition-objednavka': 'nutrition', 'app-zaujem': 'waitlist-app', prihlaska: 'apply', poukaz: 'gift-card', 'journal-zaujem': 'waitlist-journal', 'vstupny-dotaznik': 'intake' };
 const LABELS = {
   name: 'Meno', meno: 'Meno', email: 'E-mail', instagram: 'Instagram', note: 'Poznámka', produkt: 'Produkt', program: 'Program', gift: 'Darček',
   amount: 'Vlastná suma (€)', recipient: 'Meno obdarovanej', message: 'Správa', sprava: 'Správa', konverzacia: 'Konverzácia s ASK NIA',

@@ -24,6 +24,10 @@
   Cache-Control: public, max-age=3600
 /assets/club.css
   Cache-Control: public, max-age=3600
+/assets/nutrition.js
+  Cache-Control: public, max-age=3600
+/assets/nutrition.css
+  Cache-Control: public, max-age=3600
 /assets/christmas.css
   Cache-Control: public, max-age=3600
 /assets/g/*
