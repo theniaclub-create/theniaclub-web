@@ -92,12 +92,13 @@ PRAVIDLÁ
 - Rola položky: "P" bielkovina, "C" sacharidy, "F" tuk, "V" zelenina/ovocie, "A" doplnok chuti (malé množstvo).
 - Ak si niečo želá (CRAVING), použi to. Ak píše, čo má doma (FRIDGE), stav jedlá hlavne z toho a pridaj čo najmenej ďalších potravín. Rešpektuj chuť sladké/slané, maximálny čas prípravy, rozpočet (tier 1 = lacné) a neobľúbené potraviny.
 - Jedlá nech sa cez deň neopakujú. Názvy originálne, elegantné, krátke (max 5 slov), v jazyku ${lang === 'en' ? 'angličtina' : 'slovenčina'}.
+- "alt" = ten istý názov jedla v jazyku ${lang === 'en' ? 'slovenčina' : 'angličtina'}.
 - "time" = celkový čas prípravy v minútach (realisticky), "difficulty" = "easy" | "medium".
 - "craved" = id potravín, ktoré si používateľka výslovne želala alebo má doma (z tých, ktoré sú na zozname). Ak si želala niečo, čo na zozname nie je, daj to do "missing" (slovami).
 ${SAFETY}
 
 FORMÁT
-{"meals":[{"slot":"breakfast","name":"…","taste":"sweet|savory","time":10,"difficulty":"easy","items":[["oats",50,"C"],["skyr",200,"P"]]}],"craved":["…"],"missing":["…"],"medical":false}
+{"meals":[{"slot":"breakfast","name":"…","alt":"…","taste":"sweet|savory","time":10,"difficulty":"easy","items":[["oats",50,"C"],["skyr",200,"P"]]}],"craved":["…"],"missing":["…"],"medical":false}
 
 POTRAVINY (id: názov [skupina, cenová úroveň])
 ${foodLines(allowed, lang)}`;

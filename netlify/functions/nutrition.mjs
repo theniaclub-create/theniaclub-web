@@ -40,11 +40,11 @@ export default observe('nutrition', async (req, context) => {
       if (what === 'foods') return json(200, { foods: publicFoods(), limits: LIMITS }, { 'cache-control': 'private, max-age=3600' });
       if (what === 'state') {
         const [profile, plan, list] = await Promise.all([svc.getProfile(c.id), svc.latest(c.id), svc.getList(c.id)]);
-        return json(200, { access: acc, profile, plan, list, name: (c.name || '').split(' ')[0], modes: MODES });
+        return json(200, { access: acc, profile, plan: await svc.localize(c.id, plan, lang), list, name: (c.name || '').split(' ')[0], modes: MODES });
       }
-      if (what === 'history') return json(200, { history: await svc.history(c.id) });
-      if (what === 'book') return json(200, { book: await svc.book(c.id) });
-      if (what === 'plan') return json(200, { plan: await svc.loadPlan(c.id, url.searchParams.get('id')) });
+      if (what === 'history') return json(200, { history: await svc.history(c.id, lang) });
+      if (what === 'book') { const bk = await svc.book(c.id); return json(200, { book: Array.isArray(bk) ? bk.map(r => svc.recipeView(r, lang)) : bk }); }
+      if (what === 'plan') return json(200, { plan: await svc.localize(c.id, await svc.loadPlan(c.id, url.searchParams.get('id')), lang) });
       if (what === 'export') {
         const body = JSON.stringify({ exportedAt: new Date().toISOString(), nutrition: await svc.exportAll(c.id) }, null, 1);
         return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="nia-nutrition-moje-data.json"', 'cache-control': 'no-store' } });
@@ -78,7 +78,10 @@ export default observe('nutrition', async (req, context) => {
       'list-set': () => svc.listSet(c.id, b),
     }[action];
     if (!A) return json(400, { error: 'action' });
-    return json(200, await A());
+    const out = await A();
+    if (out && out.plan) out.plan = await svc.localize(c.id, out.plan, lang);
+    if (out && out.recipe) out.recipe = svc.recipeView(out.recipe, lang);
+    return json(200, out);
   } catch (e) {
     if (e && ['not_configured', 'busy', 'slow', 'upstream'].includes(e.code)) return json(503, { error: e.code });
     if (e instanceof NError) return json(e.code === 'plan' || e.code === 'recipe' ? 404 : 400, { error: e.code, ...(e.extra || {}) });   // extra may carry a short technical ref

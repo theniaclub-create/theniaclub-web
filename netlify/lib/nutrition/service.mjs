@@ -209,7 +209,7 @@ export function makeService(S) {
         items.push({ id: id2, g: Math.round(grams), role: ['P', 'C', 'F', 'V', 'A'].includes(role) ? role : use.role });
       }
       if (items.length < 2) return null;
-      meals.push({ slot, name: str(m.name, 70) || slot, taste: m.taste === 'sweet' ? 'sweet' : 'savory', time: num(m.time, 1, 240) || 20,
+      meals.push({ slot, name: str(m.name, 70) || slot, alt: str(m.alt, 70) || undefined, taste: m.taste === 'sweet' ? 'sweet' : 'savory', time: num(m.time, 1, 240) || 20,
         difficulty: m.difficulty === 'medium' ? 'medium' : 'easy', items, locked: false, details: null });
     }
     const craved = (Array.isArray(j.craved) ? j.craved : []).filter(id => FOODS[id]);
@@ -296,22 +296,62 @@ export function makeService(S) {
   }
 
   async function details(cid, body, lang) {
+    const L = lang === 'en' ? 'en' : 'sk';
     const plan = await loadPlan(cid, body.planId);
     const m = plan.meals[num(body.mi, 0, 9)]; if (!m) throw new NError('meal');
-    if (m.details && !body.force) return { details: m.details };
+    const same = (plan.lang || 'sk') === L;
+    const have = (m.dl && m.dl[L]) || (same ? m.details : null);
+    if (have && !body.force) return { details: have };
     const prof = (await getProfile(cid)) || {};
-    const raw = await S.ai(detailsPrompt(plan.lang || lang), detailsUser(m, plan.lang || lang, prof), { maxTokens: 1400, timeoutMs: 9000 });
+    const mm = { ...m, name: nameIn(m, L, plan) };
+    const raw = await S.ai(detailsPrompt(L), detailsUser(mm, L, prof), { maxTokens: 1400, timeoutMs: 9000 });
     const d = readDetails(raw);
     if (!d) {
       const ref = 'no_steps: ' + String(raw || '(empty)').replace(/\s+/g, ' ').slice(0, 70);
       console.error(JSON.stringify({ event: 'nutrition_details_bad', ref }));
       throw new NError('ai_bad', { ref });
     }
-    m.details = d;
-    while (m.details.steps.length < 5) m.details.steps.push('');
+    m.dl = { ...(m.dl || {}), [L]: d };
+    if (same) m.details = d;
     await savePlan(cid, plan);
-    return { details: m.details };
+    return { details: d };
   }
+
+  // ---------------------------------------------------------------- language
+  // Meal names and recipe text exist per language; a plan made in SK shows English names on the EN page.
+  function nameIn(m, L, plan) {
+    if (m.names && m.names[L]) return m.names[L];
+    if ((plan && plan.lang || 'sk') === L) return m.name;
+    return m.alt || m.name;
+  }
+  async function localize(cid, plan, lang) {
+    if (!plan || !Array.isArray(plan.meals)) return plan;
+    const L = lang === 'en' ? 'en' : 'sk', pl = plan.lang || 'sk';
+    let dirty = false;
+    for (const m of plan.meals) {
+      if (!m.names) { m.names = {}; dirty = true; }
+      if (!m.names[pl]) { m.names[pl] = m.name; dirty = true; }
+      if (!m.names[L] && m.alt && pl !== L) { m.names[L] = m.alt; dirty = true; }
+    }
+    const need = plan.meals.filter(m => !m.names[L]);
+    if (need.length) {
+      try {
+        const raw = await S.ai(`Prelož názvy jedál do jazyka ${L === 'en' ? 'angličtina' : 'slovenčina'}: krátko, elegantne, gramaticky správne, bez úvodzoviek. Výstup je JEDEN JSON objekt {"names":["…"]} v rovnakom poradí, nič iné.`,
+          JSON.stringify(need.map(m => m.name)), { maxTokens: 400, timeoutMs: 5000 });
+        const j = parseJson(raw);
+        if (j && Array.isArray(j.names)) need.forEach((m, i) => { const n = str(j.names[i], 70); if (n) { m.names[L] = n; dirty = true; } });
+      } catch (e) { console.error(JSON.stringify({ event: 'nutrition_translate_failed', code: e.code || 'error' })); }
+    }
+    if (dirty && cid) { try { await savePlan(cid, plan); } catch { /* view still works */ } }
+    const v = JSON.parse(JSON.stringify(plan));
+    v.meals.forEach(m => {
+      m.name = nameIn(m, L, plan);
+      m.details = (m.dl && m.dl[L]) || (pl === L ? m.details : null);
+      delete m.dl; delete m.names; delete m.alt;
+    });
+    return v;
+  }
+  const recipeView = (r, L) => r ? { ...r, name: (r.names && r.names[L]) || r.name } : r;
 
   async function replaceMeal(cid, body, lang) {
     const plan = await loadPlan(cid, body.planId);
@@ -359,8 +399,9 @@ export function makeService(S) {
     if (day) plan.meals = solveDay(plan.meals, day);
     plan.meals[mi].locked = wasLocked;
     const nm = plan.meals[mi];
-    nm.details = null; nm.swapped = true;
+    nm.details = null; nm.dl = null; nm.swapped = true; nm.alt = undefined;
     nm.name = await rename(nm, plan.lang || 'sk', fo, fd);
+    nm.names = { [plan.lang || 'sk']: nm.name };
     finalize(plan); checks(plan, prefs);
     await savePlan(cid, plan);
     return { plan };
@@ -421,10 +462,10 @@ export function makeService(S) {
   }
   const remainingDay = plan => { const r = remaining(plan.targets, plan.eaten).rest; return { kcal: Math.max(100, r.kcal), p: Math.max(5, r.p), f: Math.max(3, r.f), c: Math.max(5, r.c) }; };
 
-  async function history(cid) {
+  async function history(cid, lang) {
     const keys = await S.listKeys(K(cid).plans);
     const all = (await Promise.all(keys.map(k => S.get(k)))).filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
-    return all.map(p => ({ id: p.id, createdAt: p.createdAt, date: p.date, mode: p.mode, request: p.request, meals: p.meals.map(m => m.name), totals: p.dayTotals, servings: p.servings }));
+    return all.map(p => ({ id: p.id, createdAt: p.createdAt, date: p.date, mode: p.mode, request: p.request, meals: p.meals.map(m => lang ? nameIn(m, lang === 'en' ? 'en' : 'sk', p) : m.name), totals: p.dayTotals, servings: p.servings }));
   }
   async function latest(cid) { const h = await history(cid); return h.length ? await S.get(K(cid).plan(h[0].id)) : null; }
   async function restore(cid, body) {
@@ -441,7 +482,7 @@ export function makeService(S) {
   async function saveRecipe(cid, body) {
     const plan = await loadPlan(cid, body.planId); const m = plan.meals[num(body.mi, 0, 9)]; if (!m) throw new NError('meal');
     if ((await S.listKeys(K(cid).books)).length >= 300) throw new NError('too_many');
-    const r = { id: rid(), savedAt: Date.now(), cat: SLOTS.includes(body.cat) ? body.cat : m.slot, name: m.name, taste: m.taste, time: m.time, difficulty: m.difficulty,
+    const r = { id: rid(), savedAt: Date.now(), cat: SLOTS.includes(body.cat) ? body.cat : m.slot, name: m.name, names: { ...(m.names || {}), [plan.lang || 'sk']: m.name, ...(m.alt && !(m.names || {})[plan.lang === 'en' ? 'sk' : 'en'] ? { [plan.lang === 'en' ? 'sk' : 'en']: m.alt } : {}) }, taste: m.taste, time: m.time, difficulty: m.difficulty,
       items: m.items.map(it => ({ id: it.id, g: it.g, role: it.role })), details: m.details, servings: m.servings || 1, totals: mealTotals(m), allergens: m.allergens, fromPlan: plan.id };
     await S.put(K(cid).book(r.id), r); return { recipe: r };
   }
@@ -450,7 +491,7 @@ export function makeService(S) {
     const r = await S.get(K(cid).book(String(body.rid || ''))); if (!r) throw new NError('recipe');
     const plan = await loadPlan(cid, body.planId);
     const slot = SLOTS.includes(body.slot) ? body.slot : r.cat;
-    const meal = { slot, name: r.name, taste: r.taste, time: r.time, difficulty: r.difficulty, items: r.items.map(it => ({ ...it })), details: r.details, locked: true, servings: plan.servings || 1, fromBook: r.id };
+    const meal = { slot, name: (r.names && r.names[plan.lang || 'sk']) || r.name, names: r.names, taste: r.taste, time: r.time, difficulty: r.difficulty, items: r.items.map(it => ({ ...it })), details: r.details, locked: true, servings: plan.servings || 1, fromBook: r.id };
     const i = plan.meals.findIndex(m => m.slot === slot);
     if (i >= 0) plan.meals[i] = meal; else { plan.meals.push(meal); plan.meals.sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot)); }
     const prof = await getProfile(cid);
@@ -487,7 +528,7 @@ export function makeService(S) {
     return { profile, plans, recipes, list };
   }
 
-  return { getProfile, saveProfile, deleteProfile, createPlan, parseEaten, details, replaceMeal, swap, swapOptions, setLock, portion, rebalance, history, latest, restore,
+  return { localize, recipeView, getProfile, saveProfile, deleteProfile, createPlan, parseEaten, details, replaceMeal, swap, swapOptions, setLock, portion, rebalance, history, latest, restore,
     book, saveRecipe, deleteRecipe, useRecipe, getList, listAdd, listSet, exportAll, loadPlan };
 }
 
