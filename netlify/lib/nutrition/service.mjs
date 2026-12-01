@@ -343,8 +343,11 @@ export function makeService(S) {
     const opts = swapOptions(plan, mi, ii, prefs);
     if (!body.to) return { options: opts };
     if (!opts.includes(body.to)) throw new NError('swap');
-    const m = plan.meals[mi]; const target = sum(m.items); const old = m.items[ii];
+    const m = plan.meals[mi]; const old = m.items[ii];
     const fo = FOODS[old.id], fd = FOODS[body.to];
+    const day = plan.mode === 'finish' && plan.eaten && plan.eaten.length ? remainingDay(plan) : plan.targets;
+    // aim the meal at its fair share of the day (not at its current, possibly already-off, totals)
+    const target = day ? mealTargets(plan.meals.map(x => x.slot), day)[mi] : sum(m.items);
     // start from the same amount of the macro the ingredient is there for (protein for P, carbs for C, fat for F)
     const key = { P: 'p', C: 'c', F: 'f' }[old.role];
     const base = key && fd[key] > 1 ? fo[key] * old.g / fd[key] : old.role === 'V' || old.role === 'A' ? old.g : fo.kcal * old.g / Math.max(1, fd.kcal);
@@ -353,7 +356,6 @@ export function makeService(S) {
     m.items = solve(m.items, target, key === 'p' ? { weights: { p: 3, kcal: 0.3, f: 0.2 } } : key ? { weights: { [key]: 3 } } : {});
     // then let the other open meals absorb the difference, so the whole day stays on target
     const wasLocked = m.locked; m.locked = true;
-    const day = plan.mode === 'finish' && plan.eaten && plan.eaten.length ? remainingDay(plan) : plan.targets;
     if (day) plan.meals = solveDay(plan.meals, day);
     plan.meals[mi].locked = wasLocked;
     const nm = plan.meals[mi];
@@ -371,8 +373,8 @@ export function makeService(S) {
     const simple = () => {
       const name = String(m.name || '');
       const oldWord = (L === 'en' ? fo.en : fo.sk).split(/[\s(]/)[0].toLowerCase().slice(0, 5);
-      if (!oldWord || !name.toLowerCase().includes(oldWord)) return name;
       const newName = (L === 'en' ? fd.en : fd.sk).replace(/\s*\(.*\)\s*/g, '');
+      if (name.toLowerCase().includes(newName.toLowerCase().slice(0, 4))) return name;
       const k = name.search(/\s(s|so|with|a|and|&)\s/i);
       return k > 0 && !name.slice(k).toLowerCase().includes(oldWord) ? newName + name.slice(k) : newName;
     };
@@ -382,7 +384,8 @@ export function makeService(S) {
         `Pôvodný názov: ${String(m.name).slice(0, 80)}\nSuroviny teraz: ${items}`, { maxTokens: 60, timeoutMs: 5000 });
       const n = String(raw || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
       const c = n.replace(/^(názov|name)\s*:\s*/i, '').replace(/^["'„“”\s*#-]+|["'„“”\s*.]+$/g, '').trim();
-      if (c && c.length <= 60 && c.split(/\s+/).length <= 8) return c;
+      const stem = (L === 'en' ? fd.en : fd.sk).toLowerCase().slice(0, 4);
+      if (c && c.length <= 60 && c.split(/\s+/).length <= 8 && (!['P', 'C'].includes(fd.role) || c.toLowerCase().includes(stem))) return c;
       console.error(JSON.stringify({ event: 'nutrition_rename_odd', len: n.length }));
     } catch (e) { console.error(JSON.stringify({ event: 'nutrition_rename_failed', code: e.code || 'error' })); }
     return simple();
