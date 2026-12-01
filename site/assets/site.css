@@ -612,7 +612,9 @@ section{padding-block:clamp(96px,13vw,184px)}
   .tabbar [aria-current=page]{color:var(--ink)}
   .tabbar [aria-current=page] svg{stroke-width:1.7}
   .tabbar a:active svg,.tabbar button:active svg{transform:scale(.9)}
-  .tabbar .tb-apply{color:var(--burgundy)}
+  .tabbar .tb-nia{color:var(--burgundy)}
+  .tabbar .tb-nia svg{width:30px;height:30px;margin-top:-6px;padding:4px;border-radius:50%;background:var(--black);stroke:var(--champagne);stroke-width:1.2;box-shadow:0 6px 18px rgba(14,11,10,.22)}
+  .an-fab{display:none!important}
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
   .preview-flag{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .site-foot{padding-bottom:40px}

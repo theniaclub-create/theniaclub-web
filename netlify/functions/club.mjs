@@ -78,8 +78,8 @@ function report(workouts, checks) {
 }
 
 // MY NIA: optional daily trackers (only with explicit consent) and the dashboard summary.
-const TRACKS = ['water', 'steps', 'sleep', 'mood'];
-const TRACK_RANGE = { water: [0, 20], steps: [0, 100000], sleep: [0, 16], mood: [1, 5] };
+const TRACKS = ['water', 'steps', 'sleep', 'mood', 'weight'];
+const TRACK_RANGE = { water: [0, 20], steps: [0, 100000], sleep: [0, 16], mood: [1, 5], weight: [30, 250] };
 const isoDay = t => new Date(t).toISOString().slice(0, 10);
 function recentDay(d) {                       // the member's "today" may be the server's yesterday or tomorrow
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return null;
@@ -88,7 +88,8 @@ function recentDay(d) {                       // the member's "today" may be the
 }
 function cleanPrefs(b, old) {
   const trackers = Array.isArray(b.trackers) ? TRACKS.filter(k => b.trackers.includes(k)) : (old.trackers || ['water', 'sleep', 'mood']);
-  return { hideNums: b.hideNums == null ? !!old.hideNums : !!b.hideNums, track: b.track == null ? !!old.track : !!b.track, trackers };
+  const goal = b.weekGoal == null ? old.weekGoal : (num(b.weekGoal, 1, 7) ?? old.weekGoal);
+  return { hideNums: b.hideNums == null ? !!old.hideNums : !!b.hideNums, track: b.track == null ? !!old.track : !!b.track, trackers, weekGoal: goal ? Math.round(goal) : 3 };
 }
 function nextWorkout(ws) {
   const done = new Set(ws.filter(w => w.done).map(w => w.week + w.day));
@@ -227,7 +228,7 @@ export default observe('club', async (req, context) => {
         if (v === null) { delete doc[k]; continue; }
         const n = num(v, TRACK_RANGE[k][0], TRACK_RANGE[k][1]);
         if (n == null) return json(400, { error: k });
-        doc[k] = k === 'sleep' ? Math.round(n * 2) / 2 : Math.round(n);
+        doc[k] = k === 'sleep' ? Math.round(n * 2) / 2 : k === 'weight' ? Math.round(n * 10) / 10 : Math.round(n);
       }
       await put(key, doc);
       return json(200, { log: doc });

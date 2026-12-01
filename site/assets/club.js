@@ -42,7 +42,7 @@
     if (b.action === 'recover') return ok({ ok: true, mail: true });
     if (b.action === 'workout') { var w = b.workout; w.id = w.id || ('d' + Date.now()); w.doneAt = w.done ? (w.doneAt || Date.now()) : null; demo.w[w.id] = w; return ok({ workout: w }); }
     if (b.action === 'readiness') { var r = scoreDemo(b.answers); demo.r.push(r); return ok({ check: r }); }
-    if (b.action === 'prefs') { demo.prefs = { hideNums: !!b.hideNums, track: !!b.track, trackers: b.trackers || [] }; if (!b.track) demo.logs = {}; return ok(demoDash()); }
+    if (b.action === 'prefs') { demo.prefs = { hideNums: !!b.hideNums, track: !!b.track, trackers: b.trackers || [], weekGoal: b.weekGoal || 3 }; if (!b.track) demo.logs = {}; return ok(demoDash()); }
     if (b.action === 'log') { demo.logs = demo.logs || {}; demo.logs[b.date] = Object.assign({ date: b.date }, b.values); return ok({ log: demo.logs[b.date] }); }
     if (b.action === 'download') return Promise.reject(Object.assign(new Error('demo'), { code: 'demo' }));
     return ok({ ok: true, me: demo.me });
@@ -51,7 +51,7 @@
     var ws = Object.keys(demo.w).map(function (k) { return demo.w[k]; }), done = ws.filter(function (w) { return w.done; }), seen = {};
     done.forEach(function (w) { seen[w.week + w.day] = 1; });
     var next = null; for (var wk = 1; wk <= 4 && !next; wk++) ['A', 'B', 'C'].forEach(function (d) { if (!next && !seen[wk + d]) next = { week: wk, day: d }; });
-    var pr = demo.prefs || { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'] }, out = { prefs: pr, program: { done: done.length, planned: 12, week7: done.length, next: next, open: null, ready: demo.r.length ? demo.r[demo.r.length - 1].result : null }, nutrition: { targets: { kcal: 1800, p: 130, f: 60, c: 185 } } };
+    var pr = demo.prefs || { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'], weekGoal: 3 }, out = { prefs: pr, program: { done: done.length, planned: 12, week7: done.length, next: next, open: null, ready: demo.r.length ? demo.r[demo.r.length - 1].result : null }, nutrition: { targets: { kcal: 1800, p: 130, f: 60, c: 185 } } };
     if (pr.track) { out.logs = []; for (var i = 6; i >= 0; i--) { var dd = localDay(Date.now() - i * 864e5); out.logs.push((demo.logs || {})[dd] || { date: dd }); } }
     return out;
   }
@@ -191,7 +191,8 @@
     water: { en: 'Water', sk: 'Voda', unitEn: 'glasses', unitSk: 'pohárov', max: 20, step: 1 },
     steps: { en: 'Steps', sk: 'Kroky', unitEn: 'steps', unitSk: 'krokov', max: 100000, step: 1000 },
     sleep: { en: 'Sleep', sk: 'Spánok', unitEn: 'hours', unitSk: 'hodín', max: 16, step: 0.5 },
-    mood: { en: 'Mood', sk: 'Nálada', max: 5, step: 1 }
+    mood: { en: 'Mood', sk: 'Nálada', max: 5, step: 1 },
+    weight: { en: 'Body weight', sk: 'Hmotnosť', unitEn: 'kg', unitSk: 'kg', max: 250, step: 0.1 }
   };
   var MOODS = ['😣', '😕', '😐', '🙂', '😄'];
   function greet() {
@@ -210,11 +211,12 @@
   function dashRender() {
     var el = $('#cl-dash'); if (!el || !DASH) return;
     var P = DASH.program, N = DASH.nutrition, pr = DASH.prefs, cards = [];
+    cards.push('<div class="cl-focus"><p class="cl-eb">' + L('Today\'s focus', 'Dnešný fokus') + '</p><p class="cl-focus-t">' + esc(focus()) + '</p></div>');
     if (P) {
       var nx = P.open || P.next, label = nx ? L('Workout ', 'Tréning ') + nx.day + ' · ' + L('week ', 'týždeň ') + nx.week : '';
       var ready = P.ready ? { ready: L('ready to train', 'pripravená na tréning'), adjust: L('lighter day', 'ľahší deň'), recovery: L('recovery day', 'deň na regeneráciu') }[P.ready] : null;
       cards.push('<div class="cl-card dk cl-dc"><p class="cl-eb">Glute Architecture</p><h3 style="color:var(--on-dark)">' + (P.open ? L('Continue where you stopped', 'Pokračuj, kde si skončila') : nx ? L('Your next workout', 'Tvoj ďalší tréning') : L('Program complete', 'Program máš dokončený')) + '</h3>' +
-        '<p class="muted">' + (nx ? esc(label) + ' · ' : '') + P.done + ' ' + L('of', 'z') + ' ' + P.planned + ' ' + L('workouts done', 'tréningov hotových') + (P.week7 ? ' · ' + P.week7 + ' ' + L('this week', 'za posledných 7 dní') : '') + '</p>' +
+        '<p class="muted">' + (nx ? esc(label) + ' · ' : '') + P.done + ' ' + L('of', 'z') + ' ' + P.planned + ' ' + L('workouts done', 'tréningov hotových') + '</p>' + weekGoal(P, pr) +
         '<div class="cl-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + P.planned + '" aria-valuenow="' + P.done + '" aria-label="' + L('Program progress', 'Postup v programe') + '"><i style="width:' + Math.round(P.done / P.planned * 100) + '%"></i></div>' +
         '<div class="cl-btns">' + (P.open ? '<button class="cl-btn ch sm" data-dresume="' + esc(P.open.id) + '">' + L('Continue', 'Pokračovať') + ' →</button>' : nx ? '<button class="cl-btn ch sm" data-next="' + nx.week + nx.day + '">' + L('Start', 'Začať') + ' →</button>' : '<button class="cl-btn ch sm" data-go="report">' + L('My report', 'Môj report') + '</button>') +
         (ready ? '<span class="cl-pill">' + L('Today: ', 'Dnes: ') + esc(ready) + '</span>' : '<button class="cl-btn gh sm" data-go="ready">' + L('Readiness check', 'Kontrola pripravenosti') + '</button>') + '</div></div>');
@@ -231,6 +233,20 @@
     cards.push('<p class="cl-dset"><button class="cl-link" data-go="dash-settings">' + L('MY NIA settings: tracking, hidden numbers', 'Nastavenia MY NIA: sledovanie, skrytie čísel') + '</button></p>');
     el.innerHTML = cards.join('');
   }
+  function weekGoal(P, pr) {
+    var g = pr.weekGoal || 3, n = Math.min(P.week7, 7), dots = '';
+    for (var i = 0; i < Math.max(g, n); i++) dots += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+    return '<div class="cl-goal"><span>' + L('Weekly goal', 'Týždenný cieľ') + ': ' + Math.min(n, g) + ' ' + L('of', 'z') + ' ' + g + ' ' + L('workouts in the last 7 days', 'tréningov za posledných 7 dní') + '</span><div class="cl-goal-d" aria-hidden="true">' + dots + '</div></div>';
+  }
+  function focus() {
+    var P = DASH.program, N = DASH.nutrition, g = (DASH.prefs.weekGoal || 3);
+    if (P && P.ready === 'recovery') return L('Recovery today: a walk, gentle mobility and an early night count too.', 'Dnes regenerácia: prechádzka, jemná mobilita a skorší spánok sa tiež počítajú.');
+    if (P && P.open) return L('Finish workout ' + P.open.day + ' you started. Your sets are saved.', 'Dokonči rozrobený tréning ' + P.open.day + '. Tvoje série sú uložené.');
+    if (P && P.next && P.week7 < g) return L('Workout ' + P.next.day + ' is next. Start when it suits your day.', 'Na rade je tréning ' + P.next.day + '. Začni, keď sa ti to hodí.');
+    if (P && P.week7 >= g) return L('You reached your weekly goal. Today any movement you enjoy is enough.', 'Týždenný cieľ máš splnený. Dnes stačí pohyb, ktorý ti robí dobre.');
+    if (N && N.targets) return L('Plan today\'s meals and the shopping list follows.', 'Naplánuj si dnešné jedlá, nákupný zoznam sa vytvorí sám.');
+    return L('Pick one small thing for today: a workout, a meal plan or a walk.', 'Vyber si dnes jednu malú vec: tréning, jedálniček alebo prechádzku.');
+  }
   function trackCard() {
     var pr = DASH.prefs;
     if (!pr.track) return '<div class="cl-card cl-dc"><p class="cl-eb">' + L('Optional', 'Voliteľné') + '</p><h3>' + L('Track your day', 'Sleduj svoj deň') + '</h3><p class="muted">' +
@@ -238,6 +254,7 @@
       '</p><div class="cl-btns"><button class="cl-btn gh sm" data-go="dash-settings">' + L('Turn on', 'Zapnúť') + '</button></div></div>';
     var log = todayLog(), rows = pr.trackers.map(function (k) {
       var T = TRK[k], v = log[k];
+      if (k === 'weight') return '<div class="cl-trk"><span>' + L(T.en, T.sk) + '</span><div class="cl-step">' + (pr.hideNums && v != null ? '<small>' + L('saved', 'zapísané') + '</small>' : '') + '<input class="cl-num" type="text" inputmode="decimal" maxlength="5" data-wlog value="' + (v == null || pr.hideNums ? '' : String(v).replace('.', ',')) + '" placeholder="' + (pr.hideNums && v != null ? '•••' : '–') + '" aria-label="' + L('Body weight in kg', 'Hmotnosť v kg') + '"><small>kg</small></div></div>';
       if (k === 'mood') return '<div class="cl-trk"><span>' + L(T.en, T.sk) + '</span><div class="cl-moods" role="group" aria-label="' + L(T.en, T.sk) + '">' + MOODS.map(function (m, i) { return '<button data-log="mood" data-val="' + (i + 1) + '" aria-pressed="' + (v === i + 1) + '" aria-label="' + (i + 1) + ' / 5">' + m + '</button>'; }).join('') + '</div></div>';
       return '<div class="cl-trk"><span>' + L(T.en, T.sk) + '</span><div class="cl-step"><button data-log="' + k + '" data-d="-1" aria-label="' + L('Less', 'Menej') + '">−</button>' + (v == null ? '<b class="nil">0</b>' : '<b>' + String(v).replace('.', ',') + '</b>') + '<small>' + L(T.unitEn, T.unitSk) + '</small><button data-log="' + k + '" data-d="1" aria-label="' + L('More', 'Viac') + '">+</button></div></div>';
     }).join('');
@@ -246,17 +263,21 @@
       '<div class="cl-week" aria-label="' + L('Days with a record in the last 7 days', 'Dni so záznamom za posledných 7 dní') + '">' + week + '</div><p class="muted" id="cl-trk-msg" style="min-height:1.2em;margin:6px 0 0"></p></div>';
   }
   var logT = null;
-  function logStep(k, d, val) {
+  function logStep(k, d, val, clear) {
     var log = todayLog(), T = TRK[k];
+    if (clear) { delete log[k]; return saveLog(log, k); }
     var cur = log[k], lo = k === 'mood' ? 1 : 0, v;
     if (val != null) v = val;
     else if (cur == null) v = k === 'sleep' ? 7 : d > 0 ? T.step : 0;
     else v = Math.max(lo, Math.min(T.max, Math.round((cur + d * T.step) * 2) / 2));
     log[k] = v; if (!DASH.logs) DASH.logs = []; if (DASH.logs.indexOf(log) < 0) { DASH.logs = DASH.logs.filter(function (l) { return l.date !== log.date; }); DASH.logs.push(log); }
     var y = window.scrollY; dashRender(); window.scrollTo(0, y);
+    saveLog(log);
+  }
+  function saveLog(log, cleared) {
     clearTimeout(logT);
     logT = setTimeout(function () {
-      var values = {}; DASH.prefs.trackers.forEach(function (x) { if (log[x] != null) values[x] = log[x]; });
+      var values = {}; DASH.prefs.trackers.forEach(function (x) { if (log[x] != null) values[x] = log[x]; }); if (cleared) values[cleared] = null;
       api('POST', '', { action: 'log', date: log.date, values: values }).then(function () { var m = $('#cl-trk-msg'); if (m) m.textContent = L('Saved', 'Uložené'); },
         function () { var m = $('#cl-trk-msg'); if (m) m.textContent = L('Not saved, try again.', 'Neuložené, skús znova.'); });
     }, 600);
@@ -264,16 +285,17 @@
   function settingsView() {
     var pr = (DASH && DASH.prefs) || { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'] };
     h(top(true) + '<p class="cl-eb">MY NIA</p><h1>' + L('Your <em>settings</em>', 'Tvoje <em>nastavenia</em>') + '</h1>' +
-      '<form class="cl-card" id="cl-set"><h3>' + L('Numbers', 'Čísla') + '</h3><label class="cl-chk"><input type="checkbox" name="hideNums"' + (pr.hideNums ? ' checked' : '') + '> ' + L('Hide calories and macros on my overview', 'Skryť kalórie a makrá v mojom prehľade') + '</label>' +
-      '<h3 style="margin-top:20px">' + L('Daily tracking', 'Denné sledovanie') + '</h3><label class="cl-chk"><input type="checkbox" name="track"' + (pr.track ? ' checked' : '') + '> ' + L('I agree that THE NIA CLUB stores what I log (water, sleep, steps, mood) in my account so I can see my week.', 'Súhlasím, aby THE NIA CLUB ukladal to, čo zaznamenám (voda, spánok, kroky, nálada), v mojom účte, aby som videla svoj týždeň.') + '</label>' +
-      '<fieldset class="cl-fs"><legend class="muted">' + L('What to track', 'Čo sledovať') + '</legend>' + ['water', 'sleep', 'steps', 'mood'].map(function (k) { return '<label class="cl-chk"><input type="checkbox" name="trk" value="' + k + '"' + (pr.trackers.indexOf(k) >= 0 ? ' checked' : '') + '> ' + L(TRK[k].en, TRK[k].sk) + '</label>'; }).join('') + '</fieldset>' +
+      '<form class="cl-card" id="cl-set"><h3>' + L('Numbers', 'Čísla') + '</h3><label class="cl-chk"><input type="checkbox" name="hideNums"' + (pr.hideNums ? ' checked' : '') + '> ' + L('Hide calories, macros and body weight on my overview', 'Skryť kalórie, makrá a hmotnosť v mojom prehľade') + '</label>' +
+      '<h3 style="margin-top:20px">' + L('Weekly goal', 'Týždenný cieľ') + '</h3><label class="cl-chk">' + L('Workouts per week', 'Tréningov za týždeň') + ' <select name="weekGoal">' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<option' + ((pr.weekGoal || 3) === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+      '<h3 style="margin-top:20px">' + L('Daily tracking', 'Denné sledovanie') + '</h3><label class="cl-chk"><input type="checkbox" name="track"' + (pr.track ? ' checked' : '') + '> ' + L('I agree that THE NIA CLUB stores what I log (water, sleep, steps, mood, body weight) in my account so I can see my week.', 'Súhlasím, aby THE NIA CLUB ukladal to, čo zaznamenám (voda, spánok, kroky, nálada, hmotnosť), v mojom účte, aby som videla svoj týždeň.') + '</label>' +
+      '<fieldset class="cl-fs"><legend class="muted">' + L('What to track', 'Čo sledovať') + '</legend>' + ['water', 'sleep', 'steps', 'mood', 'weight'].map(function (k) { return '<label class="cl-chk"><input type="checkbox" name="trk" value="' + k + '"' + (pr.trackers.indexOf(k) >= 0 ? ' checked' : '') + '> ' + L(TRK[k].en, TRK[k].sk) + '</label>'; }).join('') + '</fieldset>' +
       '<p class="muted">' + L('Turning tracking off deletes everything you logged. This is not a medical tool.', 'Vypnutím sledovania sa zmaže všetko, čo si zaznamenala. Nie je to zdravotnícka pomôcka.') + '</p>' +
       '<div class="cl-btns"><button class="cl-btn" type="submit">' + L('Save', 'Uložiť') + '</button></div><p class="cl-msg" id="cl-set-msg"></p></form>');
     $('#cl-set').addEventListener('submit', function (e) {
       e.preventDefault(); var f = e.target, track = f.track.checked;
       if (pr.track && !track && !window.confirm(L('Turning tracking off deletes your logs. Continue?', 'Vypnutím sledovania sa zmažú tvoje záznamy. Pokračovať?'))) return;
       var trk = $$('input[name=trk]', f).filter(function (i) { return i.checked; }).map(function (i) { return i.value; });
-      api('POST', '', { action: 'prefs', day: localDay(), hideNums: f.hideNums.checked, track: track, trackers: trk }).then(function (d) { DASH = d; track && trackOn(); home(); },
+      api('POST', '', { action: 'prefs', day: localDay(), weekGoal: Number(f.weekGoal.value), hideNums: f.hideNums.checked, track: track, trackers: trk }).then(function (d) { DASH = d; track && trackOn(); home(); },
         function () { var m = $('#cl-set-msg'); m.className = 'cl-msg err'; m.textContent = L('Not saved, try again.', 'Neuložené, skús znova.'); });
     });
   }
@@ -471,6 +493,12 @@
     var v = inp.value.replace(',', '.').trim(), n = v === '' ? null : Number(v);
     s[k] = n == null || !isFinite(n) || n < 0 ? null : n; persist();
   }
+  root.addEventListener('change', function (e) {
+    var t = e.target; if (!t.matches || !t.matches('[data-wlog]')) return;
+    var v = t.value === '' ? null : Number(String(t.value).replace(',', '.'));
+    if (v != null && !(v >= 30 && v <= 250)) { var m = $('#cl-trk-msg'); if (m) m.textContent = L('Enter a weight between 30 and 250 kg.', 'Zadaj hmotnosť od 30 do 250 kg.'); return; }
+    logStep('weight', 0, v == null ? null : Math.round(v * 10) / 10, v == null);
+  });
   root.addEventListener('input', function (e) {
     var t = e.target;
     if (t.matches('[data-k]')) setVal(t);

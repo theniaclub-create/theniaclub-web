@@ -16,7 +16,7 @@ test('dashboard: empty account has prefs but no program, nutrition or logs', asy
   CID = c.id; TOKEN = await newSession(c.id);
   const { status, j } = await call('GET', 'what=dash');
   assert.equal(status, 200);
-  assert.deepEqual(j.prefs, { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'] });
+  assert.deepEqual(j.prefs, { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'], weekGoal: 3 });
   assert.equal(j.program, undefined); assert.equal(j.nutrition, undefined); assert.equal(j.logs, undefined);
 });
 
@@ -44,6 +44,10 @@ test('trackers: with consent, values are validated, stored once per day and show
   assert.equal(r.status, 200); assert.deepEqual(r.j.prefs.trackers, ['water', 'mood']); assert.equal(r.j.prefs.hideNums, true);
   assert.equal((await call('POST', '', { action: 'log', date: day(), values: { water: 99 } })).status, 400);
   assert.equal((await call('POST', '', { action: 'log', date: day(-30), values: { water: 3 } })).status, 400);
+  assert.equal((await call('POST', '', { action: 'prefs', weekGoal: 9 })).j.prefs.weekGoal, 3, 'out-of-range goal falls back');
+  assert.equal((await call('POST', '', { action: 'prefs', weekGoal: 4 })).j.prefs.weekGoal, 4);
+  r = await call('POST', '', { action: 'log', date: day(), values: { weight: 61.37 } });
+  assert.equal(r.j.log.weight, 61.4);
   r = await call('POST', '', { action: 'log', date: day(), values: { water: 6, mood: 4 } });
   assert.equal(r.status, 200); assert.equal(r.j.log.water, 6);
   r = await call('POST', '', { action: 'log', date: day(), values: { water: 7 } });
