@@ -6,7 +6,7 @@ export const FRIDGE_REQUEST = {
   en: 'I have cottage cheese, chicken and potatoes at home. What can I make from them for the whole day?',
 };
 export const FRIDGE_MEALS = {
-  breakfast: { name: 'Krémový cottage s ovsom a malinami', alt: 'Creamy cottage cheese with oats and raspberries', taste: 'sweet', time: 7,
+  breakfast: { name: 'Krémový cottage s ovsenými vločkami a malinami', alt: 'Creamy cottage cheese with oats and raspberries', taste: 'sweet', time: 7,
     items: [['oats', 45, 'C'], ['cottage', 200, 'P'], ['raspberries', 100, 'V'], ['honey', 10, 'A']] },
   lunch: { name: 'Zlaté kura so zemiakmi a cottage dipom', alt: 'Golden chicken, potatoes and a cottage dip', taste: 'savory', time: 30,
     items: [['chicken_breast', 160, 'P'], ['potato', 280, 'C'], ['cottage', 60, 'P'], ['broccoli', 150, 'V'], ['olive_oil', 8, 'F'], ['garlic', 5, 'A']] },

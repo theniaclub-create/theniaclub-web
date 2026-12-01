@@ -23,7 +23,7 @@ globalThis.fetch = async (url, o) => {
   let out;
   if (sys.includes('Napíš kuchársky text')) {
     const name = (user.match(/Recept: "([^"]+)"/) || [])[1] || '';
-    out = { steps: ['Zemiaky umy a uvar v osolenej vode doměkka, asi 15 minút.', 'Kuracie prsia osoľ, okoreň a opeč na rozpálenej panvici z oboch strán dozlatista.', 'Brokolicu naparuj 4 minúty, aby ostala chrumkavá a sýto zelená.', 'Cottage cheese premiešaj s cesnakom, bylinkami a štipkou soli.', 'Na tanier navrstvi zemiaky, mäso a brokolicu, dozdob cottage dipom.'], swaps: ['Kuracie prsia → morčacie prsia', 'Zemiaky → batáty', 'Cottage cheese → skyr'], tip: name.includes('bowl') ? 'Čučoriedky pridaj až na záver, nech ostanú pevné a šťavnaté.' : 'Mäso nechaj po opečení 3 minúty odpočívať, ostane šťavnaté a krásne sa krája.' };
+    out = { steps: ['Zemiaky umy a uvar v osolenej vode domäkka, asi 15 minút.', 'Kuracie prsia osoľ, okoreň a opeč na rozpálenej panvici z oboch strán dozlatista.', 'Brokolicu naparuj 4 minúty, aby ostala chrumkavá a sýto zelená.', 'Cottage cheese premiešaj s cesnakom, bylinkami a štipkou soli.', 'Na tanier navrstvi zemiaky, mäso a brokolicu, dozdob cottage dipom.'], swaps: ['Kuracie prsia → morčacie prsia', 'Zemiaky → batáty', 'Cottage cheese → skyr'], tip: name.includes('bowl') ? 'Čučoriedky pridaj až na záver, nech ostanú pevné a šťavnaté.' : 'Mäso nechaj po opečení 3 minúty odpočívať, ostane šťavnaté a krásne sa krája.' };
   } else if (sys.includes('Navrhni krátky')) { return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Teplý kurací šalát' }] }), { status: 200 }); }
   else if (sys.includes('Prelož názvy')) out = { names: JSON.parse(user) };
   else if (fridgeAnswer(user)) out = fridgeAnswer(user);
