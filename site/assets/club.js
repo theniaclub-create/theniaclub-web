@@ -35,14 +35,25 @@
       if (what === 'program') return ok({ program: CFG.demo.program });
       if (what === 'workouts') return ok({ workouts: Object.keys(demo.w).map(function (k) { return demo.w[k]; }) });
       if (what === 'report') return ok({ report: demoReport(), name: demo.me.name });
+      if (what === 'dash') return ok(demoDash());
       return ok({ me: demo.me });
     }
     if (b.action === 'login' || b.action === 'link') return ok({ token: 'demo', me: demo.me });
     if (b.action === 'recover') return ok({ ok: true, mail: true });
     if (b.action === 'workout') { var w = b.workout; w.id = w.id || ('d' + Date.now()); w.doneAt = w.done ? (w.doneAt || Date.now()) : null; demo.w[w.id] = w; return ok({ workout: w }); }
     if (b.action === 'readiness') { var r = scoreDemo(b.answers); demo.r.push(r); return ok({ check: r }); }
+    if (b.action === 'prefs') { demo.prefs = { hideNums: !!b.hideNums, track: !!b.track, trackers: b.trackers || [] }; if (!b.track) demo.logs = {}; return ok(demoDash()); }
+    if (b.action === 'log') { demo.logs = demo.logs || {}; demo.logs[b.date] = Object.assign({ date: b.date }, b.values); return ok({ log: demo.logs[b.date] }); }
     if (b.action === 'download') return Promise.reject(Object.assign(new Error('demo'), { code: 'demo' }));
     return ok({ ok: true, me: demo.me });
+  }
+  function demoDash() {
+    var ws = Object.keys(demo.w).map(function (k) { return demo.w[k]; }), done = ws.filter(function (w) { return w.done; }), seen = {};
+    done.forEach(function (w) { seen[w.week + w.day] = 1; });
+    var next = null; for (var wk = 1; wk <= 4 && !next; wk++) ['A', 'B', 'C'].forEach(function (d) { if (!next && !seen[wk + d]) next = { week: wk, day: d }; });
+    var pr = demo.prefs || { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'] }, out = { prefs: pr, program: { done: done.length, planned: 12, week7: done.length, next: next, open: null, ready: demo.r.length ? demo.r[demo.r.length - 1].result : null }, nutrition: { targets: { kcal: 1800, p: 130, f: 60, c: 185 } } };
+    if (pr.track) { out.logs = []; for (var i = 6; i >= 0; i--) { var dd = localDay(Date.now() - i * 864e5); out.logs.push((demo.logs || {})[dd] || { date: dd }); } }
+    return out;
   }
   function scoreDemo(a) { var ks = ['sleep', 'energy', 'soreness', 'stress', 'motivation'], s = 0; ks.forEach(function (k) { s += a[k]; }); s /= 5; return { score: Math.round(s * 10) / 10, pain: !!a.pain, ill: !!a.ill, result: a.pain || a.ill ? 'recovery' : s >= 3.6 ? 'ready' : s >= 2.6 ? 'adjust' : 'recovery', at: Date.now() }; }
   function demoReport() {
@@ -149,7 +160,9 @@
 
   function home() {
     var lib = ME.library || [];
-    var html = top(false) + '<p class="cl-eb">THE NIA CLUB · ' + L('My library', 'Moja knižnica') + '</p><h1>' + L('Hi', 'Ahoj') + (ME.name ? ' ' + esc(ME.name) : '') + '.</h1>';
+    var html = top(false) + '<p class="cl-eb">MY NIA · ' + esc(todayLabel()) + '</p><h1>' + greet() + (ME.name ? ', ' + esc(ME.name) : '') + '.</h1>' +
+      '<div id="cl-dash" class="cl-dash" aria-live="polite"><p class="muted">' + L('Loading your day…', 'Načítavam tvoj deň…') + '</p></div>' +
+      '<h2 class="cl-sec">' + L('My <em>library</em>', 'Moja <em>knižnica</em>') + '</h2>';
     if (!lib.length) html += '<div class="cl-card"><p>' + L('Your library is empty.', 'Tvoja knižnica je zatiaľ prázdna.') + ' <a href="' + esc(CFG.shop) + '">' + L('See the ebooks', 'Pozri si ebooky') + '</a></p></div>';
     var ga = lib.filter(function (p) { return p.program; })[0];
     if (ga) html += '<div class="cl-card dk" id="cl-prog"><p class="cl-eb">Glute Architecture · ' + L('Interactive program', 'Interaktívny program') + '</p><h2 style="color:var(--on-dark)">' + L('Your <em>training</em>', 'Tvoj <em>tréning</em>') + '</h2><p class="muted">' + L('Loading…', 'Načítavam…') + '</p></div>';
@@ -165,11 +178,111 @@
     if (!owns('glute-architecture') && CFG.gaUrl) html += '<div class="cl-card"><p class="cl-eb">' + L('New', 'Novinka') + '</p><h3>BOOTYCARTEL — Glute Architecture</h3><p class="muted">' + L('The advanced 4-week glute system with interactive workouts, a readiness check and your own report.', 'Pokročilý 4-týždňový systém na zadok s interaktívnymi tréningami, kontrolou pripravenosti a tvojím reportom.') + '</p><div class="cl-btns"><a class="cl-btn gh" href="' + esc(CFG.gaUrl) + '">' + L('Learn more', 'Viac o programe') + '</a></div></div>';
     html += '<details class="cl-card cl-noprint"><summary style="cursor:pointer;font-weight:600">' + L('My data and account', 'Moje údaje a účet') + '</summary><div style="margin-top:14px">' +
       '<p class="muted">' + L('Signed in as', 'Prihlásená ako') + ' ' + esc(ME.email) + '</p>' +
+      '<div class="cl-btns" style="margin-bottom:10px"><button class="cl-btn gh sm" data-go="dash-settings">' + L('MY NIA settings', 'Nastavenia MY NIA') + '</button></div>' +
       '<div class="cl-btns"><button class="cl-btn gh sm" data-go="export">' + L('Download my data', 'Stiahnuť moje údaje') + '</button><button class="cl-btn gh sm" data-go="delete">' + L('Delete my account', 'Zmazať môj účet') + '</button></div>' +
       '<p class="muted" style="margin-top:12px">' + L('Deleting removes your account, access code and training data for good. Paid orders stay in my accounting records as the law requires.', 'Zmazaním natrvalo odstrániš účet, prístupový kód aj tréningové údaje. Zaplatené objednávky ostávajú v mojom účtovníctve, ako vyžaduje zákon.') + '</p></div></details>';
     h(html);
+    loadDash();
     if (ga) loadProgram().then(progCard, function () { $('#cl-prog .muted').textContent = L('Could not load the program. Refresh the page.', 'Program sa nepodarilo načítať. Obnov stránku.'); });
   }
+  /* ---------------------------------------------------------------- MY NIA dashboard */
+  var DASH = null;
+  var TRK = {
+    water: { en: 'Water', sk: 'Voda', unitEn: 'glasses', unitSk: 'pohárov', max: 20, step: 1 },
+    steps: { en: 'Steps', sk: 'Kroky', unitEn: 'steps', unitSk: 'krokov', max: 100000, step: 1000 },
+    sleep: { en: 'Sleep', sk: 'Spánok', unitEn: 'hours', unitSk: 'hodín', max: 16, step: 0.5 },
+    mood: { en: 'Mood', sk: 'Nálada', max: 5, step: 1 }
+  };
+  var MOODS = ['😣', '😕', '😐', '🙂', '😄'];
+  function greet() {
+    var hr = new Date().getHours();
+    return hr < 4 ? L('Good evening', 'Dobrý večer') : hr < 11 ? L('Good morning', 'Dobré ráno') : hr < 18 ? L('Good afternoon', 'Pekný deň') : L('Good evening', 'Dobrý večer');
+  }
+  function localDay(t) { var d = t ? new Date(t) : new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function todayLabel() { try { return new Date().toLocaleDateString(EN ? 'en-GB' : 'sk-SK', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return ''; } }
+  function lib(id) { return (ME.library || []).filter(function (p) { return p.id === id; })[0]; }
+  function loadDash() {
+    return api('GET', 'what=dash&day=' + localDay()).then(function (d) { DASH = d; dashRender(); }, function () {
+      var el = $('#cl-dash'); if (el) el.innerHTML = '<p class="muted">' + L('Your overview did not load. Your library below works as usual.', 'Prehľad sa nenačítal. Knižnica nižšie funguje ako zvyčajne.') + '</p>';
+    });
+  }
+  function todayLog() { var t = localDay(); return (DASH.logs || []).filter(function (l) { return l.date === t; })[0] || { date: t }; }
+  function dashRender() {
+    var el = $('#cl-dash'); if (!el || !DASH) return;
+    var P = DASH.program, N = DASH.nutrition, pr = DASH.prefs, cards = [];
+    if (P) {
+      var nx = P.open || P.next, label = nx ? L('Workout ', 'Tréning ') + nx.day + ' · ' + L('week ', 'týždeň ') + nx.week : '';
+      var ready = P.ready ? { ready: L('ready to train', 'pripravená na tréning'), adjust: L('lighter day', 'ľahší deň'), recovery: L('recovery day', 'deň na regeneráciu') }[P.ready] : null;
+      cards.push('<div class="cl-card dk cl-dc"><p class="cl-eb">Glute Architecture</p><h3 style="color:var(--on-dark)">' + (P.open ? L('Continue where you stopped', 'Pokračuj, kde si skončila') : nx ? L('Your next workout', 'Tvoj ďalší tréning') : L('Program complete', 'Program máš dokončený')) + '</h3>' +
+        '<p class="muted">' + (nx ? esc(label) + ' · ' : '') + P.done + ' ' + L('of', 'z') + ' ' + P.planned + ' ' + L('workouts done', 'tréningov hotových') + (P.week7 ? ' · ' + P.week7 + ' ' + L('this week', 'za posledných 7 dní') : '') + '</p>' +
+        '<div class="cl-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + P.planned + '" aria-valuenow="' + P.done + '" aria-label="' + L('Program progress', 'Postup v programe') + '"><i style="width:' + Math.round(P.done / P.planned * 100) + '%"></i></div>' +
+        '<div class="cl-btns">' + (P.open ? '<button class="cl-btn ch sm" data-dresume="' + esc(P.open.id) + '">' + L('Continue', 'Pokračovať') + ' →</button>' : nx ? '<button class="cl-btn ch sm" data-next="' + nx.week + nx.day + '">' + L('Start', 'Začať') + ' →</button>' : '<button class="cl-btn ch sm" data-go="report">' + L('My report', 'Môj report') + '</button>') +
+        (ready ? '<span class="cl-pill">' + L('Today: ', 'Dnes: ') + esc(ready) + '</span>' : '<button class="cl-btn gh sm" data-go="ready">' + L('Readiness check', 'Kontrola pripravenosti') + '</button>') + '</div></div>');
+    }
+    if (N) {
+      var nl = lib('nutrition-concierge'), url = nl && ((nl.urls && nl.urls[EN ? 'en' : 'sk']) || nl.url), live = nl && (!nl.until || nl.until > Date.now()), t = N.targets;
+      cards.push('<div class="cl-card cl-dc"><p class="cl-eb">NIA AI · Nutrition Concierge</p><h3>' + L('Your nutrition', 'Tvoja výživa') + '</h3>' +
+        (!t ? '<p class="muted">' + L('Set your targets once and the concierge plans your day around them.', 'Raz si nastav ciele a asistentka ti podľa nich naplánuje deň.') + '</p>'
+          : pr.hideNums ? '<p class="muted">' + L('Your targets are set. Numbers are hidden, as you asked.', 'Ciele máš nastavené. Čísla sú skryté, ako si chcela.') + '</p>'
+          : '<dl class="cl-macros"><div><dt>kcal</dt><dd>' + t.kcal + '</dd></div><div><dt>' + L('Protein', 'Bielkoviny') + '</dt><dd>' + t.p + ' g</dd></div><div><dt>' + L('Carbs', 'Sacharidy') + '</dt><dd>' + t.c + ' g</dd></div><div><dt>' + L('Fat', 'Tuky') + '</dt><dd>' + t.f + ' g</dd></div></dl>') +
+        (url ? '<div class="cl-btns"><a class="cl-btn sm" href="' + esc(url) + '">' + (live ? (t ? L('Plan my day', 'Naplánovať deň') : L('Set targets', 'Nastaviť ciele')) : L('Renew', 'Obnoviť')) + ' →</a></div>' : '') + '</div>');
+    }
+    cards.push(trackCard());
+    cards.push('<p class="cl-dset"><button class="cl-link" data-go="dash-settings">' + L('MY NIA settings: tracking, hidden numbers', 'Nastavenia MY NIA: sledovanie, skrytie čísel') + '</button></p>');
+    el.innerHTML = cards.join('');
+  }
+  function trackCard() {
+    var pr = DASH.prefs;
+    if (!pr.track) return '<div class="cl-card cl-dc"><p class="cl-eb">' + L('Optional', 'Voliteľné') + '</p><h3>' + L('Track your day', 'Sleduj svoj deň') + '</h3><p class="muted">' +
+      L('Water, sleep, steps or mood, only what you choose. It stays in your account, you can download it and switching it off deletes it.', 'Voda, spánok, kroky alebo nálada, iba to, čo si vyberieš. Ostáva v tvojom účte, môžeš si to stiahnuť a vypnutím sa záznamy zmažú.') +
+      '</p><div class="cl-btns"><button class="cl-btn gh sm" data-go="dash-settings">' + L('Turn on', 'Zapnúť') + '</button></div></div>';
+    var log = todayLog(), rows = pr.trackers.map(function (k) {
+      var T = TRK[k], v = log[k];
+      if (k === 'mood') return '<div class="cl-trk"><span>' + L(T.en, T.sk) + '</span><div class="cl-moods" role="group" aria-label="' + L(T.en, T.sk) + '">' + MOODS.map(function (m, i) { return '<button data-log="mood" data-val="' + (i + 1) + '" aria-pressed="' + (v === i + 1) + '" aria-label="' + (i + 1) + ' / 5">' + m + '</button>'; }).join('') + '</div></div>';
+      return '<div class="cl-trk"><span>' + L(T.en, T.sk) + '</span><div class="cl-step"><button data-log="' + k + '" data-d="-1" aria-label="' + L('Less', 'Menej') + '">−</button>' + (v == null ? '<b class="nil">0</b>' : '<b>' + String(v).replace('.', ',') + '</b>') + '<small>' + L(T.unitEn, T.unitSk) + '</small><button data-log="' + k + '" data-d="1" aria-label="' + L('More', 'Viac') + '">+</button></div></div>';
+    }).join('');
+    var week = (DASH.logs || []).map(function (l) { var any = pr.trackers.some(function (k) { return l[k] != null; }); return '<i class="' + (any ? 'on' : '') + '" title="' + esc(l.date) + '"></i>'; }).join('');
+    return '<div class="cl-card cl-dc"><p class="cl-eb">' + L('Today', 'Dnes') + '</p><h3>' + L('Your day', 'Tvoj deň') + '</h3>' + (rows || '<p class="muted">' + L('Pick what to track in the settings.', 'V nastaveniach si vyber, čo chceš sledovať.') + '</p>') +
+      '<div class="cl-week" aria-label="' + L('Days with a record in the last 7 days', 'Dni so záznamom za posledných 7 dní') + '">' + week + '</div><p class="muted" id="cl-trk-msg" style="min-height:1.2em;margin:6px 0 0"></p></div>';
+  }
+  var logT = null;
+  function logStep(k, d, val) {
+    var log = todayLog(), T = TRK[k];
+    var cur = log[k], lo = k === 'mood' ? 1 : 0, v;
+    if (val != null) v = val;
+    else if (cur == null) v = k === 'sleep' ? 7 : d > 0 ? T.step : 0;
+    else v = Math.max(lo, Math.min(T.max, Math.round((cur + d * T.step) * 2) / 2));
+    log[k] = v; if (!DASH.logs) DASH.logs = []; if (DASH.logs.indexOf(log) < 0) { DASH.logs = DASH.logs.filter(function (l) { return l.date !== log.date; }); DASH.logs.push(log); }
+    var y = window.scrollY; dashRender(); window.scrollTo(0, y);
+    clearTimeout(logT);
+    logT = setTimeout(function () {
+      var values = {}; DASH.prefs.trackers.forEach(function (x) { if (log[x] != null) values[x] = log[x]; });
+      api('POST', '', { action: 'log', date: log.date, values: values }).then(function () { var m = $('#cl-trk-msg'); if (m) m.textContent = L('Saved', 'Uložené'); },
+        function () { var m = $('#cl-trk-msg'); if (m) m.textContent = L('Not saved, try again.', 'Neuložené, skús znova.'); });
+    }, 600);
+  }
+  function settingsView() {
+    var pr = (DASH && DASH.prefs) || { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'] };
+    h(top(true) + '<p class="cl-eb">MY NIA</p><h1>' + L('Your <em>settings</em>', 'Tvoje <em>nastavenia</em>') + '</h1>' +
+      '<form class="cl-card" id="cl-set"><h3>' + L('Numbers', 'Čísla') + '</h3><label class="cl-chk"><input type="checkbox" name="hideNums"' + (pr.hideNums ? ' checked' : '') + '> ' + L('Hide calories and macros on my overview', 'Skryť kalórie a makrá v mojom prehľade') + '</label>' +
+      '<h3 style="margin-top:20px">' + L('Daily tracking', 'Denné sledovanie') + '</h3><label class="cl-chk"><input type="checkbox" name="track"' + (pr.track ? ' checked' : '') + '> ' + L('I agree that THE NIA CLUB stores what I log (water, sleep, steps, mood) in my account so I can see my week.', 'Súhlasím, aby THE NIA CLUB ukladal to, čo zaznamenám (voda, spánok, kroky, nálada), v mojom účte, aby som videla svoj týždeň.') + '</label>' +
+      '<fieldset class="cl-fs"><legend class="muted">' + L('What to track', 'Čo sledovať') + '</legend>' + ['water', 'sleep', 'steps', 'mood'].map(function (k) { return '<label class="cl-chk"><input type="checkbox" name="trk" value="' + k + '"' + (pr.trackers.indexOf(k) >= 0 ? ' checked' : '') + '> ' + L(TRK[k].en, TRK[k].sk) + '</label>'; }).join('') + '</fieldset>' +
+      '<p class="muted">' + L('Turning tracking off deletes everything you logged. This is not a medical tool.', 'Vypnutím sledovania sa zmaže všetko, čo si zaznamenala. Nie je to zdravotnícka pomôcka.') + '</p>' +
+      '<div class="cl-btns"><button class="cl-btn" type="submit">' + L('Save', 'Uložiť') + '</button></div><p class="cl-msg" id="cl-set-msg"></p></form>');
+    $('#cl-set').addEventListener('submit', function (e) {
+      e.preventDefault(); var f = e.target, track = f.track.checked;
+      if (pr.track && !track && !window.confirm(L('Turning tracking off deletes your logs. Continue?', 'Vypnutím sledovania sa zmažú tvoje záznamy. Pokračovať?'))) return;
+      var trk = $$('input[name=trk]', f).filter(function (i) { return i.checked; }).map(function (i) { return i.value; });
+      api('POST', '', { action: 'prefs', day: localDay(), hideNums: f.hideNums.checked, track: track, trackers: trk }).then(function (d) { DASH = d; track && trackOn(); home(); },
+        function () { var m = $('#cl-set-msg'); m.className = 'cl-msg err'; m.textContent = L('Not saved, try again.', 'Neuložené, skús znova.'); });
+    });
+  }
+  function trackOn() { track('mynia_tracking_on'); }
+  function startNext(code) {
+    var go = function () { WEEK = Number(code.charAt(0)); ls.set('nia_club_week', String(WEEK)); openWorkout(code.charAt(1)); };
+    return PROG && WORKOUTS ? go() : loadProgram().then(go);
+  }
+
   function loadProgram() {
     if (PROG) return Promise.all([Promise.resolve(), refreshWorkouts()]);
     return Promise.all([api('GET', 'what=program&id=glute-architecture').then(function (r) { PROG = r.program; }), refreshWorkouts()]);
@@ -369,6 +482,10 @@
     if (go === 'home') { stopRest(); if (W && !W.done) persist(true); W = null; return home(); }
     if (go === 'logout') { api('POST', '', { action: 'logout' }).catch(function () {}); TOKEN = null; ls.set('nia_club_t', null); ls.set('nia_club_draft', null); ME = null; PROG = null; return loginView(); }
     if (go === 'ready') return readyView();
+    if (go === 'dash-settings') return settingsView();
+    if (b.hasAttribute('data-log')) { var lk = b.getAttribute('data-log'); return logStep(lk, Number(b.getAttribute('data-d') || 0), b.hasAttribute('data-val') ? Number(b.getAttribute('data-val')) : null); }
+    if (b.hasAttribute('data-next')) return startNext(b.getAttribute('data-next'));
+    if (b.hasAttribute('data-dresume')) { var rid2 = b.getAttribute('data-dresume'); return (PROG && WORKOUTS ? Promise.resolve() : loadProgram()).then(function () { openWorkout(null, WORKOUTS.filter(function (w) { return w.id === rid2; })[0]); }); }
     if (go === 'report') { stopRest(); return reportView(); }
     if (go === 'print') return window.print();
     if (go === 'export') {

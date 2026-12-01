@@ -115,7 +115,7 @@ em,.it{font-style:italic}
 .menu-list li{counter-increment:m;border-top:1px solid var(--line-d)}
 .menu-list li:last-child{border-bottom:1px solid var(--line-d)}
 .menu-list a{display:flex;align-items:center;gap:18px;padding:11px 0;text-decoration:none;font:400 clamp(26px,3.6vw,46px)/1.1 var(--display);transition:color .3s,padding .45s var(--ease)}
-.menu-list a::before{content:"0" counter(m);font:500 11px/1 var(--body);letter-spacing:.2em;color:var(--champagne);width:28px;flex:none}
+.menu-list a::before{content:counter(m,decimal-leading-zero);font:500 11px/1 var(--body);letter-spacing:.2em;color:var(--champagne);width:28px;flex:none}
 .menu-list a:hover{color:var(--champagne);padding-left:10px}
 .menu-list a[aria-current=page]{font-style:italic;color:var(--champagne)}
 .menu-list .soon{margin-left:auto;font-size:9px}
@@ -1045,3 +1045,7 @@ body.locked .an-fab,html:has(.a2hs.on) .an-fab{opacity:0;pointer-events:none}
  .ebcmp-top{display:contents}.ebcmp-top>a{grid-row:1/span 4}.ebcmp-top>div{grid-column:2}
  .ebcmp-c>.q,.ebcmp-c>dl,.ebcmp-c>.ebcmp-foot{grid-column:2}
  .ebcmp-c dl{grid-template-columns:1fr 1.6fr;column-gap:32px}}
+/* MY NIA entry in the header */
+.head-my{font:600 11px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:42px;padding:0 4px;border-bottom:1px solid transparent}
+.head-my:hover{border-bottom-color:currentColor}
+@media (max-width:620px){.head-my{display:none}}

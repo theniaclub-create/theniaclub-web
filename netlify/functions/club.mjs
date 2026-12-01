@@ -1,5 +1,5 @@
 // THE NIA CLUB — member API: sign-in (code or one-time link), library, program, workout log,
-// readiness check, report, data export and account deletion.
+// readiness check, report, MY NIA dashboard and optional daily trackers, data export and account deletion.
 import { originAllowed, json, clientIp, today, readJson } from '../lib/http.mjs';
 import { bump, peek, hashIp } from '../lib/store.mjs';
 import {
@@ -77,6 +77,53 @@ function report(workouts, checks) {
   };
 }
 
+// MY NIA: optional daily trackers (only with explicit consent) and the dashboard summary.
+const TRACKS = ['water', 'steps', 'sleep', 'mood'];
+const TRACK_RANGE = { water: [0, 20], steps: [0, 100000], sleep: [0, 16], mood: [1, 5] };
+const isoDay = t => new Date(t).toISOString().slice(0, 10);
+function recentDay(d) {                       // the member's "today" may be the server's yesterday or tomorrow
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return null;
+  const diff = Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
+  return diff >= -2 && diff <= 1 ? d : null;
+}
+function cleanPrefs(b, old) {
+  const trackers = Array.isArray(b.trackers) ? TRACKS.filter(k => b.trackers.includes(k)) : (old.trackers || ['water', 'sleep', 'mood']);
+  return { hideNums: b.hideNums == null ? !!old.hideNums : !!b.hideNums, track: b.track == null ? !!old.track : !!b.track, trackers };
+}
+function nextWorkout(ws) {
+  const done = new Set(ws.filter(w => w.done).map(w => w.week + w.day));
+  for (let wk = 1; wk <= 4; wk++) for (const d of ['A', 'B', 'C']) if (!done.has(wk + d)) return { week: wk, day: d };
+  return null;
+}
+async function dashboard(c, day) {
+  const prefs = cleanPrefs({}, c.prefs || {});
+  const out = { prefs, today: recentDay(day) || today() };
+  if (owns(c, 'glute-architecture')) {
+    const ws = await loadAll(`w/${c.id}/`);
+    const done = ws.filter(w => w.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+    const open = ws.filter(w => !w.done).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0))[0];
+    const ready = await get(`r/${c.id}/${today()}`) || await get(`r/${c.id}/${recentDay(day) || today()}`);
+    out.program = {
+      done: done.length, planned: 12, week7: done.filter(w => w.doneAt > Date.now() - 7 * 864e5).length,
+      last: done[0] ? { day: done[0].day, week: done[0].week, at: done[0].doneAt } : null,
+      next: nextWorkout(ws), open: open ? { id: open.id, day: open.day, week: open.week } : null,
+      ready: ready ? ready.result : null,
+    };
+  }
+  const nc = c.products && c.products['nutrition-concierge'];
+  if (nc) {
+    const prof = await get(`n/${c.id}/prof`);
+    const t = prof && prof.targets && prof.targets.kcal ? prof.targets : null;
+    out.nutrition = { targets: t ? { kcal: t.kcal, p: t.p, f: t.f, c: t.c } : null };
+  }
+  if (prefs.track) {
+    const end = Date.parse(recentDay(day) || today());          // the member's own calendar day
+    const days = Array.from({ length: 7 }, (_, i) => isoDay(end - (6 - i) * 864e5));
+    out.logs = (await Promise.all(days.map(d => get(`d/${c.id}/${d}`)))).map((v, i) => ({ date: days[i], ...(v || {}) }));
+  }
+  return out;
+}
+
 async function loadAll(prefix) { const out = []; for (const k of await listKeys(prefix)) { const v = await get(k); if (v) out.push(v); } return out; }
 
 export default observe('club', async (req, context) => {
@@ -89,6 +136,7 @@ export default observe('club', async (req, context) => {
       const c = await customerFromReq(req);
       if (!c) return json(401, { error: 'auth' });
       if (what === 'me') return json(200, { me: publicCustomer(c), mailReady: mailReady() });
+      if (what === 'dash') return json(200, await dashboard(c, url.searchParams.get('day')));
       if (what === 'program') {
         const p = str(url.searchParams.get('id'), 40);
         if (!PROGRAMS[p] || !owns(c, p)) return json(403, { error: 'not_owned' });
@@ -102,7 +150,8 @@ export default observe('club', async (req, context) => {
         const orders = (await loadAll('o/')).filter(o => o.cid === c.id).map(publicOrder);
         const { codeKey, ...account } = c;
         const nutrition = { profile: await get(`n/${c.id}/prof`), plans: await loadAll(`n/${c.id}/plan/`), recipes: await loadAll(`n/${c.id}/book/`), list: await get(`n/${c.id}/list`) };
-        const body = JSON.stringify({ exportedAt: new Date().toISOString(), account, orders, workouts: await loadAll(`w/${c.id}/`), readiness: await loadAll(`r/${c.id}/`), nutrition }, null, 1);
+        const daily = await loadAll(`d/${c.id}/`);
+        const body = JSON.stringify({ exportedAt: new Date().toISOString(), account, orders, daily, workouts: await loadAll(`w/${c.id}/`), readiness: await loadAll(`r/${c.id}/`), nutrition }, null, 1);
         return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="theniaclub-moje-data.json"', 'cache-control': 'no-store' } });
       }
       return json(400, { error: 'what' });
@@ -155,6 +204,33 @@ export default observe('club', async (req, context) => {
       c.consent = { ...(c.consent || {}), logs: !!b.logs, logsAt: Date.now() };
       await saveCustomer(c);
       return json(200, { me: publicCustomer(c) });
+    }
+    if (action === 'prefs') {
+      const old = c.prefs || {};
+      const next = cleanPrefs(b, old);
+      if (next.track && !old.track) next.trackAt = Date.now();
+      else if (next.track) next.trackAt = old.trackAt;
+      if (!next.track && old.track) for (const k of await listKeys(`d/${c.id}/`)) await del(k);   // consent withdrawn: the logs go too
+      c.prefs = next;
+      await saveCustomer(c);
+      return json(200, await dashboard(c, b.day));
+    }
+    if (action === 'log') {
+      if (!(c.prefs && c.prefs.track)) return json(403, { error: 'consent' });
+      const date = recentDay(b.date);
+      if (!date) return json(400, { error: 'date' });
+      const key = `d/${c.id}/${date}`;
+      const doc = { ...((await get(key)) || {}), date, at: Date.now() };
+      for (const k of TRACKS) {
+        if (!(k in (b.values || {}))) continue;
+        const v = b.values[k];
+        if (v === null) { delete doc[k]; continue; }
+        const n = num(v, TRACK_RANGE[k][0], TRACK_RANGE[k][1]);
+        if (n == null) return json(400, { error: k });
+        doc[k] = k === 'sleep' ? Math.round(n * 2) / 2 : Math.round(n);
+      }
+      await put(key, doc);
+      return json(200, { log: doc });
     }
     if (!owns(c, 'glute-architecture')) return json(403, { error: 'not_owned' });
     if (action === 'workout') {

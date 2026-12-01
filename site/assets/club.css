@@ -144,3 +144,36 @@ body.cl-resting .an-fab{opacity:0;pointer-events:none}
 @media (max-width:860px){.cl-timer{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:640px){.cl-stats{grid-template-columns:repeat(3,1fr);gap:8px}.cl-stat{padding:12px}.cl-stat b{font-size:26px}.cl-stat span{font-size:12px;line-height:1.3;display:block}}
 .cl-res h2 em{color:#fff}
+/* MY NIA dashboard */
+.cl-dash{display:grid;gap:16px;margin:8px 0 28px;align-items:start}
+@media (min-width:720px){.cl-dash{grid-template-columns:1fr 1fr}.cl-dash>.dk{grid-column:1/-1}}
+.cl-dash .cl-card{margin:0}
+.cl-dc h3{margin-bottom:8px}
+.cl-sec{margin:8px 0 14px}
+.cl-sec em{color:var(--burgundy);font-style:italic}
+.cl-meter{height:6px;border-radius:6px;background:rgba(217,195,160,.22);overflow:hidden;margin:12px 0 4px}
+.cl-meter i{display:block;height:100%;background:var(--champagne);border-radius:6px}
+.cl-pill{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(217,195,160,.4);font-size:13px;color:var(--champagne)}
+.cl-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 0}
+.cl-macros div{background:var(--ivory-2);border-radius:12px;padding:10px 8px;text-align:center}
+.cl-macros dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.cl-macros dd{margin:2px 0 0;font-weight:600;font-size:16px}
+.cl-trk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line-l)}
+.cl-trk:first-of-type{border-top:0}
+.cl-trk>span{font-weight:600}
+.cl-step{display:flex;align-items:center;gap:8px}
+.cl-step b{min-width:3ch;text-align:center;font-size:18px}
+.cl-step b.nil{color:var(--ink-soft);font-weight:400}
+.cl-step small{color:var(--ink-soft);font-size:12px;min-width:5.5ch}
+.cl-step button,.cl-moods button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line-l);background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
+.cl-moods{display:flex;gap:4px}
+.cl-moods button{width:40px;height:40px;font-size:20px;opacity:.55}
+.cl-moods button[aria-pressed=true]{opacity:1;border-color:var(--burgundy);box-shadow:0 0 0 2px rgba(107,29,42,.15)}
+.cl-week{display:flex;gap:6px;margin-top:12px}
+.cl-week i{flex:1;height:6px;border-radius:6px;background:var(--line-l)}
+.cl-week i.on{background:var(--burgundy)}
+.cl-chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;line-height:1.45;cursor:pointer}
+.cl-chk input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--burgundy)}
+.cl-fs{border:0;padding:0;margin:8px 0 10px}
+@media (max-width:420px){.cl-moods button{width:36px;height:36px;font-size:18px}.cl-macros{grid-template-columns:repeat(2,1fr)}}
+.cl-dset{grid-column:1/-1;margin:-4px 0 0}
