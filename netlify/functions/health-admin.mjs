@@ -28,13 +28,22 @@ const T = () => AbortSignal.timeout(6000);
 async function probeAnthropic() {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim(); const model = process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
   if (!key) return { ok: false, detail: 'ANTHROPIC_API_KEY chýba' };
+  // the same four key / API-version variants ASK NIA itself uses (account-linked keys need a bearer token or a newer version)
+  const ws = (process.env.ANTHROPIC_WORKSPACE_ID || '').trim(); const W = ws ? { 'anthropic-workspace-id': ws } : {};
+  const variants = [
+    ['x-api-key', { 'x-api-key': key, 'anthropic-version': '2023-06-01', ...W }], ['x-api-key/2026', { 'x-api-key': key, 'anthropic-version': '2026-10-21', ...W }],
+    ['bearer', { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' }], ['bearer/2026', { authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21' }],
+  ];
   return timed(async () => {
-    for (const h of [{ 'x-api-key': key, 'anthropic-version': '2023-06-01' }, { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' }]) {
+    const seen = [];
+    for (const [name, h] of variants) {
       const r = await fetch(`https://api.anthropic.com/v1/models/${encodeURIComponent(model)}`, { headers: h, signal: T() });
-      if (r.ok) return { ok: true, detail: `model ${model} dostupný` };
-      if (r.status !== 401 && r.status !== 403) return { ok: false, detail: `HTTP ${r.status}` };
+      if (r.ok) return { ok: true, detail: `model ${model} dostupný (${name})` };
+      if (r.status === 404) return { ok: false, detail: `kľúč platí, ale model ${model} nenájdený` };
+      seen.push(`${name} ${r.status}`);
+      if (r.status !== 401 && r.status !== 403 && r.status !== 400) return { ok: false, detail: seen.join(', ') };
     }
-    return { ok: false, detail: 'kľúč odmietnutý (401/403)' };
+    return { ok: false, detail: 'kľúč odmietnutý vo všetkých variantoch (' + seen.join(', ') + ')' };
   });
 }
 async function probeResend() {
