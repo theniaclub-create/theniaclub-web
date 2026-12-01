@@ -10,6 +10,7 @@ import healthAdmin from '../netlify/functions/health-admin.mjs';
 import clubAdmin from '../netlify/functions/club-admin.mjs';
 const FN = { '/api/nutrition': nutrition, '/api/club': club, '/api/shop': shop, '/api/health-admin': healthAdmin, '/api/club-admin': clubAdmin };
 import { ensureCustomer, newSession, fulfil } from '../netlify/lib/club.mjs';
+import { fridgeAnswer } from './fixtures/fridge-day.mjs';
 
 process.env.ANTHROPIC_API_KEY = 'sk-ant-dev-' + 'x'.repeat(40);
 process.env.ASK_NIA_ALLOWED_ORIGINS = 'localhost';
@@ -23,7 +24,10 @@ globalThis.fetch = async (url, o) => {
   if (sys.includes('Napíš kuchársky text')) {
     const name = (user.match(/Recept: "([^"]+)"/) || [])[1] || '';
     out = { steps: ['Zemiaky umy a uvar v osolenej vode doměkka, asi 15 minút.', 'Kuracie prsia osoľ, okoreň a opeč na rozpálenej panvici z oboch strán dozlatista.', 'Brokolicu naparuj 4 minúty, aby ostala chrumkavá a sýto zelená.', 'Cottage cheese premiešaj s cesnakom, bylinkami a štipkou soli.', 'Na tanier navrstvi zemiaky, mäso a brokolicu, dozdob cottage dipom.'], swaps: ['Kuracie prsia → morčacie prsia', 'Zemiaky → batáty', 'Cottage cheese → skyr'], tip: name.includes('bowl') ? 'Čučoriedky pridaj až na záver, nech ostanú pevné a šťavnaté.' : 'Mäso nechaj po opečení 3 minúty odpočívať, ostane šťavnaté a krásne sa krája.' };
-  } else if (sys.includes('Prevedieš text')) out = { items: [['oats', 60], ['banana', 120], ['skyr', 150]], unknown: ['kebab'] };
+  } else if (sys.includes('Navrhni krátky')) { return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Teplý kurací šalát' }] }), { status: 200 }); }
+  else if (sys.includes('Prelož názvy')) out = { names: JSON.parse(user) };
+  else if (fridgeAnswer(user)) out = fridgeAnswer(user);
+  else if (sys.includes('Prevedieš text')) out = { items: [['oats', 60], ['banana', 120], ['skyr', 150]], unknown: ['kebab'] };
   else {
     const slots = (user.match(/Vytvor presne tieto chody: ([^.]+)\./) || [])[1].split(', ');
     const lib = {

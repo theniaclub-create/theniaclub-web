@@ -157,7 +157,7 @@
       if (p.service) {
         var live = !p.until || p.until > Date.now();
         return '<div class="cl-card cl-prod dk"><div><p class="cl-eb">NIA AI · ' + L('Online service', 'Online služba') + '</p><h3 style="color:var(--on-dark)">' + esc(p.title) + '</h3><p class="muted">' + (live ? L('Access until ', 'Prístup do ') : L('Access ended ', 'Prístup skončil ')) + esc(fmtDate(p.until)) + '</p></div><div class="cl-btns">' +
-          '<a class="cl-btn ch sm" href="' + esc(p.url) + '">' + (live ? L('Open', 'Otvoriť') : L('Renew', 'Obnoviť')) + ' →</a></div></div>';
+          '<a class="cl-btn ch sm" href="' + esc((p.urls && p.urls[EN ? 'en' : 'sk']) || p.url) + '">' + (live ? L('Open', 'Otvoriť') : L('Renew', 'Obnoviť')) + ' →</a></div></div>';
       }
       return '<div class="cl-card cl-prod"><div><p class="cl-eb">E-book</p><h3>' + esc(p.title) + '</h3></div><div class="cl-btns">' +
         p.files.map(function (f) { return '<button class="cl-btn sm" data-dl="' + esc(p.id) + '" data-file="' + esc(f.id) + '">↓ ' + esc(f.label) + '</button>'; }).join('') + '</div></div>';
