@@ -68,7 +68,7 @@
     if (TOKEN) o.headers.authorization = 'Bearer ' + TOKEN;
     if (body) o.body = JSON.stringify(body);
     return fetch(CFG.api + '?lang=' + CFG.lang + (q ? '&' + q : ''), o).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.status = r.status; e.code = j.error; e.data = j; throw e; } return j; });
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || r.status); e.status = r.status; e.code = j.error || (r.status === 502 || r.status === 504 ? 'slow' : 'server'); e.data = j; throw e; } return j; });
     });
   }
   var post = function (body) { return api('POST', '', body); };

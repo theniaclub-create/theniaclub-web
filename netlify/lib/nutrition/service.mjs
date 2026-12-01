@@ -114,24 +114,40 @@ export function makeService(S) {
     return base;
   }
 
+  // One short AI call per meal, all at the same time: a whole day in one call can take longer than the
+  // ~10 s a Netlify function may run. Each call knows the other meals of the day exist, so it keeps to its own slot.
   async function aiPlan({ lang, mode, request, slots, targets, prefs, keep, eatenNames }) {
     const allowed = allowedFoods(prefs);
     const excludedNames = FOOD_IDS.filter(id => !allowed.includes(id)).map(id => (lang === 'en' ? FOODS[id].en : FOODS[id].sk));
     const sys = planPrompt({ lang, allowed });
-    const user = planUser({ request, mode, slots, targets, taste: prefs.taste, maxTime: mode === 'quick' || prefs.maxTime < 30 ? prefs.maxTime : 0, budget: mode === 'budget' ? 'low' : prefs.budget,
-      favorites: prefs.favorites, dislikes: [prefs.dislikes, prefs.intolerances].filter(Boolean).join('; '), avoidNames: excludedNames.slice(0, 40), keep, eaten: eatenNames, lang });
-    // Netlify gives a function about 10 s: one call, and a quick second try only if the first came back fast but unusable
-    let out = null, lastErr = null; const t0 = Date.now();
-    for (let attempt = 0; attempt < 2 && !out; attempt++) {
-      if (attempt && Date.now() - t0 > 3500) break;
-      try {
-        const j = parseJson(await S.ai(sys, user + (attempt ? '\nPOZOR: predchádzajúca odpoveď nebola platný JSON. Vráť iba JSON.' : ''), { maxTokens: 1400, timeoutMs: attempt ? 9300 - (Date.now() - t0) : 9300 }));
-        if (j && j.safety) return { safety: j.safety };
-        out = j && validatePlan(j, slots, prefs);
-      } catch (e) { lastErr = e; if (['not_configured', 'busy', 'slow', 'upstream'].includes(e.code)) break; }
+    const base = { request, mode, taste: prefs.taste, maxTime: mode === 'quick' || prefs.maxTime < 30 ? prefs.maxTime : 0, budget: mode === 'budget' ? 'low' : prefs.budget,
+      favorites: prefs.favorites, dislikes: [prefs.dislikes, prefs.intolerances].filter(Boolean).join('; '), avoidNames: excludedNames.slice(0, 40), keep, eaten: eatenNames, lang };
+    const t0 = Date.now();
+    const one = async (slot, i, attempt) => {
+      const others = slots.filter(x => x !== slot);
+      const user = planUser({ ...base, slots: [slot], targets: [targets[i]] }) +
+        (others.length ? `\nOstatné chody dňa (${others.join(', ')}) vytvára systém zvlášť, ty vytvor len ${slot}. Raňajky a snacky skôr z mliečnych výrobkov, vajec, ovocia a obilnín; obed a večera s mäsom, rybou, tofu alebo strukovinami, aby sa jedlá cez deň neopakovali.` : '') +
+        (attempt ? '\nPOZOR: predchádzajúca odpoveď nebola platný JSON. Vráť iba JSON.' : '');
+      const j = parseJson(await S.ai(sys, user, { maxTokens: 600, timeoutMs: Math.max(3000, 9000 - (Date.now() - t0)) }));
+      if (j && j.safety) return { safety: j.safety };
+      return j && validatePlan(j, [slot], prefs);
+    };
+    const results = await Promise.all(slots.map((slot, i) => one(slot, i, 0).catch(e => ({ error: e }))));
+    // a meal that came back unusable gets one more quick try, if there is time left
+    for (let i = 0; i < slots.length; i++) {
+      if (results[i] && !results[i].error) continue;
+      const e = results[i] && results[i].error;
+      if (e && ['not_configured', 'busy', 'slow', 'upstream'].includes(e.code)) continue;
+      if (Date.now() - t0 < 4500) results[i] = await one(slots[i], i, 1).catch(err => ({ error: err }));
     }
-    if (!out) throw new NError(lastErr && lastErr.code === 'slow' ? 'slow' : lastErr && lastErr.code ? lastErr.code : 'ai_bad');
-    return out;
+    const safety = results.find(r => r && r.safety);
+    if (safety) return { safety: safety.safety };
+    const bad = results.find(r => !r || r.error);
+    if (bad) { const e = bad && bad.error; throw new NError(e && e.code ? e.code : 'ai_bad'); }
+    return {
+      meals: results.map(r => r.meals[0]), warnings: results.flatMap(r => r.warnings),
+      craved: [...new Set(results.flatMap(r => r.craved))], missing: [...new Set(results.flatMap(r => r.missing))].slice(0, 6), medical: results.some(r => r.medical),
+    };
   }
 
   // Keep only foods that exist and that she may eat; clamp grams; drop broken meals.
