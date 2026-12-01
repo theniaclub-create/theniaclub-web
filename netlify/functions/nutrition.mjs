@@ -81,7 +81,7 @@ export default observe('nutrition', async (req, context) => {
     return json(200, await A());
   } catch (e) {
     if (e && ['not_configured', 'busy', 'slow', 'upstream'].includes(e.code)) return json(503, { error: e.code });
-    if (e instanceof NError) return json(e.code === 'plan' || e.code === 'recipe' ? 404 : 400, { error: e.code, ...(e.extra || {}) });
+    if (e instanceof NError) return json(e.code === 'plan' || e.code === 'recipe' ? 404 : 400, { error: e.code, ...(e.extra || {}) });   // extra may carry a short technical ref
     console.error(JSON.stringify({ event: 'nutrition_error', msg: clean(e && e.message), stack: clean(String(e && e.stack || '').split('\n').slice(1, 3).join(' | ')) }));
     // members see a short technical reference (no personal data) they can pass on
     return json(e && e.message === 'too_large' ? 413 : 500, { error: 'server', ref: clean(e && e.message).slice(0, 80) });

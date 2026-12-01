@@ -122,15 +122,23 @@ export function makeService(S) {
     const sys = planPrompt({ lang, allowed });
     const base = { request, mode, taste: prefs.taste, maxTime: mode === 'quick' || prefs.maxTime < 30 ? prefs.maxTime : 0, budget: mode === 'budget' ? 'low' : prefs.budget,
       favorites: prefs.favorites, dislikes: [prefs.dislikes, prefs.intolerances].filter(Boolean).join('; '), avoidNames: excludedNames.slice(0, 40), keep, eaten: eatenNames, lang };
-    const t0 = Date.now();
+    const t0 = Date.now(); const lastReason = {};
     const one = async (slot, i, attempt) => {
       const others = slots.filter(x => x !== slot);
       const user = planUser({ ...base, slots: [slot], targets: [targets[i]] }) +
         (others.length ? `\nOstatné chody dňa (${others.join(', ')}) vytvára systém zvlášť, ty vytvor len ${slot}. Raňajky a snacky skôr z mliečnych výrobkov, vajec, ovocia a obilnín; obed a večera s mäsom, rybou, tofu alebo strukovinami, aby sa jedlá cez deň neopakovali.` : '') +
         (attempt ? '\nPOZOR: predchádzajúca odpoveď nebola platný JSON. Vráť iba JSON.' : '');
-      const j = parseJson(await S.ai(sys, user, { maxTokens: 600, timeoutMs: Math.max(3000, 9000 - (Date.now() - t0)) }));
-      if (j && j.safety) return { safety: j.safety };
-      return j && validatePlan(j, [slot], prefs);
+      const raw = await S.ai(sys, user, { maxTokens: 900, timeoutMs: Math.max(3000, 9000 - (Date.now() - t0)) });
+      let j = parseJson(raw);
+      if (!j) { lastReason[slot] = 'no_json'; return null; }
+      if (j.safety) return { safety: j.safety };
+      // accept the shapes a model may use for a single meal: {meals:[…]}, {meal:{…}} or the meal itself
+      if (!Array.isArray(j.meals)) j = { ...j, meals: j.meal ? [j.meal] : j.items ? [j] : [] };
+      // one meal was asked for: if its slot name came back different (e.g. translated), it is still that meal
+      if (j.meals.length >= 1 && !j.meals.some(m => m && m.slot === slot)) j.meals[0] = { ...j.meals[0], slot };
+      const v = validatePlan(j, [slot], prefs);
+      if (!v) lastReason[slot] = 'invalid_meal';
+      return v;
     };
     const results = await Promise.all(slots.map((slot, i) => one(slot, i, 0).catch(e => ({ error: e }))));
     // a meal that came back unusable gets one more quick try, if there is time left
@@ -142,8 +150,12 @@ export function makeService(S) {
     }
     const safety = results.find(r => r && r.safety);
     if (safety) return { safety: safety.safety };
-    const bad = results.find(r => !r || r.error);
-    if (bad) { const e = bad && bad.error; throw new NError(e && e.code ? e.code : 'ai_bad'); }
+    const badIdx = results.findIndex(r => !r || r.error || !Array.isArray(r.meals) || !r.meals.length);
+    if (badIdx >= 0) {
+      const e = results[badIdx] && results[badIdx].error;
+      console.error(JSON.stringify({ event: 'nutrition_ai_bad', slot: slots[badIdx], reason: e ? (e.code || e.message) : lastReason[slots[badIdx]] || 'invalid' }));
+      throw new NError(e && e.code ? e.code : 'ai_bad', { ref: (lastReason[slots[badIdx]] || 'invalid') + ' · ' + slots[badIdx] });
+    }
     return {
       meals: results.map(r => r.meals[0]), warnings: results.flatMap(r => r.warnings),
       craved: [...new Set(results.flatMap(r => r.craved))], missing: [...new Set(results.flatMap(r => r.missing))].slice(0, 6), medical: results.some(r => r.medical),
