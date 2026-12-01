@@ -14,7 +14,7 @@ const LIMITS = {
   userChars: 1500,    // one visitor message
   botChars: 4000,     // one earlier assistant message sent back by the browser
   keep: 12,           // messages of history sent to the model
-  maxTokens: 700,
+  maxTokens: 1000,
 };
 
 function cleanMessages(raw) {
