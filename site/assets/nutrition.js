@@ -24,16 +24,17 @@
   var SHOP = EN ? { meat: 'Meat & fish', dairy: 'Dairy & eggs', produce: 'Fruit & vegetables', grains: 'Grains, bread & legumes', other: 'Pantry' }
     : { meat: 'Mäso a ryby', dairy: 'Mliečne výrobky a vajcia', produce: 'Ovocie a zelenina', grains: 'Obilniny, pečivo a strukoviny', other: 'Špajza' };
   var MODES = [
-    ['craving', 'Craving', L('What you feel like eating today', 'Podľa toho, na čo máš chuť')],
-    ['fridge', 'Fridge', L('From what you have at home', 'Z toho, čo máš doma')],
-    ['macro', 'Macro match', L('Built around your macros', 'Postavené na tvoje makrá')],
-    ['finish', 'Finish my day', L('The rest of today, after what you ate', 'Zvyšok dňa podľa toho, čo si už zjedla')],
-    ['mealprep', 'Meal prep', L('Cook once, eat for days', 'Navaríš raz, ješ viac dní')],
-    ['quick', 'Quick meals', L('Ready in 10–20 minutes', 'Hotové za 10 – 20 minút')],
-    ['budget', 'Budget', L('Affordable everyday foods', 'Cenovo dostupné suroviny')]
+    ['craving', L('Craving', 'Podľa chuti'), L('What you feel like eating today', 'Podľa toho, na čo máš chuť')],
+    ['fridge', L('Fridge', 'Z chladničky'), L('From what you have at home', 'Z toho, čo máš doma')],
+    ['macro', L('Macro match', 'Na moje makrá'), L('Built around your macros', 'Postavené na tvoje makrá')],
+    ['finish', L('Finish my day', 'Dokonči deň'), L('The rest of today, after what you ate', 'Zvyšok dňa podľa toho, čo si už zjedla')],
+    ['mealprep', L('Meal prep', 'Na viac dní'), L('Cook once, eat for days', 'Navaríš raz, ješ viac dní')],
+    ['quick', L('Quick meals', 'Rýchle jedlá'), L('Ready in 10–20 minutes', 'Hotové za 10 – 20 minút')],
+    ['budget', L('Budget', 'Lacné'), L('Affordable everyday foods', 'Cenovo dostupné suroviny')]
   ];
   var QUICK = [
-    ['craving', 'What are you craving today?'], ['fridge', 'What’s in your fridge?'], ['macro', 'Build my daily menu'], ['macro', 'Match my macros'], ['finish', 'Finish my day']
+    ['craving', L('What are you craving today?', 'Na čo máš dnes chuť?')], ['fridge', L('What\u2019s in your fridge?', 'Čo máš v chladničke?')],
+    ['macro', L('Build my daily menu', 'Zostav mi menu na deň')], ['macro', L('Match my macros', 'Dorovnaj moje makrá')], ['finish', L('Finish my day', 'Dokonči môj deň')]
   ];
   var PH = {
     craving: L('e.g. Today I feel like cottage cheese, chicken and potatoes. Build my menu for the whole day.', 'napr. Dnes mám chuť na cottage cheese, kuracie mäso a zemiaky. Vytvor mi jedálniček na celý deň.'),
@@ -116,7 +117,7 @@
   /* ---------------------------------------------------------------- render */
   function render() {
     var until = ACCESS && ACCESS.until ? L('Access until ', 'Prístup do ') + fmtDate(ACCESS.until) : '';
-    root.innerHTML = '<div class="wrap"><header class="nc-head"><p class="cl-eb">NIA AI | Nutrition Concierge</p><h1>Your <em>cravings</em>. Your macros. Your <em>menu</em>.</h1>' +
+    root.innerHTML = '<div class="wrap"><header class="nc-head"><p class="cl-eb">NIA AI | Nutrition Concierge</p><h1>' + L('Your <em>cravings</em>. Your macros. Your <em>menu</em>.', 'Tvoje <em>chute</em>. Tvoje makrá. Tvoje <em>menu</em>.') + '</h1>' +
       '<p class="muted">' + (NAME ? L('Hi ', 'Ahoj ') + esc(NAME) + ' · ' : '') + esc(until) + '</p></header>' +
       '<nav class="nc-tabs" role="tablist" aria-label="' + L('Sections', 'Sekcie') + '">' + [['today', L('Today', 'Dnes')], ['book', L('Cookbook', 'Kuchárka')], ['list', L('Shopping', 'Nákup')], ['profile', L('Profile', 'Profil')]].map(function (t) {
         return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (TAB === t[0]) + '">' + t[1] + (t[0] === 'list' && LIST.items.filter(function (i) { return !i.checked; }).length ? ' · ' + LIST.items.filter(function (i) { return !i.checked; }).length : '') + '</button>';

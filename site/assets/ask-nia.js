@@ -360,7 +360,8 @@
   }
 
   /* ---------- NIA AI | Nutrition Concierge corner: quick actions open the Concierge with the request ---------- */
-  var NQ = [['craving', 'What are you craving today?'], ['fridge', 'What\u2019s in your fridge?'], ['macro', 'Build my daily menu'], ['macro', 'Match my macros'], ['finish', 'Finish my day']];
+  var NQ = SK ? [['craving', 'Na čo máš dnes chuť?'], ['fridge', 'Čo máš v chladničke?'], ['macro', 'Zostav mi menu na deň'], ['macro', 'Dorovnaj moje makrá'], ['finish', 'Dokonči môj deň']]
+    : [['craving', 'What are you craving today?'], ['fridge', 'What\u2019s in your fridge?'], ['macro', 'Build my daily menu'], ['macro', 'Match my macros'], ['finish', 'Finish my day']];
   function goNutrition(text, m) {
     track('ask_nia_nutrition', { mode: m || 'craving' });
     bubble('assistant', '<p>' + esc(SK ? 'Otváram Nutrition Concierge ✦' : 'Opening the Nutrition Concierge ✦') + '</p>');
