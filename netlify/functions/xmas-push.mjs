@@ -3,10 +3,11 @@
 import { xstore, clock, getContent, localHour } from '../lib/xmas.mjs';
 const SEND_HOUR = 8;
 import { sendPush } from '../lib/webpush.mjs';
+import { observe, note, tally } from '../lib/obs.mjs';
 
 export const config = { schedule: '0 * * * *' };
 
-export default async () => {
+export default observe('xmas-push', async () => {
   const { content } = await getContent();
   const k = clock(content.campaign);
   if (k.phase !== 'live' || localHour() < SEND_HOUR) return;
@@ -25,5 +26,6 @@ export default async () => {
       if (r === 'ok') ok++; else if (r === 'gone') { gone++; await s.delete(key); } else err++;
     }));
   }
-  console.log(`xmas push day ${k.unlocked}: ok ${ok}, expired ${gone}, failed ${err}`);
-};
+  await note('xmas_push', { day: k.unlocked, ok, expired: gone, failed: err, subscribers: keys.length });
+  await tally('push', err === 0, err ? `${err} failed` : '');
+});

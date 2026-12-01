@@ -4,6 +4,7 @@ import { bump, peek, hashIp } from '../lib/store.mjs';
 import { xstore, getContent, sanitizeContent, clock, ASSET_RE, sha, normEmail } from '../lib/xmas.mjs';
 import { XMAS_DEFAULT } from '../lib/xmas-default.mjs';
 import { sendPush } from '../lib/webpush.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/xmas-admin' };
 
@@ -29,7 +30,7 @@ async function listAll(prefix) {
   return out;
 }
 
-export default async (req, context) => {
+export default observe('xmas-admin', async (req, context) => {
   if (req.headers.get('origin') && !originAllowed(req)) return json(403, { error: 'forbidden' });
   const real = process.env.ASK_NIA_ADMIN_PASSWORD;
   if (!real || real.length < 10) return json(503, { error: 'not_configured' });
@@ -149,4 +150,4 @@ export default async (req, context) => {
     console.error('xmas-admin error', e?.message);
     return json(500, { error: 'server' });
   }
-};
+});

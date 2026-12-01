@@ -34,7 +34,8 @@
       ['science', '🍑', 'Booty Science', 'Ako naozaj rastú sedacie svaly', 'Vysvetli mi, ako fungujú a rastú sedacie svaly.'],
       ['exercise', '🏋️', 'Exercise Library', 'Technika cvikov krok za krokom', 'Chcem sa naučiť správnu techniku cviku.'],
       ['kitchen', '🥗', 'Nia’s Kitchen', 'Recepty s bielkovinami + kcal a makrá na 100 g', 'Daj mi recept s dostatkom bielkovín aj s kcal a makrami na 100 g.'],
-      ['mindset', '✨', 'Mindset Corner', 'Motivácia, disciplína a sebavedomie', 'Potrebujem nakopnúť motiváciu a disciplínu.']
+      ['mindset', '✨', 'Mindset Corner', 'Motivácia, disciplína a sebavedomie', 'Potrebujem nakopnúť motiváciu a disciplínu.'],
+      ['nutrition', '🍽️', 'NIA AI | Nutrition Concierge', 'Jedálniček podľa chutí, chladničky a tvojich makier', '']
     ],
     ph: 'Napíš svoju otázku…', send: 'Odoslať', msgLabel: 'Tvoja správa',
     noteTitle: 'Skôr než začneme',
@@ -65,7 +66,8 @@
       ['science', '🍑', 'Booty Science', 'How glutes really grow', 'Explain how the glutes work and grow.'],
       ['exercise', '🏋️', 'Exercise Library', 'Exercise technique step by step', 'I want to learn the right technique for an exercise.'],
       ['kitchen', '🥗', 'Nia’s Kitchen', 'Protein-rich recipes + kcal & macros per 100 g', 'Give me a protein-rich recipe with kcal and macros per 100 g.'],
-      ['mindset', '✨', 'Mindset Corner', 'Motivation, discipline and confidence', 'I need a boost of motivation and discipline.']
+      ['mindset', '✨', 'Mindset Corner', 'Motivation, discipline and confidence', 'I need a boost of motivation and discipline.'],
+      ['nutrition', '🍽️', 'NIA AI | Nutrition Concierge', 'A day of meals from your cravings, fridge and macros', '']
     ],
     ph: 'Type your question…', send: 'Send', msgLabel: 'Your message',
     noteTitle: 'Before we start',
@@ -224,7 +226,7 @@
     TX.corners.forEach(function (c) {
       var b = d.createElement('button'); b.type = 'button'; b.className = 'an-corner' + (c[0] === mode ? ' on' : '');
       b.innerHTML = '<span class="an-c-ico" aria-hidden="true">' + c[1] + '</span><span class="an-c-n">' + esc(c[2]) + '</span><span class="an-c-d">' + esc(c[3]) + '</span>';
-      b.addEventListener('click', function () { if (busy) return; setMode(c[0]); track('ask_nia_corner', { corner: c[0] }); ask(c[4], null, c[0]); });
+      b.addEventListener('click', function () { if (busy) return; setMode(c[0]); track('ask_nia_corner', { corner: c[0] }); if (c[0] === 'nutrition') nutritionIntro(); else ask(c[4], null, c[0]); });
       wrap.appendChild(b);
     });
     elLog.appendChild(wrap);
@@ -287,7 +289,7 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var t = input.value.trim(); if (!t || busy) return;
-    input.value = ''; grow(); ask(t);
+    input.value = ''; grow(); route(t);
   });
 
   /* ---------- voice mode (beta): browser speech recognition + speech synthesis ---------- */
@@ -350,11 +352,31 @@
       rec.onend = function () {
         setListening(false);
         if (err === 'not-allowed' || err === 'service-not-allowed') { bubble('assistant', md(TX.micDenied), 'an-err'); track('ask_nia_mic_error', { code: err }); return; }
-        if (finalT.trim()) { track('ask_nia_voice'); var t = input.value.trim(); input.value = ''; grow(); ask(t); }
+        if (finalT.trim()) { track('ask_nia_voice'); var t = input.value.trim(); input.value = ''; grow(); route(t); }
         else if (err && err !== 'aborted') bubble('assistant', md(TX.micFail), 'an-err');
       };
       try { rec.start(); setListening(true); } catch (e) { setListening(false); }
     });
+  }
+
+  /* ---------- NIA AI | Nutrition Concierge corner: quick actions open the Concierge with the request ---------- */
+  var NQ = SK ? [['craving', 'Na čo máš dnes chuť?'], ['fridge', 'Čo máš v chladničke?'], ['macro', 'Zostav mi menu na deň'], ['macro', 'Dorovnaj moje makrá'], ['finish', 'Dokonči môj deň']]
+    : [['craving', 'What are you craving today?'], ['fridge', 'What\u2019s in your fridge?'], ['macro', 'Build my daily menu'], ['macro', 'Match my macros'], ['finish', 'Finish my day']];
+  function goNutrition(text, m) {
+    track('ask_nia_nutrition', { mode: m || 'craving' });
+    bubble('assistant', '<p>' + esc(SK ? 'Otváram Nutrition Concierge ✦' : 'Opening the Nutrition Concierge ✦') + '</p>');
+    var q = '?m=' + encodeURIComponent(m || 'craving') + (text ? '&q=' + encodeURIComponent(text.slice(0, 800)) : '');
+    setTimeout(function () { location.href = href(P('nutrition/')) + q; }, 450);
+  }
+  function nutritionIntro() {
+    bubble('assistant', md(SK ? 'Vitaj v **NIA AI | Nutrition Concierge** 🍽️ Napíš alebo povedz, na čo máš chuť alebo čo máš doma, a zostavím ti celý deň jedál presne na tvoje makrá. Alebo vyber:' : 'Welcome to the **NIA AI | Nutrition Concierge** 🍽️ Type or say what you feel like or what is in your fridge and I\u2019ll build your whole day of meals to your macros. Or pick one:'));
+    var wrap = d.createElement('div'); wrap.className = 'an-chips';
+    NQ.forEach(function (q) { var b = d.createElement('button'); b.type = 'button'; b.textContent = q[1]; b.addEventListener('click', function () { goNutrition('', q[0]); }); wrap.appendChild(b); });
+    elLog.appendChild(wrap); scroll(); input.focus({ preventScroll: true });
+  }
+  function route(t) {
+    if (mode === 'nutrition') { bubble('user', '<p>' + esc(t).replace(/\n/g, '<br>') + '</p>'); goNutrition(t, 'craving'); return; }
+    ask(t);
   }
 
   /* ---------- ask ---------- */

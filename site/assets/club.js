@@ -59,12 +59,17 @@
     var m = /o=([A-Za-z0-9_-]+)&k=([A-Za-z0-9_-]+)/.exec(location.hash), timer = null;
     if (!m && !DEMO) { h('<div class="cl-card"><h2>' + L('Order not found', 'Objednávku som nenašla') + '</h2><p class="muted">' + L('Open the link from your order e-mail, or write to theniaclub@gmail.com.', 'Otvor odkaz z e-mailu s objednávkou alebo napíš na theniaclub@gmail.com.') + '</p></div>'); return; }
     function load() {
-      var p = DEMO ? Promise.resolve(CFG.demo.order) : fetch('/api/shop?order=' + m[1] + '&key=' + m[2]).then(function (r) { if (!r.ok) throw 0; return r.json(); });
-      p.then(render, function () { h('<div class="cl-card"><h2>' + L('Order not found', 'Objednávku som nenašla') + '</h2><p class="muted">theniaclub@gmail.com</p></div>'); });
+      var p = DEMO ? Promise.resolve(CFG.demo.order) : fetch('/api/shop?order=' + m[1] + '&key=' + m[2]).then(function (r) { if (!r.ok) throw r.status; return r.json(); });
+      p.then(function (r) { fails = 0; render(r); }, function (st) {
+        // a missing order will not appear later: stop asking. Network or server trouble: keep the last view and retry more slowly.
+        if (st === 404 || st === 403) { stop = true; clearTimeout(timer); h('<div class="cl-card"><h2>' + L('Order not found', 'Objednávku som nenašla') + '</h2><p class="muted">' + L('Open the link from your order e-mail, or write to theniaclub@gmail.com.', 'Otvor odkaz z e-mailu s objednávkou alebo napíš na theniaclub@gmail.com.') + '</p></div>'); return; }
+        fails++; if (!root.querySelector('.cl-eb')) h('<div class="cl-card"><h2>' + L('Connection problem', 'Problém so spojením') + '</h2><p class="muted">' + L('I will try again in a moment. Your order is safe.', 'O chvíľu to skúsim znova. Tvoja objednávka je v poriadku.') + '</p></div>');
+      });
     }
     function render(r) {
       var o = r.order, st = o.status, amt = EN ? '€' + o.amount : o.amount.replace('.', ',') + ' €';
-      if (st === 'paid' && r.link) { clearTimeout(timer); ls.set('nia_club_t', null); location.href = CFG.members + '#link=' + r.link; return; }
+      if (st === 'paid' && r.link) { stop = true; clearTimeout(timer); ls.set('nia_club_t', null); location.href = CFG.members + '#link=' + r.link; return; }
+      if (st === 'paid' || st === 'cancelled') { stop = true; clearTimeout(timer); }
       var badge = st === 'paid' ? '<span class="cl-badge pd">' + L('Paid', 'Zaplatené') + '</span>' : st === 'cancelled' ? '<span class="cl-badge cx">' + L('Cancelled', 'Zrušená') + '</span>' : '<span class="cl-badge aw"><span class="cl-spin"></span> ' + L('Awaiting payment', 'Čaká na platbu') + '</span>';
       var html = '<p class="cl-eb">' + L('Order', 'Objednávka') + ' ' + esc(o.vs || '') + '</p><h1>' + esc(o.title) + '</h1><p>' + badge + '</p>';
       if (st === 'awaiting' && r.pay) {
@@ -83,7 +88,8 @@
     }
     function row(k, v) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; }
     root.addEventListener('click', function (e) { var b = e.target.closest('[data-copy]'); if (!b) return; var v = b.getAttribute('data-copy'); if (navigator.clipboard) navigator.clipboard.writeText(v).then(function () { var t = b.textContent; b.textContent = L('Copied', 'Skopírované'); setTimeout(function () { b.textContent = t; }, 1800); }); });
-    load(); if (!DEMO) { var n = 0; (function tick() { timer = setTimeout(function () { n++; if (!document.hidden) load(); tick(); }, n < 24 ? 5000 : 20000); })(); }
+    var stop = false, fails = 0;
+    load(); if (!DEMO) { var n = 0, t0 = Date.now(); (function tick() { if (stop || Date.now() - t0 > 30 * 60e3) return; timer = setTimeout(function () { n++; if (!document.hidden && !stop) load(); tick(); }, fails ? Math.min(60000, 10000 * fails) : n < 24 ? 5000 : 20000); })(); }
   }
 
   /* ---------------------------------------------------------------- members */
@@ -100,7 +106,11 @@
       return;
     }
     if (!TOKEN && !DEMO) return loginView();
-    api('GET', 'what=me').then(function (r) { ME = r.me; home(); }, function () { TOKEN = null; ls.set('nia_club_t', null); loginView(); });
+    api('GET', 'what=me').then(function (r) { ME = r.me; home(); }, function (e) {
+      // only a rejected session signs you out; a network or server hiccup keeps you signed in
+      if (e && e.status === 401) { TOKEN = null; ls.set('nia_club_t', null); return loginView(); }
+      h('<div class="cl-card"><h2>' + L('Your library is taking a moment', 'Knižnica sa práve nenačítala') + '</h2><p class="muted">' + L('This is a temporary connection problem; nothing is lost. Try again in a moment.', 'Ide o dočasný problém so spojením, nič sa nestratilo. Skús to o chvíľu znova.') + '</p><div class="cl-btns"><button class="cl-btn" onclick="location.reload()">' + L('Try again', 'Skúsiť znova') + '</button></div></div>');
+    });
   }
   function signedIn(r) { TOKEN = r.token; ls.set('nia_club_t', r.token); ME = r.me; track('club_login'); home(); }
 
@@ -144,6 +154,11 @@
     var ga = lib.filter(function (p) { return p.program; })[0];
     if (ga) html += '<div class="cl-card dk" id="cl-prog"><p class="cl-eb">Glute Architecture · ' + L('Interactive program', 'Interaktívny program') + '</p><h2 style="color:var(--on-dark)">' + L('Your <em>training</em>', 'Tvoj <em>tréning</em>') + '</h2><p class="muted">' + L('Loading…', 'Načítavam…') + '</p></div>';
     html += '<div class="cl-lib">' + lib.map(function (p) {
+      if (p.service) {
+        var live = !p.until || p.until > Date.now();
+        return '<div class="cl-card cl-prod dk"><div><p class="cl-eb">NIA AI · ' + L('Online service', 'Online služba') + '</p><h3 style="color:var(--on-dark)">' + esc(p.title) + '</h3><p class="muted">' + (live ? L('Access until ', 'Prístup do ') : L('Access ended ', 'Prístup skončil ')) + esc(fmtDate(p.until)) + '</p></div><div class="cl-btns">' +
+          '<a class="cl-btn ch sm" href="' + esc(p.url) + '">' + (live ? L('Open', 'Otvoriť') : L('Renew', 'Obnoviť')) + ' →</a></div></div>';
+      }
       return '<div class="cl-card cl-prod"><div><p class="cl-eb">E-book</p><h3>' + esc(p.title) + '</h3></div><div class="cl-btns">' +
         p.files.map(function (f) { return '<button class="cl-btn sm" data-dl="' + esc(p.id) + '" data-file="' + esc(f.id) + '">↓ ' + esc(f.label) + '</button>'; }).join('') + '</div></div>';
     }).join('') + '</div>';

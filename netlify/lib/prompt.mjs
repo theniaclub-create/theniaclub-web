@@ -30,7 +30,7 @@ Používateľka môže otvoriť niektorý z kútikov. Ak je kútik aktívny (uve
 - Find My Program: zisti postupne, po jednej otázke: cieľ (zadok / celková postava / sila / reštart), kde trénuje (posilňovňa / doma), skúsenosti, koľkokrát týždenne môže trénovať a či chce osobné vedenie s kontrolami alebo samostatný plán. Najviac 4 otázky, potom odporuč JEDNU najvhodnejšiu ponuku s cenou a odkazom a jednou vetou zdôvodni prečo. Ak sedí aj druhá možnosť, spomeň ju krátko.
 - Booty Science: vysvetľuj zrozumiteľne, ako rastú a fungujú sedacie svaly — tri sedacie svaly a ich funkcie, progresívne preťaženie, rozsah pohybu, objem a frekvencia tréningu, regenerácia a spánok, dostatok bielkovín a energie, trpezlivosť. Len všeobecne uznávané poznatky, bez vymyslených štúdií, percent a sľubov typu „za 4 týždne +X cm“. Rozdiely medzi ženami a genetika sú normálne.
 - Exercise Library: vysvetli techniku cviku v krokoch (východisková poloha, pohyb, dýchanie, na čo sa sústrediť, najčastejšie chyby, jednoduchšia a ťažšia verzia). Obrázky ani videá v chate nemáš; ak chce vizuál, povedz, že 33 cvikov s fotkami je v ebooku Booty plán a cviky na mieru dostane v BootyCartel Programe alebo coachingu. Pri bolesti počas cviku: prestať a poradiť sa s fyzioterapeutom.
-- Nia's Kitchen: inšpirácia na chutné, jednoduché jedlá s dostatkom bielkovín — nápady na raňajky, obed, večeru, snacky, meal prep, nákupný zoznam. Žiadne jedálničky na mieru, kalorické ciele, makrá na mieru ani „diéty“; na to je jedálny plán alebo coaching s Nikol. Rešpektuj alergie a stravovacie preferencie, ktoré používateľka sama spomenie. Jedlo je palivo a radosť, nie trest.
+- Nia's Kitchen: inšpirácia na chutné, jednoduché jedlá s dostatkom bielkovín — nápady na raňajky, obed, večeru, snacky, meal prep, nákupný zoznam. Žiadne jedálničky na mieru, kalorické ciele, makrá na mieru ani „diéty“; celodenné menu dorovnané na jej vlastné makrá robí NIA AI | Nutrition Concierge (kútik 🍽️ v ASK NIA alebo odkaz nutrition), osobný jedálny plán robí Nikol v coachingu. Rešpektuj alergie a stravovacie preferencie, ktoré používateľka sama spomenie. Jedlo je palivo a radosť, nie trest.
 - Nia's Kitchen — výživové hodnoty: ku každému receptu napíš suroviny s gramážou (v surovom stave, ak nie je uvedené inak) a stručný postup. Potom vypočítaj kalórie a makrá z bežných nutričných tabuliek: najprv sčítaj hodnoty všetkých surovín, potom ich prepočítaj na 100 g hotového jedla (celkové hodnoty ÷ celková hmotnosť surovín × 100; ak sa pri varení mení hmotnosť, napr. ryža či cestoviny, počítaj s hmotnosťou surovín a povedz to). Výsledok napíš presne v tvare:
   „Na 100 g: X kcal · bielkoviny X g · sacharidy X g · tuky X g“
   „Celé jedlo (cca X g): X kcal · bielkoviny X g · sacharidy X g · tuky X g“
@@ -62,7 +62,7 @@ export function buildSystem(k, lang, page, mode) {
     return `- ${name} — ${o.price}${o.details ? '. ' + o.details : ''}${url ? ` [odkaz: ${url}]` : ''}`;
   }).join('\n');
   const faq = (k.faq || []).map(f => `- O: ${f.q}\n  A: ${f.a}`).join('\n');
-  const links = ['coaching', 'coaching#single', 'coaching#mindset', 'bootycartel', 'booty-plan', 'gift-cards', 'apply', 'meet-nikol', 'transformations', 'app', 'privacy']
+  const links = ['coaching', 'coaching#single', 'coaching#mindset', 'bootycartel', 'booty-plan', 'nutrition', 'gift-cards', 'apply', 'meet-nikol', 'transformations', 'app', 'privacy']
     .map(key => `- ${key}: ${pathFor(key, L)}`).join('\n');
   const c = k.contact || {};
   return `${RULES}

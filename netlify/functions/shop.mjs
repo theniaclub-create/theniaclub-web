@@ -7,6 +7,7 @@ import { payBySquare } from '../lib/bysquare.mjs';
 import { qrSvg } from '../lib/qr.mjs';
 import { orderMail, send, mailReady } from '../lib/mail.mjs';
 import { stripeEnabled, createCheckout } from '../lib/stripe.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/shop' };
 
@@ -18,7 +19,7 @@ function payInfo(o) {
   return { iban: BANK.ibanPretty, ibanRaw: BANK.iban, bic: BANK.bic, recipient: 'Nikol Klimová', vs: o.vs, amount: o.amount, note, qr: qrSvg(code) };
 }
 
-export default async (req, context) => {
+export default observe('shop', async (req, context) => {
   if (!originAllowed(req)) return json(403, { error: 'forbidden' });
   const url = new URL(req.url);
   try {
@@ -73,4 +74,4 @@ export default async (req, context) => {
     console.error('shop error', e?.message);
     return json(e?.message === 'too_large' ? 413 : 500, { error: 'server' });
   }
-};
+});

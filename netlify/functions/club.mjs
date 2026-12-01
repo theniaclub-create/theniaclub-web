@@ -8,6 +8,7 @@ import {
 } from '../lib/club.mjs';
 import { recoverMail, send, mailReady } from '../lib/mail.mjs';
 import program from '../lib/programs/glute-architecture.mjs';
+import { observe } from '../lib/obs.mjs';
 
 export const config = { path: '/api/club' };
 const PROGRAMS = { 'glute-architecture': program };
@@ -78,7 +79,7 @@ function report(workouts, checks) {
 
 async function loadAll(prefix) { const out = []; for (const k of await listKeys(prefix)) { const v = await get(k); if (v) out.push(v); } return out; }
 
-export default async (req, context) => {
+export default observe('club', async (req, context) => {
   if (!originAllowed(req)) return json(403, { error: 'forbidden' });
   const url = new URL(req.url);
   const ipH = await hashIp(clientIp(req, context));
@@ -100,7 +101,8 @@ export default async (req, context) => {
       if (what === 'export') {
         const orders = (await loadAll('o/')).filter(o => o.cid === c.id).map(publicOrder);
         const { codeKey, ...account } = c;
-        const body = JSON.stringify({ exportedAt: new Date().toISOString(), account, orders, workouts: await loadAll(`w/${c.id}/`), readiness: await loadAll(`r/${c.id}/`) }, null, 1);
+        const nutrition = { profile: await get(`n/${c.id}/prof`), plans: await loadAll(`n/${c.id}/plan/`), recipes: await loadAll(`n/${c.id}/book/`), list: await get(`n/${c.id}/list`) };
+        const body = JSON.stringify({ exportedAt: new Date().toISOString(), account, orders, workouts: await loadAll(`w/${c.id}/`), readiness: await loadAll(`r/${c.id}/`), nutrition }, null, 1);
         return new Response(body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'content-disposition': 'attachment; filename="theniaclub-moje-data.json"', 'cache-control': 'no-store' } });
       }
       return json(400, { error: 'what' });
@@ -182,4 +184,4 @@ export default async (req, context) => {
     console.error('club error', e?.message);
     return json(e?.message === 'too_large' ? 413 : 500, { error: 'server' });
   }
-};
+});
