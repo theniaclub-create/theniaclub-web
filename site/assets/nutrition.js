@@ -349,7 +349,7 @@
     }, function (e) {
       delete detailsPending[key];
       var slot = root.querySelector('.nc-card[data-mi="' + mi + '"] [data-details-slot]');
-      if (slot) slot.innerHTML = '<p class="muted">' + (ERR[e.code] || ERR.server) + ' <button class="cl-link" data-act="details-retry">' + L('Try again', 'Skúsiť znova') + '</button></p>';
+      if (slot) slot.innerHTML = '<p class="muted">' + (ERR[e.code] || ERR.server) + (e.data && e.data.ref ? ' <small>[' + esc(String(e.code || '') + ' · ' + e.data.ref) + ']</small>' : '') + ' <button class="cl-link" data-act="details-retry">' + L('Try again', 'Skúsiť znova') + '</button></p>';
     });
   }
   function redrawMeal(mi) {

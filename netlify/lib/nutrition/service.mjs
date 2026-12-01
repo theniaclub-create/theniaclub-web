@@ -54,6 +54,25 @@ export function cleanProfile(b) {
   return p;
 }
 
+// Read recipe text from a model answer: tolerant of other key names, objects instead of strings,
+// and an answer cut off mid-way (the finished steps are still used).
+export function readDetails(raw) {
+  const j = parseJson(raw) || {};
+  const pick = (...ks) => { for (const k of ks) if (j[k] != null) return j[k]; };
+  const txt = x => typeof x === 'string' ? x : x && typeof x === 'object' ? (x.text || x.step || x.popis || x.krok || Object.values(x).find(v => typeof v === 'string') || '') : '';
+  let steps = pick('steps', 'kroky', 'postup', 'instructions');
+  steps = Array.isArray(steps) ? steps.map(txt) : typeof steps === 'string' ? steps.split(/\n+|(?<=\.)\s+(?=\d+[.)]\s)/) : [];
+  if (!steps.filter(Boolean).length) {           // cut-off JSON: take the finished strings after "steps"
+    const m = String(raw || '').match(/"(?:steps|kroky|postup)"\s*:\s*\[([\s\S]*)/);
+    if (m) steps = [...m[1].split(']')[0].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(x => { try { return JSON.parse('"' + x[1] + '"'); } catch { return x[1]; } });
+  }
+  steps = steps.map(x => String(x || '').replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
+  if (!steps.length) return null;
+  const sw = pick('swaps', 'alternativy', 'alternatívy', 'zameny', 'zámeny');
+  const steps5 = steps.slice(0, 5).map(x => x.slice(0, 240)); while (steps5.length < 5) steps5.push('');
+  return { steps: steps5, swaps: (Array.isArray(sw) ? sw.map(txt) : []).filter(Boolean).slice(0, 3).map(x => String(x).slice(0, 100)), tip: String(txt(pick('tip', 'nia_tip', 'NIA_TIP')) || '').slice(0, 300) };
+}
+
 export function makeService(S) {
   const K = cid => ({ prof: `n/${cid}/prof`, plan: id => `n/${cid}/plan/${id}`, plans: `n/${cid}/plan/`, book: id => `n/${cid}/book/${id}`, books: `n/${cid}/book/`, list: `n/${cid}/list` });
 
@@ -281,9 +300,14 @@ export function makeService(S) {
     const m = plan.meals[num(body.mi, 0, 9)]; if (!m) throw new NError('meal');
     if (m.details && !body.force) return { details: m.details };
     const prof = (await getProfile(cid)) || {};
-    const j = parseJson(await S.ai(detailsPrompt(plan.lang || lang), detailsUser(m, plan.lang || lang, prof), { maxTokens: 700, timeoutMs: 9000 }));
-    if (!j || !Array.isArray(j.steps)) throw new NError('ai_bad');
-    m.details = { steps: j.steps.slice(0, 5).map(s => str(s, 240)), swaps: (Array.isArray(j.swaps) ? j.swaps : []).slice(0, 3).map(s => str(s, 100)), tip: str(j.tip, 300) };
+    const raw = await S.ai(detailsPrompt(plan.lang || lang), detailsUser(m, plan.lang || lang, prof), { maxTokens: 1400, timeoutMs: 9000 });
+    const d = readDetails(raw);
+    if (!d) {
+      const ref = 'no_steps: ' + String(raw || '(empty)').replace(/\s+/g, ' ').slice(0, 70);
+      console.error(JSON.stringify({ event: 'nutrition_details_bad', ref }));
+      throw new NError('ai_bad', { ref });
+    }
+    m.details = d;
     while (m.details.steps.length < 5) m.details.steps.push('');
     await savePlan(cid, plan);
     return { details: m.details };
