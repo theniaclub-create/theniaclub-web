@@ -95,6 +95,22 @@ async function check(req, context) {
       out.anthropic[name] = r.ok ? 'ok' : `${r.status} ${type}`;
     } catch { out.anthropic[name] = 'unreachable'; }
   }
+  // ?check=msg also sends one tiny real message (a few tokens) to test the chat call itself
+  if (new URL(req.url).searchParams.get('check') === 'msg') {
+    out.message = {};
+    for (const [name, headers] of Object.entries(variants)) {
+      try {
+        const r = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST', headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: 'user', content: 'Ahoj' }] }),
+        });
+        let info = '';
+        if (!r.ok) { try { const e = (await r.json()).error; info = `${e.type}: ${String(e.message).slice(0, 160)}`; } catch { /* ignore */ } }
+        out.message[name] = r.ok ? 'ok' : `${r.status} ${info}`;
+      } catch { out.message[name] = 'unreachable'; }
+    }
+    try { await getKnowledge(); out.store = 'ok'; } catch (e) { out.store = 'error: ' + String(e && e.message).slice(0, 120); }
+  }
   return json(200, out, { 'cache-control': 'no-store' });
 }
 
@@ -156,7 +172,8 @@ export default async (req, context) => {
         headers: { 'content-type': 'application/json', ...auth },
         body: body2,
       });
-      if ((upstream.status !== 401 && upstream.status !== 403) || i === authVariants.length - 1) break;
+      // try the next auth/version variant on any client error except rate limits
+      if (upstream.ok || upstream.status === 429 || upstream.status >= 500 || i === authVariants.length - 1) break;
       try { await upstream.body?.cancel(); } catch { /* ignore */ }
     }
   } catch (e) {
