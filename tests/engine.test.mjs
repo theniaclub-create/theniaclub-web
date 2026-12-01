@@ -76,3 +76,25 @@ test('solve one meal to a meal target', () => {
   console.log('lunch', out.map(i => i.id + ' ' + i.g).join(', '), Math.round(s.kcal), s.p.toFixed(1), s.f.toFixed(1), s.c.toFixed(1));
   assert.ok(Math.abs(s.kcal - 450) < 40 && Math.abs(s.p - 40) < 5);
 });
+
+test('safety: personal floor from resting energy, not only the fixed 1200 kcal', async () => {
+  const { checkTargets, energy } = await import('../netlify/lib/nutrition/engine.mjs');
+  const prof = { sex: 'female', weight: 80, height: 178, age: 28, activity: 'mid' };
+  const e = energy(prof);
+  assert.ok(e.bmr > 1600 && e.bmr < 1700, 'Mifflin-St Jeor for 80 kg / 178 cm / 28 y ≈ 1641 kcal');
+  const r = checkTargets({ kcal: 1300, p: 120, f: 45, c: 105 }, prof);
+  assert.equal(r.ok, false); assert.equal(r.issues.find(i => i.level === 'block').code, 'kcal_below_bmr');
+  assert.ok(checkTargets({ kcal: 1300, p: 120, f: 45, c: 105 }, { sex: 'female' }).ok, 'without age/height only the fixed minimum applies');
+});
+test('safety: no deficit in pregnancy, breastfeeding, eating-disorder history or under 18', async () => {
+  const { checkTargets } = await import('../netlify/lib/nutrition/engine.mjs');
+  const base = { sex: 'female', weight: 62, height: 166, age: 30, activity: 'mid' };
+  for (const flag of [{ pregnant: true }, { breastfeeding: true }, { edHistory: true }, { age: 16 }]) {
+    const r = checkTargets({ kcal: 1600, p: 110, f: 55, c: 165 }, { ...base, ...flag, rate: -0.5 });
+    assert.equal(r.ok, false); assert.ok(r.issues.some(i => i.code === 'no_deficit'));
+  }
+  assert.ok(checkTargets({ kcal: 2200, p: 110, f: 70, c: 285 }, { ...base, pregnant: true }).ok, 'maintenance is fine');
+  const d = checkTargets({ kcal: 1450, p: 110, f: 50, c: 140 }, base);
+  assert.ok(d.issues.some(i => i.code === 'deficit_large'), 'a deficit over 25 % is flagged');
+  assert.ok(checkTargets({ kcal: 1900, p: 110, f: 60, c: 230 }, { ...base, medical: true }).issues.some(i => i.code === 'medical'));
+});

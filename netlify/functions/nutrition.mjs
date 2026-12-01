@@ -8,6 +8,10 @@ import { makeService, publicFoods, NError, MODES } from '../lib/nutrition/servic
 import { claude } from '../lib/nutrition/ai.mjs';
 import { LIMITS } from '../lib/nutrition/engine.mjs';
 import { observe, clean } from '../lib/obs.mjs';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { logAi } from '../lib/ailog.mjs';
+
+const REQ = new AsyncLocalStorage();   // which member and feature an AI call belongs to (for the cost ledger)
 
 export const config = { path: '/api/nutrition' };
 export const PRODUCT = 'nutrition-concierge';
@@ -21,7 +25,10 @@ export function access(c) {
   return until > Date.now() ? { since: p.at, until } : { since: p.at, until, expired: true };
 }
 
-const svc = makeService({ get, put, del, listKeys, ai: (s, u, o) => claude(s, u, o) });
+const svc = makeService({ get, put, del, listKeys, ai: (s, u, o) => {
+  const ctx = REQ.getStore() || {};
+  return claude(s, u, { ...o, onUsage: usage => logAi(ctx.feature || 'nutrition', ctx.cid, usage) });
+} });
 const AI_CAP = { plan: 30, ai: 150 };   // per member per day
 
 export default observe('nutrition', async (req, context) => {
@@ -30,6 +37,8 @@ export default observe('nutrition', async (req, context) => {
   try {
     const c = await customerFromReq(req);
     if (!c) return json(401, { error: 'auth' });
+    const ctx = { cid: c.id, feature: 'nutrition.' + (url.searchParams.get('what') || 'state') };
+    REQ.enterWith(ctx);
     const acc = access(c);
     if (!acc) return json(403, { error: 'not_owned' });
     if (acc.expired) return json(403, { error: 'expired', until: acc.until });
@@ -54,6 +63,7 @@ export default observe('nutrition', async (req, context) => {
     if (req.method !== 'POST') return json(405, { error: 'method' });
     const b = await readJson(req, 40000);
     const action = String(b.action || '').slice(0, 20);
+    ctx.feature = 'nutrition.' + action.replace(/[^a-z-]/g, '');
     const usesAi = { plan: 'plan', replace: 'plan', 'parse-eaten': 'plan', details: 'ai' }[action];
     if (usesAi) {
       const n = await bump(`nu/${usesAi}/${c.id}/${today()}`);

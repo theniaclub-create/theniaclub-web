@@ -36,13 +36,28 @@ export const LIMITS = {
   maxLossPerWeek: 1.0,       // kg
 };
 // Validates targets. Returns { ok, targets (normalised), issues: [{level:'block'|'warn', code, …}] }
+// Estimated resting (BMR, Mifflin-St Jeor) and daily energy use. Needs age, height and weight; otherwise null.
+const ACT = { low: 1.4, mid: 1.55, high: 1.725 };
+export function energy(prof = {}) {
+  const w = +prof.weight, h = +prof.height, a = +prof.age;
+  if (!(w >= 30 && w <= 300 && h >= 120 && h <= 230 && a >= 14 && a <= 100)) return null;
+  const bmr = 10 * w + 6.25 * h - 5 * a + (prof.sex === 'male' ? 5 : -161);
+  return { bmr, tdee: bmr * (ACT[prof.activity] || ACT.mid) };
+}
 export function checkTargets(t, prof = {}) {
   const sex = prof.sex === 'male' ? 'male' : 'female';
   const tg = { kcal: Math.round(+t.kcal || 0), p: r1(+t.p || 0), f: r1(+t.f || 0), c: r1(+t.c || 0) };
   const issues = [];
   if (!(tg.kcal > 0 && tg.p > 0 && tg.f > 0 && tg.c >= 0)) issues.push({ level: 'block', code: 'missing' });
-  const min = LIMITS.minKcal[sex];
-  if (tg.kcal && tg.kcal < min) issues.push({ level: 'block', code: 'kcal_low', min, safer: min });
+  // The fixed minimum is only the last line of defence. With age, height and weight the floor is her own
+  // estimated resting energy (Mifflin-St Jeor), and some situations rule out a deficit altogether.
+  const e = energy(prof);
+  const min = Math.max(LIMITS.minKcal[sex], e ? Math.round(e.bmr / 10) * 10 : 0);
+  if (tg.kcal && tg.kcal < min) issues.push({ level: 'block', code: e && min > LIMITS.minKcal[sex] ? 'kcal_below_bmr' : 'kcal_low', min, safer: min });
+  const noDeficit = prof.pregnant ? 'pregnancy' : prof.breastfeeding ? 'breastfeeding' : prof.edHistory ? 'ed_history' : (prof.age && prof.age < 18) ? 'minor' : null;
+  if (noDeficit && ((+prof.rate || 0) < 0 || (e && tg.kcal && tg.kcal < e.tdee * 0.95))) issues.push({ level: 'block', code: 'no_deficit', why: noDeficit, safer: e ? Math.round(e.tdee / 10) * 10 : null });
+  else if (e && tg.kcal && tg.kcal < e.tdee * 0.75) issues.push({ level: 'warn', code: 'deficit_large', tdee: Math.round(e.tdee / 10) * 10, pct: Math.round((1 - tg.kcal / e.tdee) * 100) });
+  if (prof.medical) issues.push({ level: 'warn', code: 'medical' });
   if (tg.kcal > LIMITS.maxKcal) issues.push({ level: 'block', code: 'kcal_high', max: LIMITS.maxKcal });
   const fromMacros = Math.round(4 * tg.p + 4 * tg.c + 9 * tg.f);
   if (tg.kcal && Math.abs(fromMacros - tg.kcal) / tg.kcal > 0.08) issues.push({ level: 'warn', code: 'macro_mismatch', fromMacros, kcal: tg.kcal });

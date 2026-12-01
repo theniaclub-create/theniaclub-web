@@ -9,7 +9,7 @@ import shop from '../netlify/functions/shop.mjs';
 import healthAdmin from '../netlify/functions/health-admin.mjs';
 import clubAdmin from '../netlify/functions/club-admin.mjs';
 const FN = { '/api/nutrition': nutrition, '/api/club': club, '/api/shop': shop, '/api/health-admin': healthAdmin, '/api/club-admin': clubAdmin };
-import { ensureCustomer, newSession, fulfil } from '../netlify/lib/club.mjs';
+import { ensureCustomer, newSession, fulfil, put } from '../netlify/lib/club.mjs';
 import { fridgeAnswer } from './fixtures/fridge-day.mjs';
 
 process.env.ANTHROPIC_API_KEY = 'sk-ant-dev-' + 'x'.repeat(40);
@@ -45,6 +45,9 @@ globalThis.fetch = async (url, o) => {
 
 const c = await ensureCustomer('lucia@example.com', 'Lucia Nováková', 'sk');
 await fulfil({ id: 'dev1', vs: '26000001', product: 'nutrition-concierge', amount: '19.90', email: c.email, name: c.name, lang: 'sk', status: 'awaiting', method: 'transfer', createdAt: Date.now() }, 'dev');
+await fulfil({ id: 'dev2', vs: '26000002', product: 'glute-architecture', amount: '69', email: c.email, name: c.name, lang: 'sk', status: 'awaiting', method: 'transfer', createdAt: Date.now() }, 'dev');
+for (const [i, d] of [['devwk0001', 'A'], ['devwk0002', 'B']].entries()) await put(`w/${c.id}/${d[0]}`, { id: d[0], day: d[1], week: 1, sets: {}, swaps: {}, notes: {}, done: true, doneAt: Date.now() - (3 - i) * 864e5, startedAt: Date.now() - (3 - i) * 864e5 });
+await put(`n/${c.id}/prof`, { targets: { kcal: 1800, p: 130, f: 60, c: 185 } });
 const TOKEN = await newSession(c.id);
 fs.writeFileSync('/tmp/nia-token', TOKEN);
 

@@ -7,7 +7,7 @@ let lastGood = 0;   // auth variant that last worked in this warm instance
 const MODEL = () => process.env.NUTRITION_MODEL || process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
 
 // One Messages API call, non-streaming, with the same key/version fallbacks as ASK NIA.
-export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000 } = {}) {
+export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000, onUsage } = {}) {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim();
   if (!key) { const e = new Error('not_configured'); e.code = 'not_configured'; throw e; }
   const ws = (process.env.ANTHROPIC_WORKSPACE_ID || '').trim();
@@ -31,6 +31,7 @@ export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000 
     }
     if (!r.ok) { const e = new Error('upstream_' + r.status); e.code = r.status === 429 || r.status === 529 ? 'busy' : 'upstream'; throw e; }
     const j = await r.json();
+    if (onUsage) await onUsage(j.usage);
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
     if (j.stop_reason === 'max_tokens') console.error(JSON.stringify({ event: 'ai_max_tokens', len: text.length }));
     return text;

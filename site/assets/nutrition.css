@@ -270,3 +270,22 @@
 }
 @media (min-width:761px){.nc-tabs{top:90px}}
 @media print{.site-head,.nc-tabs,.nc-comp,.nc-acts,.nc-dash-acts,.tabbar,.an-fab,footer{display:none!important}.nc{padding:0}}
+/* COOK WITH NIA */
+.nc-cookb{margin:0 0 12px}
+html.nc-cooking{overflow:hidden}
+html.nc-cooking .tabbar,html.nc-cooking .an-fab{display:none!important}
+.nc-cook{position:fixed;inset:0;z-index:90;background:var(--ivory,#F7F2EB);overflow:auto;-webkit-overflow-scrolling:touch}
+.nc-cook-in{max-width:640px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top,0px)) 22px calc(20px + env(safe-area-inset-bottom,0px))}
+.nc-cook-top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.nc-cook-sp{display:flex;gap:8px;align-items:center;font-size:14px;min-height:44px;cursor:pointer}
+.nc-cook-sp input{width:20px;height:20px;accent-color:var(--burgundy)}
+.nc-cook-bar{height:4px;border-radius:4px;background:var(--line-l);margin:8px 0 28px;overflow:hidden}
+.nc-cook-bar i{display:block;height:100%;background:var(--burgundy);transition:width .4s ease}
+.nc-cook-b{flex:1}
+.nc-cook-b h2{font-size:clamp(28px,7vw,40px);line-height:1.1;margin:0 0 10px}
+.nc-cook-t{font-family:var(--display);font-size:clamp(24px,6.2vw,32px);line-height:1.35;margin:6px 0 24px;color:var(--ink)}
+.nc-cook-tm{display:flex;align-items:center;gap:16px;padding:16px 18px;border:1px solid var(--line-l);border-radius:18px;background:#fff}
+.nc-cook-tm b{font:600 30px/1 var(--body);font-variant-numeric:tabular-nums;min-width:4.2ch}
+.nc-cook-nav{display:grid;grid-template-columns:1fr 1.6fr;gap:12px;margin-top:28px}
+.nc-cook-nav .cl-btn{min-height:56px;font-size:15px}
+@media (prefers-reduced-motion:reduce){.nc-cook-bar i{transition:none}}

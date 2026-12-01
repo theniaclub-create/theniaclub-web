@@ -150,7 +150,7 @@ export function publicCustomer(c) {
     files: PRODUCTS[k].files.map(f => ({ id: f.id, label: f.label })),
     ...(PRODUCTS[k].service ? { service: true, url: PRODUCTS[k].page[c.lang === 'en' ? 'en' : 'sk'], urls: PRODUCTS[k].page, until: v.until || v.at + (PRODUCTS[k].days || 90) * 864e5 } : {}),
   }));
-  return { name: (c.name || '').split(' ')[0], email: c.email, lang: c.lang, library, consent: c.consent || {} };
+  return { name: (c.name || '').split(' ')[0], email: c.email, lang: c.lang, library, consent: c.consent || {}, prefs: c.prefs || {} };
 }
 
 // signed, short-lived download URL for a purchased PDF
@@ -176,7 +176,7 @@ export { hmac };
 // GDPR erase: account, code, sessions, links, training and nutrition data. Paid orders stay (accounting duty),
 // stripped of the account link.
 export async function deleteCustomer(c) {
-  const keys = [...await listKeys(`w/${c.id}/`), ...await listKeys(`r/${c.id}/`), ...await listKeys(`n/${c.id}/`)];
+  const keys = [...await listKeys(`w/${c.id}/`), ...await listKeys(`r/${c.id}/`), ...await listKeys(`n/${c.id}/`), ...await listKeys(`d/${c.id}/`)];
   for (const k of keys) await del(k);
   for (const pre of ['t/', 'm/']) for (const k of await listKeys(pre)) { const v = await get(k); if (v && v.id === c.id) await del(k); }
   if (c.codeKey) await del('k/' + c.codeKey);

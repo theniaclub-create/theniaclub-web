@@ -30,6 +30,9 @@ function openMenu(){ if(!menu)return; lastFocus=d.activeElement; menu.classList.
 function closeMenu(){ if(!menu)return; menu.classList.remove('open'); menu.setAttribute('inert',''); menu.setAttribute('aria-hidden','true'); opener&&opener.setAttribute('aria-expanded','false'); d.body.classList.remove('locked'); lastFocus&&lastFocus.focus&&lastFocus.focus(); }
 opener&&opener.addEventListener('click',openMenu);
 d.querySelectorAll('.tb-menu').forEach(function(b){b.addEventListener('click',openMenu)});
+/* tab bar: Train goes to the member area once she has signed in; NIA AI opens the assistant */
+try{if(localStorage.getItem('nia_club_t'))d.querySelectorAll('.tb-train[data-members]').forEach(function(a){a.href=a.getAttribute('data-members')})}catch(e){}
+d.querySelectorAll('.tb-nia').forEach(function(b){b.addEventListener('click',function(){var f=d.querySelector('.an-fab');if(f)f.click();else location.href=b.getAttribute('data-fallback')})});
 d.querySelectorAll('.menu-close').forEach(function(b){b.addEventListener('click',closeMenu)});
 d.addEventListener('keydown',function(e){
   if(!menu||!menu.classList.contains('open'))return;
