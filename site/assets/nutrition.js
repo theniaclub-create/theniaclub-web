@@ -179,6 +179,10 @@
   function issueText(i) {
     var T = {
       kcal_low: L('A daily target of ' + i.min + ' kcal or less is below what I can safely plan. I suggest at least ' + i.safer + ' kcal; for a lower target talk to a doctor or dietitian.', 'Denný cieľ pod ' + i.min + ' kcal je pod bezpečnou hranicou, takéto menu nezostavím. Navrhujem aspoň ' + i.safer + ' kcal; pri nižšom cieli sa poraď s lekárom alebo nutričným terapeutom.'),
+      kcal_below_bmr: L('From your age, height and weight your body needs about ' + i.min + ' kcal a day just at rest. I don’t plan below that; for a lower target talk to a doctor or dietitian.', 'Podľa tvojho veku, výšky a hmotnosti potrebuje telo len v pokoji približne ' + i.min + ' kcal denne. Pod túto hranicu jedálniček nezostavím; nižší cieľ konzultuj s lekárom alebo nutričným terapeutom.'),
+      no_deficit: L({ pregnancy: 'During pregnancy', breastfeeding: 'While breastfeeding', ed_history: 'With an eating disorder in your history', minor: 'Under 18' }[i.why] + ' I don’t plan a calorie deficit. ' + (i.safer ? 'I can plan around ' + i.safer + ' kcal, your estimated daily need. ' : '') + 'Please agree any weight goal with your doctor.', { pregnancy: 'V tehotenstve', breastfeeding: 'Počas dojčenia', ed_history: 'Pri poruche príjmu potravy v minulosti', minor: 'Pod 18 rokov' }[i.why] + ' kalorický deficit neplánujem. ' + (i.safer ? 'Môžem plánovať okolo ' + i.safer + ' kcal, čo je tvoja odhadovaná denná potreba. ' : '') + 'Akýkoľvek cieľ s hmotnosťou prosím konzultuj s lekárom.'),
+      deficit_large: L('This is about ' + i.pct + ' % below your estimated daily need (' + i.tdee + ' kcal). A smaller deficit is easier to keep and protects muscle and energy.', 'To je približne o ' + i.pct + ' % menej, než je tvoja odhadovaná denná potreba (' + i.tdee + ' kcal). Menší deficit sa ľahšie drží a chráni svaly aj energiu.'),
+      medical: L('With a health condition, please check your targets with your doctor or a dietitian. NIA plans food, not treatment.', 'Pri zdravotnom ochorení si ciele prosím over s lekárom alebo nutričným terapeutom. NIA plánuje jedlo, nie liečbu.'),
       kcal_high: L('That target is higher than I can plan here.', 'Taký vysoký cieľ tu nezostavím.'),
       macros_too_low: L('Your protein, fat and carbs add up to only ' + i.fromMacros + ' kcal, below the safe minimum of ' + i.min + ' kcal.', 'Bielkoviny, tuky a sacharidy spolu dávajú len ' + i.fromMacros + ' kcal, čo je pod bezpečným minimom ' + i.min + ' kcal.'),
       macro_mismatch: L('Your macros give ' + i.fromMacros + ' kcal (4 / 9 / 4 kcal per gram) but your calorie target is ' + i.kcal + ' kcal. I plan to the macros and calories as close as I can; adjust the numbers in your profile so they match.', 'Tvoje makrá dávajú ' + i.fromMacros + ' kcal (4 / 9 / 4 kcal na gram), ale kalorický cieľ je ' + i.kcal + ' kcal. Menu priblížim čo najviac, no čísla v profile si prosím zosúlaď.'),
@@ -258,6 +262,46 @@
       '<span><span class="nc-sl">' + esc(SLOT[m.slot] || m.slot) + (m.locked ? ' <span class="lk">🔒</span>' : '') + '</span><span class="nc-nm">' + esc(m.name) + '</span><span class="nc-mm">' + fmt(t.kcal) + ' kcal · ' + L('P', 'B') + ' ' + fmt(t.p) + ' g · ' + m.time + ' min</span></span>' +
       '<span class="nc-chev" aria-hidden="true">⌄</span></summary>' + (open ? recipe(m, { kind: 'plan', mi: i }) : '') + '</details>';
   }
+  var COOK = {}, COOKN = 0;
+  /* COOK WITH NIA: full-screen, one step at a time, timers found in the step text, optional read-aloud, screen kept awake */
+  var CK = null;
+  function cookMin(t) { var m = String(t).match(/(\d+(?:[.,]\d+)?)\s*(?:[-–]\s*(\d+)\s*)?(min|minút|minúty|minutes|minute|mins)\b/i); if (!m) return 0; var v = Number((m[2] || m[1]).replace(',', '.')); return v > 0 && v <= 240 ? v : 0; }
+  function cookOpen(key) {
+    var r = COOK[key]; if (!r) return;
+    CK = { r: r, i: -1, speak: false, timer: null, left: 0, lock: null, el: d.createElement('div') };
+    CK.el.className = 'nc-cook'; CK.el.setAttribute('role', 'dialog'); CK.el.setAttribute('aria-modal', 'true'); CK.el.setAttribute('aria-label', L('Cook with NIA', 'Variť s NIA'));
+    d.body.appendChild(CK.el); d.documentElement.classList.add('nc-cooking');
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (CK) CK.lock = l; }, function () {}); } catch (e) {}
+    cookDraw(); track('cook_open');
+  }
+  function cookClose() { if (!CK) return; clearInterval(CK.timer); try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} try { CK.lock && CK.lock.release(); } catch (e) {} CK.el.remove(); d.documentElement.classList.remove('nc-cooking'); CK = null; }
+  function cookSay(t) { if (!CK || !CK.speak || !window.speechSynthesis) return; try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = EN ? 'en-GB' : 'sk-SK'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) {} }
+  function mmss(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function cookDraw() {
+    var r = CK.r, n = r.steps.length, i = CK.i, body;
+    if (i < 0) body = '<p class="cl-eb">' + L('Before you start', 'Skôr než začneš') + '</p><h2>' + esc(r.name) + '</h2><p class="muted">' + (r.serv > 1 ? L('Amounts for ' + r.serv + ' portions, raw weight.', 'Množstvá na ' + r.serv + ' porcie, v surovom stave.') : L('Amounts for 1 portion, raw weight.', 'Množstvá na 1 porciu, v surovom stave.')) + '</p><ul class="nc-ing">' + r.items.map(function (it) { return '<li><span>' + esc(it.n) + '</span><span class="g">' + fmt(it.g * r.serv) + ' g</span></li>'; }).join('') + '</ul>';
+    else if (i >= n) body = '<p class="cl-eb">' + L('Done', 'Hotovo') + '</p><h2>' + L('Enjoy your meal.', 'Dobrú chuť.') + '</h2>' + (r.tip ? '<div class="nc-tip"><b>NIA TIP</b>' + esc(r.tip) + '</div>' : '');
+    else { var mins = cookMin(r.steps[i]); body = '<p class="cl-eb">' + L('Step ', 'Krok ') + (i + 1) + ' / ' + n + '</p><p class="nc-cook-t">' + esc(r.steps[i]) + '</p>' + (mins ? '<div class="nc-cook-tm"><b id="nc-ck-left">' + (CK.left ? mmss(CK.left) : mmss(mins * 60)) + '</b><button type="button" class="cl-btn gh sm" data-ck="timer" data-min="' + mins + '">' + (CK.timer ? L('Stop timer', 'Zastaviť') : L('Start ' + mins + ' min timer', 'Spustiť ' + fmt(mins) + ' min')) + '</button></div>' : ''); }
+    CK.el.innerHTML = '<div class="nc-cook-in"><div class="nc-cook-top"><button type="button" class="cl-link" data-ck="close">' + L('Close', 'Zavrieť') + '</button>' + (window.speechSynthesis ? '<label class="nc-cook-sp"><input type="checkbox" data-ck="speak"' + (CK.speak ? ' checked' : '') + '> ' + L('Read aloud', 'Čítať nahlas') + '</label>' : '') + '</div>' +
+      '<div class="nc-cook-bar" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, Math.min(n, i + 1)) / n * 100) + '%"></i></div><div class="nc-cook-b" aria-live="polite">' + body + '</div>' +
+      '<div class="nc-cook-nav"><button type="button" class="cl-btn gh" data-ck="prev"' + (i < 0 ? ' disabled' : '') + '>← ' + L('Back', 'Späť') + '</button>' + (i >= n ? '<button type="button" class="cl-btn" data-ck="close">' + L('Finish', 'Dokončiť') + '</button>' : '<button type="button" class="cl-btn" data-ck="next">' + (i < 0 ? L('Start cooking', 'Začať variť') : L('Next', 'Ďalej')) + ' →</button>') + '</div></div>';
+    var f = CK.el.querySelector('[data-ck=next],[data-ck=close]'); if (f) f.focus({ preventScroll: true });
+  }
+  d.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-cook]'); if (c) { e.preventDefault(); return cookOpen(c.getAttribute('data-cook')); }
+    var b = e.target.closest('[data-ck]'); if (!b || !CK || b.tagName === 'INPUT') return;
+    var k = b.getAttribute('data-ck');
+    if (k === 'close') return cookClose();
+    if (k === 'next' || k === 'prev') { clearInterval(CK.timer); CK.timer = null; CK.left = 0; CK.i = Math.max(-1, Math.min(CK.r.steps.length, CK.i + (k === 'next' ? 1 : -1))); cookDraw(); if (CK.i >= 0 && CK.i < CK.r.steps.length) cookSay(CK.r.steps[CK.i]); return; }
+    if (k === 'timer') {
+      if (CK.timer) { clearInterval(CK.timer); CK.timer = null; CK.left = 0; return cookDraw(); }
+      CK.left = Math.round(Number(b.getAttribute('data-min')) * 60);
+      CK.timer = setInterval(function () { if (!CK) return; CK.left--; var el = d.getElementById('nc-ck-left'); if (el) el.textContent = mmss(Math.max(0, CK.left)); if (CK.left <= 0) { clearInterval(CK.timer); CK.timer = null; try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (er) {} var was = CK.speak; CK.speak = true; cookSay(L('Time is up.', 'Čas vypršal.')); CK.speak = was; cookDraw(); } }, 1000);
+      cookDraw();
+    }
+  });
+  d.addEventListener('change', function (e) { if (CK && e.target.matches('[data-ck=speak]')) { CK.speak = e.target.checked; if (CK.speak && CK.i >= 0 && CK.i < CK.r.steps.length) cookSay(CK.r.steps[CK.i]); } });
+  d.addEventListener('keydown', function (e) { if (!CK) return; if (e.key === 'Escape') cookClose(); });
   function recipe(m, ctx) {
     var editing = ctx.kind === 'plan' && EDIT && EDIT.mi === ctx.mi;
     var items = editing ? EDIT.items : m.items;
@@ -277,7 +321,8 @@
       }).join('') + '</ul><p class="muted" style="margin:8px 0 0;font-size:13px">' + L('Salt, pepper, herbs and spices to taste.', 'Soľ, korenie a bylinky podľa chuti.') + '</p></div>';
     if (editing) h += '<div class="nc-por"><label for="nc-mult">' + L('Portion', 'Porcia') + '</label><input type="range" id="nc-mult" min="0.5" max="2" step="0.05" value="' + EDIT.mult + '"><output>' + Math.round(EDIT.mult * 100) + ' %</output></div>';
     if (dt) {
-      h += '<div><h4>' + L('Method', 'Postup') + '</h4><ol class="nc-steps">' + dt.steps.filter(Boolean).map(function (s) { return '<li><span>' + esc(s) + '</span></li>'; }).join('') + '</ol></div>';
+      var ck = 'c' + (++COOKN); COOK[ck] = { name: m.name, serv: serv, items: items.map(function (it) { return { n: fname(it.id), g: it.g }; }), steps: dt.steps.filter(Boolean), tip: dt.tip };
+      h += '<div><h4>' + L('Method', 'Postup') + '</h4><button type="button" class="cl-btn sm nc-cookb" data-cook="' + ck + '">' + L('Cook with NIA', 'Variť s NIA') + ' →</button><ol class="nc-steps">' + dt.steps.filter(Boolean).map(function (s) { return '<li><span>' + esc(s) + '</span></li>'; }).join('') + '</ol></div>';
       if (dt.swaps && dt.swaps.length) h += '<div><h4>' + L('Alternatives', 'Alternatívy') + '</h4><ul class="nc-ing">' + dt.swaps.map(function (s) { return '<li style="grid-template-columns:1fr"><span>' + esc(s) + '</span></li>'; }).join('') + '</ul></div>';
       if (dt.tip) h += '<div class="nc-tip"><b>NIA TIP</b>' + esc(dt.tip) + '</div>';
     } else if (ctx.kind === 'plan') h += '<div data-details-slot><div class="nc-skel" style="height:110px"></div></div>';
@@ -444,10 +489,16 @@
       '<div class="cl-f"><span>' + L('Intolerances', 'Intolerancie') + '</span><div class="nc-checks">' + chk('lactoseFree', '1', L('Lactose', 'Laktóza'), p.lactoseFree) + chk('glutenFree', '1', L('Gluten (coeliac)', 'Lepok (celiakia)'), p.glutenFree) + '</div><input class="cl-in" style="margin-top:8px" name="intolerances" maxlength="200" placeholder="' + L('Other (e.g. onion upsets me)', 'Iné (napr. cibuľa mi nerobí dobre)') + '" value="' + esc(p.intolerances || '') + '"></div>' +
       '<label class="cl-f"><span>' + L('Favourite foods', 'Obľúbené potraviny') + '</span><input class="cl-in" name="favorites" maxlength="300" value="' + esc(p.favorites || '') + '"></label>' +
       '<label class="cl-f"><span>' + L('Foods you don’t like', 'Neobľúbené potraviny') + '</span><input class="cl-in" name="dislikes" maxlength="300" value="' + esc(p.dislikes || '') + '"></label>' +
-      '<details style="margin:0 0 14px"><summary class="muted" style="cursor:pointer">' + L('Optional: safety check of your goal', 'Nepovinné: bezpečnostná kontrola cieľa') + '</summary><div class="nc-grid2" style="margin-top:10px">' +
-      '<label class="cl-f"><span>' + L('Calorie minimum applies for', 'Minimum kalórií platí pre') + '</span>' + sel('sex', [['female', L('Woman (1200 kcal)', 'Ženu (1200 kcal)')], ['male', L('Man (1500 kcal)', 'Muža (1500 kcal)')]], p.sex) + '</label>' +
+      '<details style="margin:0 0 14px"' + (p.age || p.height ? ' open' : '') + '><summary class="muted" style="cursor:pointer">' + L('Recommended: safety check of your goal', 'Odporúčané: bezpečnostná kontrola cieľa') + '</summary>' +
+      '<p class="muted" style="margin:10px 0">' + L('With these, NIA checks your target against your own estimated needs instead of one fixed minimum for everyone.', 'S týmito údajmi NIA porovná cieľ s tvojou vlastnou odhadovanou potrebou, nie s jedným pevným minimom pre všetky.') + '</p><div class="nc-grid2">' +
+      '<label class="cl-f"><span>' + L('Sex', 'Pohlavie') + '</span>' + sel('sex', [['female', L('Woman', 'Žena')], ['male', L('Man', 'Muž')]], p.sex) + '</label>' +
+      '<label class="cl-f"><span>' + L('Age', 'Vek') + '</span><input class="cl-in" inputmode="numeric" name="age" value="' + esc(p.age || '') + '"></label>' +
+      '<label class="cl-f"><span>' + L('Height (cm)', 'Výška (cm)') + '</span><input class="cl-in" inputmode="numeric" name="height" value="' + esc(p.height || '') + '"></label>' +
       '<label class="cl-f"><span>' + L('Weight (kg)', 'Hmotnosť (kg)') + '</span><input class="cl-in" inputmode="decimal" name="weight" value="' + esc(p.weight || '') + '"></label>' +
-      '<label class="cl-f"><span>' + L('Planned change per week (kg, e.g. -0.5)', 'Plánovaná zmena za týždeň (kg, napr. -0,5)') + '</span><input class="cl-in" inputmode="decimal" name="rate" value="' + esc(p.rate == null ? '' : p.rate) + '"></label></div></details>' +
+      '<label class="cl-f"><span>' + L('Activity', 'Aktivita') + '</span>' + sel('activity', [['low', L('Mostly sitting, little exercise', 'Prevažne sedím, málo pohybu')], ['mid', L('Training 2–4× a week', 'Trénujem 2–4× týždenne')], ['high', L('Active job or training 5×+', 'Aktívna práca alebo 5× a viac')]], p.activity || 'mid') + '</label>' +
+      '<label class="cl-f"><span>' + L('Planned change per week (kg, e.g. -0.5)', 'Plánovaná zmena za týždeň (kg, napr. -0,5)') + '</span><input class="cl-in" inputmode="decimal" name="rate" value="' + esc(p.rate == null ? '' : p.rate) + '"></label></div>' +
+      '<div class="cl-f"><span>' + L('Applies to me', 'Týka sa ma') + '</span><div class="nc-checks">' + chk('pregnant', '1', L('Pregnant', 'Som tehotná'), p.pregnant) + chk('breastfeeding', '1', L('Breastfeeding', 'Dojčím'), p.breastfeeding) + chk('edHistory', '1', L('Eating disorder now or in the past', 'Porucha príjmu potravy teraz alebo v minulosti'), p.edHistory) + chk('medical', '1', L('A health condition (e.g. diabetes, thyroid, kidneys)', 'Zdravotné ochorenie (napr. cukrovka, štítna žľaza, obličky)'), p.medical) + '</div></div>' +
+      '<p class="muted" style="margin:0">' + L('These answers are used only for the safety check and are deleted with your profile.', 'Tieto odpovede sa použijú iba na bezpečnostnú kontrolu a zmažú sa spolu s profilom.') + '</p></details>' +
       '<label class="nc-consent"><input type="checkbox" name="consent"' + (PROFILE && PROFILE.consent ? ' checked' : '') + '><span>' + L('I agree that THE NIA CLUB stores this profile, including allergies and intolerances, so NIA AI can use it for my menus. I can delete it any time. Details in the ', 'Súhlasím, aby THE NIA CLUB uložil tento profil vrátane alergií a intolerancií a NIA AI ho používala pri mojich menu. Kedykoľvek ho môžem zmazať. Viac v ') + '<a href="' + esc(CFG.privacy) + '">' + L('privacy notice', 'ochrane súkromia') + '</a>.</span></label>' +
       '<div class="cl-btns" style="margin-top:14px"><button class="cl-btn" type="submit">' + L('Save profile', 'Uložiť profil') + '</button>' + (PROFILE ? '<button class="cl-btn gh" type="button" data-act="pf-del">' + L('Delete profile', 'Zmazať profil') + '</button>' : '') + '<button class="cl-btn gh" type="button" data-act="export">' + L('Download my data', 'Stiahnuť moje údaje') + '</button></div><p class="cl-msg" role="status" aria-live="polite"></p></form>';
   }
@@ -455,12 +506,13 @@
     var n = function (v) { var x = Number(String(v).replace(',', '.')); return isFinite(x) && String(v).trim() !== '' ? x : null; };
     var al = Array.prototype.slice.call(f.querySelectorAll('input[name=al]:checked')).map(function (x) { return x.value; });
     return { targets: { kcal: n(f.t_kcal.value), p: n(f.t_p.value), f: n(f.t_f.value), c: n(f.t_c.value) }, meals: +f.meals.value, maxTime: +f.maxTime.value, diet: f.diet.value, budget: f.budget.value, allergies: al,
-      lactoseFree: f.lactoseFree.checked, glutenFree: f.glutenFree.checked, intolerances: f.intolerances.value, favorites: f.favorites.value, dislikes: f.dislikes.value, sex: f.sex.value, weight: n(f.weight.value), rate: n(f.rate.value) };
+      lactoseFree: f.lactoseFree.checked, glutenFree: f.glutenFree.checked, intolerances: f.intolerances.value, favorites: f.favorites.value, dislikes: f.dislikes.value, sex: f.sex.value, weight: n(f.weight.value), rate: n(f.rate.value), age: n(f.age.value), height: n(f.height.value), activity: f.activity.value, pregnant: f.pregnant.checked, breastfeeding: f.breastfeeding.checked, edHistory: f.edHistory.checked, medical: f.medical.checked };
   }
   function liveCheck(f) {
     var p = readProfile(f), t = p.targets, out = d.getElementById('nc-tcheck'); if (!out) return;
     if (!(t.kcal && t.p && t.f && t.c != null)) { out.textContent = ''; return; }
-    var m = Math.round(4 * t.p + 4 * t.c + 9 * t.f), min = p.sex === 'male' ? 1500 : 1200, msg = L('Macros give ', 'Makrá dávajú ') + fmt(m) + ' kcal';
+    var bmr = p.weight >= 30 && p.height >= 120 && p.age >= 14 ? 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'male' ? 5 : -161) : 0;
+    var m = Math.round(4 * t.p + 4 * t.c + 9 * t.f), min = Math.max(p.sex === 'male' ? 1500 : 1200, Math.round(bmr / 10) * 10), msg = L('Macros give ', 'Makrá dávajú ') + fmt(m) + ' kcal';
     if (t.kcal < min) msg += ' · ' + L('below the safe minimum of ' + min + ' kcal', 'pod bezpečným minimom ' + min + ' kcal');
     else if (Math.abs(m - t.kcal) / t.kcal > 0.08) msg += ' · ' + L('doesn’t match your ' + t.kcal + ' kcal', 'nesedí s tvojimi ' + t.kcal + ' kcal');
     else msg += ' ✓';

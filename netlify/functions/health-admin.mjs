@@ -2,6 +2,8 @@
 // Everything shown comes from real data: the hourly counters written by lib/obs.mjs, the order store,
 // configuration flags, and (only when asked with ?probe=1) live read-only checks of the outside services.
 // No customer names or e-mails are returned.
+import { aiReport } from '../lib/ailog.mjs';
+import { get as getClub } from '../lib/club.mjs';
 import { originAllowed, json, clientIp, today } from '../lib/http.mjs';
 import { bump, peek, hashIp, getKnowledge } from '../lib/store.mjs';
 import { listKeys, get } from '../lib/club.mjs';
@@ -132,7 +134,14 @@ export default observe('health-admin', async (req, context) => {
   const auth = req.headers.get('authorization') || '';
   const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!given || !(await passwordOk(given, real))) { await bump(failKey); await new Promise(r => setTimeout(r, 600)); return json(401, { error: 'wrong_password' }); }
-  const probe = new URL(req.url).searchParams.get('probe') === '1';
+  const u = new URL(req.url);
+  if (u.searchParams.get('what') === 'ai') {
+    const days = [7, 30, 90].includes(+u.searchParams.get('days')) ? +u.searchParams.get('days') : 30;
+    const rep = await aiReport(days);
+    for (const x of rep.users) { if (x.key === '-' || x.key === 'visitor') { x.who = x.key === 'visitor' ? 'Návštevníčky webu (ASK NIA)' : 'Bez účtu'; continue; } const c = await getClub(`c/${x.key}`); x.who = c ? c.email : 'zmazaný účet'; }
+    return json(200, rep);
+  }
+  const probe = u.searchParams.get('probe') === '1';
   if (Math.random() < 0.05) sweepMetrics(8);
   return json(200, await build(probe));
 });

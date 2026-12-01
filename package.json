@@ -4,6 +4,6 @@
   "type": "module",
   "description": "THE NIA CLUB website + ASK NIA AI assistant (Netlify Functions)",
   "engines": { "node": ">=20" },
-  "scripts": { "test": "node --import ./tests/loader.mjs --test tests/engine.test.mjs tests/nutrition-api.test.mjs tests/platform.test.mjs tests/nutrition-ai-shapes.test.mjs tests/nutrition-lang.test.mjs tests/my-nia.test.mjs" },
+  "scripts": { "test": "node --import ./tests/loader.mjs --test tests/engine.test.mjs tests/nutrition-api.test.mjs tests/platform.test.mjs tests/nutrition-ai-shapes.test.mjs tests/nutrition-lang.test.mjs tests/my-nia.test.mjs tests/ai-cost.test.mjs" },
   "dependencies": { "@netlify/blobs": "^8.1.0" }
 }

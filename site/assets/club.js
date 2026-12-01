@@ -215,7 +215,7 @@
     if (P) {
       var nx = P.open || P.next, label = nx ? L('Workout ', 'Tréning ') + nx.day + ' · ' + L('week ', 'týždeň ') + nx.week : '';
       var ready = P.ready ? { ready: L('ready to train', 'pripravená na tréning'), adjust: L('lighter day', 'ľahší deň'), recovery: L('recovery day', 'deň na regeneráciu') }[P.ready] : null;
-      cards.push('<div class="cl-card dk cl-dc"><p class="cl-eb">Glute Architecture</p><h3 style="color:var(--on-dark)">' + (P.open ? L('Continue where you stopped', 'Pokračuj, kde si skončila') : nx ? L('Your next workout', 'Tvoj ďalší tréning') : L('Program complete', 'Program máš dokončený')) + '</h3>' +
+      cards.push('<div class="cl-card dk cl-dc"><p class="cl-eb">TRAIN · Glute Architecture</p><h3 style="color:var(--on-dark)">' + (P.open ? L('Continue where you stopped', 'Pokračuj, kde si skončila') : nx ? L('Your next workout', 'Tvoj ďalší tréning') : L('Program complete', 'Program máš dokončený')) + '</h3>' +
         '<p class="muted">' + (nx ? esc(label) + ' · ' : '') + P.done + ' ' + L('of', 'z') + ' ' + P.planned + ' ' + L('workouts done', 'tréningov hotových') + '</p>' + weekGoal(P, pr) +
         '<div class="cl-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + P.planned + '" aria-valuenow="' + P.done + '" aria-label="' + L('Program progress', 'Postup v programe') + '"><i style="width:' + Math.round(P.done / P.planned * 100) + '%"></i></div>' +
         '<div class="cl-btns">' + (P.open ? '<button class="cl-btn ch sm" data-dresume="' + esc(P.open.id) + '">' + L('Continue', 'Pokračovať') + ' →</button>' : nx ? '<button class="cl-btn ch sm" data-next="' + nx.week + nx.day + '">' + L('Start', 'Začať') + ' →</button>' : '<button class="cl-btn ch sm" data-go="report">' + L('My report', 'Môj report') + '</button>') +
@@ -223,7 +223,7 @@
     }
     if (N) {
       var nl = lib('nutrition-concierge'), url = nl && ((nl.urls && nl.urls[EN ? 'en' : 'sk']) || nl.url), live = nl && (!nl.until || nl.until > Date.now()), t = N.targets;
-      cards.push('<div class="cl-card cl-dc"><p class="cl-eb">NIA AI · Nutrition Concierge</p><h3>' + L('Your nutrition', 'Tvoja výživa') + '</h3>' +
+      cards.push('<div class="cl-card cl-dc"><p class="cl-eb">NOURISH · Nutrition Concierge</p><h3>' + L('Your nutrition', 'Tvoja výživa') + '</h3>' +
         (!t ? '<p class="muted">' + L('Set your targets once and the concierge plans your day around them.', 'Raz si nastav ciele a asistentka ti podľa nich naplánuje deň.') + '</p>'
           : pr.hideNums ? '<p class="muted">' + L('Your targets are set. Numbers are hidden, as you asked.', 'Ciele máš nastavené. Čísla sú skryté, ako si chcela.') + '</p>'
           : '<dl class="cl-macros"><div><dt>kcal</dt><dd>' + t.kcal + '</dd></div><div><dt>' + L('Protein', 'Bielkoviny') + '</dt><dd>' + t.p + ' g</dd></div><div><dt>' + L('Carbs', 'Sacharidy') + '</dt><dd>' + t.c + ' g</dd></div><div><dt>' + L('Fat', 'Tuky') + '</dt><dd>' + t.f + ' g</dd></div></dl>') +

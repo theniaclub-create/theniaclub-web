@@ -131,6 +131,21 @@ function svc(title,state,rows,hint){return '<section class="svc"><h3><i class="'
 function fm(n){return n==null?'—':String(n).replace('.',',')}
 function probeRow(p){if(!PROBES)return ['Živá kontrola','neoverené'];var x=PROBES.p[p];return ['Živá kontrola',x?(x.ok?'✓ ':'✕ ')+esc(x.detail||'')+(x.ms!=null?' · '+x.ms+' ms':''):'—']}
 
+function aiCard(days){
+  var el=document.getElementById('aic'); if(!el) return;
+  el.innerHTML='<p class="meta">Načítavam…</p>';
+  fetch('/api/health-admin?what=ai&days='+days,{headers:{authorization:'Bearer '+PW}}).then(function(r){return r.json()}).then(function(d){
+    var N={'ask-nia':'ASK NIA chat','nutrition.plan':'Jedálniček','nutrition.replace':'Nové jedlo','nutrition.details':'Recept a postup','nutrition.parse-eaten':'Čo som už zjedla','nutrition.swap':'Výmena suroviny','nutrition.state':'Preklad názvov','nutrition.plan-get':'Preklad názvov'};
+    var money=function(x){return x==null?'—':'$'+x.toFixed(x<1?3:2)};
+    var tok=function(x){return x>=1e6?(x/1e6).toFixed(2).replace('.',',')+' M':x>=1e3?Math.round(x/1e3)+' k':String(x)};
+    var tbl=function(rows,first,name){return '<div class="tw"><table class="fn"><thead><tr><th>'+first+'</th><th class="num">Volania</th><th class="num">Vstup</th><th class="num">Výstup</th><th class="num">Náklad</th></tr></thead><tbody>'+(rows.length?rows.map(function(r){return '<tr><td>'+esc(name(r))+'</td><td class="num">'+r.calls+'</td><td class="num">'+tok(r.in+r.cr+r.cw)+'</td><td class="num">'+tok(r.out)+'</td><td class="num">'+money(r.usd)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="meta">Zatiaľ žiadne volania.</td></tr>')+'</tbody></table></div>'};
+    var tot=d.features.reduce(function(a,r){a.c+=r.calls;a.u+=r.usd||0;return a},{c:0,u:0});
+    el.innerHTML='<div class="bar">'+[7,30,90].map(function(n){return '<button class="btn small'+(n===days?'':' ghost')+'" data-aid="'+n+'">'+n+' dní</button>'}).join(' ')+'<span class="meta">'+tot.c+' volaní'+(d.priced?' · spolu '+money(tot.u):'')+'</span></div>'+
+      (d.priced?'':'<p class="hint">Náklad v dolároch sa zobrazí, keď v Netlify nastavíš AI_PRICE_IN a AI_PRICE_OUT (cena modelu za milión tokenov z cenníka Anthropic). Tokeny sa počítajú už teraz.</p>')+
+      '<h3>Podľa funkcie</h3>'+tbl(d.features,'Funkcia',function(r){return N[r.key]||r.key})+'<h3>Podľa používateľky (top 25)</h3>'+tbl(d.users,'Používateľka',function(r){return r.who||r.key});
+  }).catch(function(){el.innerHTML='<p class="meta">Prehľad nákladov sa nenačítal.</p>'});
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-aid]');if(b)aiCard(+b.getAttribute('data-aid'))});
 function render(){
   if(!DATA)return;var d=DATA,F=d.functions||{},C=d.config,O=d.orders,T=d.tallies||{};
   var fstates=Object.keys(F).map(function(k){return fnState(F[k])});
@@ -162,7 +177,8 @@ function render(){
     var codes=Object.keys(m.codes||{}).sort(function(a,b){return m.codes[b]-m.codes[a]}).slice(0,3).map(function(c){return c+' '+(CODES[c]||'')+' ×'+m.codes[c]}).join(', ');
     h+='<tr><td><b>'+esc(NAMES[k])+'</b><br><span class="meta">'+esc(k)+(codes?' · '+esc(codes):'')+'</span></td><td class="num" data-l="Požiadavky">'+m.n+'</td><td class="num" data-l="OK">'+(m.s2+m.s3)+'</td><td class="num" data-l="4xx">'+m.s4+'</td><td class="num" data-l="5xx"><span class="rate '+(st==='bad'?'bad':m.s5?'warn':'ok')+'">'+m.s5+(m.n?' · '+fm(pct(m.s5,m.n))+' %':'')+'</span></td><td class="num" data-l="Ø čas">'+(m.avgMs!=null?m.avgMs+' ms':'—')+'</td><td class="num" data-l="Max">'+(m.max?m.max+' ms':'—')+'</td><td><div class="spark" aria-label="Požiadavky po hodinách">'+m.hourly.map(function(x){return '<i class="'+(x.s5?'e':'')+'" style="height:'+Math.max(4,Math.round(x.n/mx*100))+'%" title="'+esc(x.h)+':00 · '+x.n+'"></i>'}).join('')+'</div></td><td>'+(m.lastError?'<span class="err">'+esc(ago(m.lastError.at))+' · '+esc(m.lastError.status||'')+' '+esc(m.lastError.msg||'')+'</span>':'<span class="meta">—</span>')+'</td></tr>'});
   h+='</tbody></table></div><p class="legend"><b>Odmietnuté 4xx</b> sú zväčša očakávané (nesprávne heslo, vypršané prihlásenie, limit správ, zatvorené okienko). Skutočné poruchy sú <b>chyby 5xx</b>. Čas pri ASK NIA je čas do prvého slova odpovede. Údaje sú z vlastného merania webu (po hodinách, uchovávané 8 dní); pri veľmi súbežných požiadavkách sa môže stratiť ojedinelý záznam.</p></div>';
-  app.innerHTML=h;
+  h+='<div class="card"><h2>Využitie a náklady AI</h2><div id="aic"></div></div>';
+  app.innerHTML=h; aiCard(window.AIDAYS||30);
   document.getElementById('rf').onclick=function(){load()};document.getElementById('pr').onclick=function(){load(true)};
 }
 load();

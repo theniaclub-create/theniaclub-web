@@ -2,6 +2,7 @@
 // The browser sends the conversation; this function adds the system prompt built from the
 // editable knowledge, calls the Anthropic Messages API with the server-side key and streams
 // plain text back. Nothing the visitor writes is stored or logged.
+import { logAi } from '../lib/ailog.mjs';
 import { getKnowledge, bump, sweep, hashIp } from '../lib/store.mjs';
 import { buildSystem, MODE_KEYS } from '../lib/prompt.mjs';
 import { originAllowed, json, clientIp, today, readJson } from '../lib/http.mjs';
@@ -39,7 +40,8 @@ function cleanMessages(raw) {
 }
 
 // Anthropic SSE -> plain text stream
-function textStream(upstream) {
+function textStream(upstream, onUsage) {
+  const usage = {};
   const dec = new TextDecoder();
   const enc = new TextEncoder();
   let buf = '';
@@ -58,6 +60,8 @@ function textStream(upstream) {
             if (!line.startsWith('data:')) continue;
             let ev;
             try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+            if (ev.type === 'message_start' && ev.message && ev.message.usage) Object.assign(usage, ev.message.usage);
+            else if (ev.type === 'message_delta' && ev.usage) Object.assign(usage, ev.usage);
             if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') ctrl.enqueue(enc.encode(ev.delta.text));
             else if (ev.type === 'error') { console.error('ask-nia: stream error', ev.error && ev.error.type); ctrl.enqueue(enc.encode('\u0000ERR')); }
           }
@@ -66,6 +70,7 @@ function textStream(upstream) {
         console.error('ask-nia: stream broke', e && e.message);
         ctrl.enqueue(enc.encode('\u0000ERR'));
       }
+      if (onUsage && usage.input_tokens != null) await onUsage(usage);
       ctrl.close();
     },
   });
@@ -198,7 +203,7 @@ export default observe('ask-nia', async (req, context) => {
     return json(upstream.status === 429 || upstream.status === 529 ? 503 : 502, { error: upstream.status === 429 || upstream.status === 529 ? 'busy' : 'upstream' });
   }
 
-  return new Response(textStream(upstream), {
+  return new Response(textStream(upstream, u => logAi('ask-nia', 'visitor', u)), {
     headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-accel-buffering': 'no' },
   });
 });
