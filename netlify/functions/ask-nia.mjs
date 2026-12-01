@@ -74,7 +74,7 @@ function textStream(upstream) {
 async function check(req, context) {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim();
   const model = process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
-  const out = { key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), model };
+  const out = { version: 'v3', key_set: !!key, key_format_ok: key.length > 40 && !/\s/.test(key), model };
   if (!key) return json(200, out);
   const h = await hashIp(clientIp(req, context));
   if (await bump(`c/${h}/${today()}`) > 20) return json(429, { error: 'rate_limited' });
@@ -96,7 +96,7 @@ async function check(req, context) {
     } catch { out.anthropic[name] = 'unreachable'; }
   }
   // ?check=msg also sends one tiny real message (a few tokens) to test the chat call itself
-  if (new URL(req.url).searchParams.get('check') === 'msg') {
+  {
     out.message = {};
     for (const [name, headers] of Object.entries(variants)) {
       try {
