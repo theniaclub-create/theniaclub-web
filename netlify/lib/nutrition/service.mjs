@@ -130,7 +130,7 @@ export function makeService(S) {
         (attempt ? '\nPOZOR: predchádzajúca odpoveď nebola platný JSON. Vráť iba JSON.' : '');
       const raw = await S.ai(sys, user, { maxTokens: 900, timeoutMs: Math.max(3000, 9000 - (Date.now() - t0)) });
       let j = parseJson(raw);
-      if (!j) { lastReason[slot] = 'no_json'; return null; }
+      if (!j) { lastReason[slot] = 'no_json: ' + String(raw || '(empty)').replace(/\s+/g, ' ').slice(0, 70); return null; }
       if (j.safety) return { safety: j.safety };
       // accept the shapes a model may use for a single meal: {meals:[…]}, {meal:{…}} or the meal itself
       if (!Array.isArray(j.meals)) j = { ...j, meals: j.meal ? [j.meal] : j.items ? [j] : [] };

@@ -31,17 +31,36 @@ export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000 
     }
     if (!r.ok) { const e = new Error('upstream_' + r.status); e.code = r.status === 429 || r.status === 529 ? 'busy' : 'upstream'; throw e; }
     const j = await r.json();
-    return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if (j.stop_reason === 'max_tokens') console.error(JSON.stringify({ event: 'ai_max_tokens', len: text.length }));
+    return text;
   } catch (e) {
     if (e.name === 'AbortError') { const t = new Error('timeout'); t.code = 'slow'; throw t; }
     throw e;
   } finally { clearTimeout(timer); }
 }
 
+// Pull the first complete JSON object out of a model answer: tolerates code fences, text before or after,
+// a second object, trailing commas and typographic quotes used as JSON quotes.
 export function parseJson(text) {
-  const s = String(text || ''); const a = s.indexOf('{'); const b = s.lastIndexOf('}');
-  if (a < 0 || b <= a) return null;
-  try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; }
+  const s = String(text || '').replace(/```(?:json)?/gi, '');
+  for (let start = s.indexOf('{'); start >= 0; start = s.indexOf('{', start + 1)) {
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) {
+        const chunk = s.slice(start, i + 1);
+        for (const c of [chunk, chunk.replace(/,\s*([}\]])/g, '$1'), chunk.replace(/[\u201C\u201D\u201E]/g, '"').replace(/,\s*([}\]])/g, '$1')]) {
+          try { return JSON.parse(c); } catch { /* try the next repair */ }
+        }
+        break;
+      }
+    }
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- prompts

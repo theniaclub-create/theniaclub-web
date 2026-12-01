@@ -24,5 +24,5 @@ test('accepts {meal:{…}}, a bare meal object and a translated slot name', asyn
 test('an unusable answer becomes a clear ai_bad error, never a crash', async () => {
   const ai = async (sys, user) => (slotOf(user) === 'lunch' ? 'Prepáč, neviem.' : JSON.stringify({ meals: [{ slot: slotOf(user), name: 'X', items: [['egg', 100, 'P'], ['bread_rye', 60, 'C']] }] }));
   const S = makeService({ ...store(), ai });
-  await assert.rejects(() => S.createPlan('c1', { request: 'x', targets: T, opts: { meals: 3 } }, 'sk'), e => e.code === 'ai_bad' && /no_json · lunch/.test(e.extra.ref));
+  await assert.rejects(() => S.createPlan('c1', { request: 'x', targets: T, opts: { meals: 3 } }, 'sk'), e => e.code === 'ai_bad' && /no_json: Prepáč, neviem. · lunch/.test(e.extra.ref));
 });
