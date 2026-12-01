@@ -302,7 +302,7 @@
     BUSY = false;
     if (e && e.code === 'unsafe_targets') { setOut('<div class="nc-note block"><b>' + L('I can’t build this menu safely', 'Takéto menu bezpečne nezostavím') + '</b><ul>' + (e.data.issues || []).filter(function (i) { return i.level === 'block'; }).map(function (i) { return '<li>' + issueText(i) + '</li>'; }).join('') + '</ul><p style="margin:8px 0 0"><button class="cl-link" data-tab="profile">' + L('Adjust targets in your profile', 'Uprav ciele v profile') + '</button></p></div>'); refreshGo(); return; }
     if (e && e.status === 401) { TOKEN = null; ls.set('nia_club_t', null); location.href = CFG.members; return; }
-    toast(ERR[e && e.code] || ERR.server); refreshGo();
+    toast((ERR[e && e.code] || ERR.server) + ' [' + ((e && e.code) || '?') + (e && e.status ? ' ' + e.status : '') + (e && e.data && e.data.ref ? ' · ' + e.data.ref : '') + ']'); refreshGo();
     if (!PLAN) setOut(emptyToday()); else setOut(planView());
   }
   function refreshGo() { var g = root.querySelector('[data-act=go]'); if (g) g.disabled = BUSY; }
@@ -469,7 +469,7 @@
 
   /* ---------------------------------------------------------------- events */
   var toastEl = null, toastT = null;
-  function toast(t) { if (!toastEl) { toastEl = d.createElement('div'); toastEl.className = 'nc-toast'; toastEl.setAttribute('role', 'status'); d.body.appendChild(toastEl); } toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 3200); }
+  function toast(t) { if (!toastEl) { toastEl = d.createElement('div'); toastEl.className = 'nc-toast'; toastEl.setAttribute('role', 'status'); d.body.appendChild(toastEl); } toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove("on"); }, 9000); }
 
   root.addEventListener('toggle', function (e) {
     var el = e.target; if (!el.matches || !el.matches('.nc-card[data-mi]')) return;

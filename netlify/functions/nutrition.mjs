@@ -7,7 +7,7 @@ import { PRODUCTS, customerFromReq, get, put, del, listKeys } from '../lib/club.
 import { makeService, publicFoods, NError, MODES } from '../lib/nutrition/service.mjs';
 import { claude } from '../lib/nutrition/ai.mjs';
 import { LIMITS } from '../lib/nutrition/engine.mjs';
-import { observe } from '../lib/obs.mjs';
+import { observe, clean } from '../lib/obs.mjs';
 
 export const config = { path: '/api/nutrition' };
 export const PRODUCT = 'nutrition-concierge';
@@ -82,7 +82,8 @@ export default observe('nutrition', async (req, context) => {
   } catch (e) {
     if (e && ['not_configured', 'busy', 'slow', 'upstream'].includes(e.code)) return json(503, { error: e.code });
     if (e instanceof NError) return json(e.code === 'plan' || e.code === 'recipe' ? 404 : 400, { error: e.code, ...(e.extra || {}) });
-    console.error('nutrition error', e && e.message);
-    return json(e && e.message === 'too_large' ? 413 : 500, { error: 'server' });
+    console.error(JSON.stringify({ event: 'nutrition_error', msg: clean(e && e.message), stack: clean(String(e && e.stack || '').split('\n').slice(1, 3).join(' | ')) }));
+    // members see a short technical reference (no personal data) they can pass on
+    return json(e && e.message === 'too_large' ? 413 : 500, { error: 'server', ref: clean(e && e.message).slice(0, 80) });
   }
 });
