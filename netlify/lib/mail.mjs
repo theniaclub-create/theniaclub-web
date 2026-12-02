@@ -1,9 +1,15 @@
-// Transactional e-mail. Sends through Resend when RESEND_API_KEY and MAIL_FROM are set;
+// Transactional e-mail. Sends through Resend when RESEND_API_KEY is set;
 // otherwise returns the prepared message so the admin can copy it and send it by hand.
 import { PRODUCTS, BANK, ptitle } from './club.mjs';
 import { tally, clean } from './obs.mjs';
 
-export const mailReady = () => !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
+// Env names are read case-insensitively (Netlify UI makes it easy to save "resend_api_key").
+// MAIL_FROM / MAIL_REPLY_TO have safe defaults, so only the Resend key is required.
+const env = name => process.env[name] || process.env[name.toLowerCase()] || '';
+export const resendKey = () => env('RESEND_API_KEY').trim();
+export const mailFrom = () => env('MAIL_FROM').trim() || 'THE NIA CLUB <hello@theniaclub.com>';
+const replyTo = () => env('MAIL_REPLY_TO').trim() || 'theniaclub@gmail.com';
+export const mailReady = () => !!resendKey();
 const SITE = () => (process.env.SITE_URL || 'https://theniaclub.com').replace(/\/$/, '');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -132,8 +138,8 @@ export async function send(msg) {
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', signal: ctrl.signal,
-      headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: process.env.MAIL_FROM, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text, reply_to: msg.replyTo || process.env.MAIL_REPLY_TO || undefined }),
+      headers: { authorization: 'Bearer ' + resendKey(), 'content-type': 'application/json' },
+      body: JSON.stringify({ from: mailFrom(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text, reply_to: msg.replyTo || replyTo() }),
     });
     if (!r.ok) {
       const reason = 'provider_' + r.status;

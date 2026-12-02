@@ -7,7 +7,7 @@ import { get as getClub } from '../lib/club.mjs';
 import { originAllowed, json, clientIp, today } from '../lib/http.mjs';
 import { bump, peek, hashIp, getKnowledge } from '../lib/store.mjs';
 import { listKeys, get } from '../lib/club.mjs';
-import { mailReady } from '../lib/mail.mjs';
+import { mailReady, resendKey, mailFrom } from '../lib/mail.mjs';
 import { stripeEnabled } from '../lib/stripe.mjs';
 import { xstore, getContent, clock } from '../lib/xmas.mjs';
 import { observe, readMetrics, readTallies, hstore, sweepMetrics } from '../lib/obs.mjs';
@@ -49,11 +49,11 @@ async function probeAnthropic() {
   });
 }
 async function probeResend() {
-  if (!mailReady()) return { ok: false, detail: 'RESEND_API_KEY alebo MAIL_FROM nie je nastavené' };
+  if (!mailReady()) return { ok: false, detail: 'RESEND_API_KEY nie je nastavený' };
   return timed(async () => {
-    const r = await fetch('https://api.resend.com/domains', { headers: { authorization: 'Bearer ' + process.env.RESEND_API_KEY }, signal: T() });
+    const r = await fetch('https://api.resend.com/domains', { headers: { authorization: 'Bearer ' + resendKey() }, signal: T() });
     if (!r.ok) return { ok: false, detail: `HTTP ${r.status}` };
-    const j = await r.json(); const from = String(process.env.MAIL_FROM || '').replace(/.*@/, '').replace(/>.*/, '').toLowerCase();
+    const j = await r.json(); const from = String(mailFrom()).replace(/.*@/, '').replace(/>.*/, '').toLowerCase();
     const d = (j.data || []).find(x => from && from.endsWith(String(x.name).toLowerCase()));
     return d ? { ok: d.status === 'verified', detail: `doména ${d.name}: ${d.status}` } : { ok: false, detail: `doména odosielateľa (${from || '?'}) nie je v Resend` };
   });
