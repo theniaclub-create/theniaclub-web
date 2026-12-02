@@ -21,7 +21,13 @@ globalThis.fetch = async (url, o) => {
   const b = JSON.parse(o.body); const sys = b.system[0].text; const user = b.messages[0].content;
   await new Promise(r => setTimeout(r, 700));
   let out;
-  if (sys.includes('Napíš kuchársky text')) {
+  if (sys.includes('jedálny lístok')) {
+    out = { menu_lang: 'it', picks: [
+      { kind: 'top', course: 'main', name: 'Grilovaný losos so zeleninou', orig: 'Salmone alla griglia con verdure', desc: 'Filet z lososa, grilovaná cuketa a paprika', why: 'Veľa bielkovín a zeleniny, sýte a ľahké na zvyšok dňa.', tweaks: ['Olej na zeleninu zvlášť', 'Prílohu namiesto hranoliek zeleninu'], items: [['salmon', 160, 220], ['zucchini', 100, 180], ['bell_pepper', 60, 120], ['olive_oil', 8, 20]], unsure: [] },
+      { kind: 'protein', course: 'main', name: 'Kuracie prsia s rukolou a parmezánom', orig: 'Tagliata di pollo, rucola e grana', desc: 'Plátky kuracích pŕs na šaláte', why: 'Najviac bielkovín na lístku.', tweaks: ['Dresing zvlášť'], items: [['chicken_breast', 180, 240], ['romaine', 50, 80], ['parmesan', 10, 25], ['olive_oil', 8, 18]], unsure: ['dresing'] },
+      { kind: 'craving', course: 'main', name: 'Krémové cestoviny s hubami', orig: 'Tagliatelle ai funghi', desc: 'Domáce cestoviny, hríby, smotanová omáčka', why: 'Presne to krémové, na čo máš chuť. Zvyšok dňa ľahko prispôsobíme.', tweaks: ['Menšia porcia', 'Viac húb'], items: [['pasta', 100, 140], ['mushrooms', 80, 140], ['parmesan', 10, 25], ['butter', 10, 25]], unsure: ['smotanová omáčka'] }],
+      extras: [{ course: 'dessert', name: 'Panna cotta s lesným ovocím', orig: 'Panna cotta ai frutti di bosco', items: [['milk', 80, 120], ['raspberries', 30, 50], ['honey', 5, 15]], unsure: ['smotana', 'cukor'] }], allergy_note: '' };
+  } else if (sys.includes('Napíš kuchársky text')) {
     const name = (user.match(/Recept: "([^"]+)"/) || [])[1] || '';
     out = { steps: ['Zemiaky umy a uvar v osolenej vode domäkka, asi 15 minút.', 'Kuracie prsia osoľ, okoreň a opeč na rozpálenej panvici z oboch strán dozlatista.', 'Brokolicu naparuj 4 minúty, aby ostala chrumkavá a sýto zelená.', 'Cottage cheese premiešaj s cesnakom, bylinkami a štipkou soli.', 'Na tanier navrstvi zemiaky, mäso a brokolicu, dozdob cottage dipom.'], swaps: ['Kuracie prsia → morčacie prsia', 'Zemiaky → batáty', 'Cottage cheese → skyr'], tip: name.includes('bowl') ? 'Čučoriedky pridaj až na záver, nech ostanú pevné a šťavnaté.' : 'Mäso nechaj po opečení 3 minúty odpočívať, ostane šťavnaté a krásne sa krája.' };
   } else if (sys.includes('Navrhni krátky')) { return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Teplý kurací šalát' }] }), { status: 200 }); }

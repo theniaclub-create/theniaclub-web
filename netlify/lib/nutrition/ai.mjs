@@ -7,7 +7,7 @@ let lastGood = 0;   // auth variant that last worked in this warm instance
 const MODEL = () => process.env.NUTRITION_MODEL || process.env.ASK_NIA_MODEL || 'claude-haiku-5-5';
 
 // One Messages API call, non-streaming, with the same key/version fallbacks as ASK NIA.
-export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000, onUsage } = {}) {
+export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000, onUsage, prefill, onMeta } = {}) {
   const key = (process.env.ANTHROPIC_API_KEY || '').trim();
   if (!key) { const e = new Error('not_configured'); e.code = 'not_configured'; throw e; }
   const ws = (process.env.ANTHROPIC_WORKSPACE_ID || '').trim();
@@ -18,7 +18,11 @@ export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000,
     { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' },
     { authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21' },
   ];
-  const body = JSON.stringify({ model: MODEL(), max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: user }] });
+  // Haiku 5.5 thinks by default and thinking counts toward max_tokens (a long menu then leaves no text).
+  // These calls need structured JSON fast, so thinking is turned off where the model allows it.
+  const model = MODEL();
+  const noThink = /haiku/i.test(model) ? { thinking: { type: 'disabled' } } : {};
+  const body = JSON.stringify({ model, ...noThink, max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: user }, ...(prefill ? [{ role: 'assistant', content: prefill }] : [])] });
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     let r;
@@ -32,7 +36,8 @@ export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000,
     if (!r.ok) { const e = new Error('upstream_' + r.status); e.code = r.status === 429 || r.status === 529 ? 'busy' : 'upstream'; throw e; }
     const j = await r.json();
     if (onUsage) await onUsage(j.usage);
-    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    const text = (prefill || '') + (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if (onMeta) onMeta({ stop: j.stop_reason });
     if (j.stop_reason === 'max_tokens') console.error(JSON.stringify({ event: 'ai_max_tokens', len: text.length }));
     return text;
   } catch (e) {
@@ -62,6 +67,23 @@ export function parseJson(text) {
     }
   }
   return null;
+}
+
+// A reply cut off by the token limit: keep everything up to the last complete object and close the brackets.
+export function salvageJson(text) {
+  const s = String(text || '').replace(/```(?:json)?/gi, '');
+  const start = s.indexOf('{'); if (start < 0) return null;
+  const stack = []; let inStr = false, esc = false, lastClose = -1, stackAtClose = null;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === '{' || ch === '[') stack.push(ch);
+    else if (ch === '}' || ch === ']') { stack.pop(); if (ch === '}') { lastClose = i; stackAtClose = stack.slice(); } }
+  }
+  if (lastClose < 0 || !stackAtClose) return null;
+  const close = stackAtClose.reverse().map(c => (c === '{' ? '}' : ']')).join('');
+  try { return JSON.parse(s.slice(start, lastClose + 1) + close); } catch { return null; }
 }
 
 // ---------------------------------------------------------------- prompts

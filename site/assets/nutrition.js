@@ -75,7 +75,7 @@
 
   /* ---------------------------------------------------------------- state */
   var FOODS = {}, PROFILE = null, PLAN = null, LIST = { items: [] }, BOOK = null, HIST = null, ACCESS = null, NAME = '';
-  var TAB = 'today', SAVED = {}, OPEN = {}, EDIT = null, SWAP = null, BUSY = false;
+  var TAB = location.hash === '#eatout' ? 'eatout' : location.hash === '#cookbook' ? 'book' : 'today', SAVED = {}, OPEN = {}, EDIT = null, SWAP = null, BUSY = false;
   var C = { mode: 'craving', taste: 'mix', meals: 5, days: 3, maxTime: 15, text: '', eaten: [], unknown: [], t: { kcal: '', p: '', f: '', c: '' } };
   var fname = function (id) { var f = FOODS[id]; return f ? (EN ? f.en : f.sk) : id; };
 
@@ -103,7 +103,7 @@
       d.querySelectorAll('[data-nc-sales]').forEach(function (el) { el.hidden = true; });
       root.hidden = false; track('nutrition_open');
       var pend = ss.get('nc_q'); if (pend) { ss.set('nc_q', null); try { var p = JSON.parse(pend); C.text = p.q || ''; if (p.m && MODES.some(function (m) { return m[0] === p.m; })) C.mode = p.m; } catch (e) {} }
-      if (!PROFILE || !PROFILE.targets || !PROFILE.targets.kcal) TAB = PLAN ? 'today' : 'profile';
+      if (TAB === 'today' && (!PROFILE || !PROFILE.targets || !PROFILE.targets.kcal)) TAB = PLAN ? 'today' : 'profile';
       render();
       if (pend && C.text && PROFILE && PROFILE.targets && PROFILE.targets.kcal) generate();
     }).catch(function (e) {
@@ -119,7 +119,7 @@
     var until = ACCESS && ACCESS.until ? L('Access until ', 'Prístup do ') + fmtDate(ACCESS.until) : '';
     root.innerHTML = '<div class="wrap"><header class="nc-head"><p class="cl-eb">NIA AI | Nutrition Concierge</p><h1>' + L('Your <em>cravings</em>. Your macros. Your <em>menu</em>.', 'Tvoje <em>chute</em>. Tvoje makrá. Tvoje <em>menu</em>.') + '</h1>' +
       '<p class="muted">' + (NAME ? L('Hi ', 'Ahoj ') + esc(NAME) + ' · ' : '') + esc(until) + '</p></header>' +
-      '<nav class="nc-tabs" role="tablist" aria-label="' + L('Sections', 'Sekcie') + '">' + [['today', L('Today', 'Dnes')], ['book', L('Cookbook', 'Kuchárka')], ['list', L('Shopping', 'Nákup')], ['profile', L('Profile', 'Profil')]].map(function (t) {
+      '<nav class="nc-tabs" role="tablist" aria-label="' + L('Sections', 'Sekcie') + '">' + [['today', L('Today', 'Dnes')], ['eatout', L('Eat out', 'Reštaurácia')], ['book', L('Cookbook', 'Kuchárka')], ['list', L('Shopping', 'Nákup')], ['profile', L('Profile', 'Profil')]].map(function (t) {
         return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (TAB === t[0]) + '">' + t[1] + (t[0] === 'list' && LIST.items.filter(function (i) { return !i.checked; }).length ? ' · ' + LIST.items.filter(function (i) { return !i.checked; }).length : '') + '</button>';
       }).join('') + '</nav><div class="nc-pane" id="nc-pane"></div>' +
       '<p class="nc-src">' + L('Nutrition values are approximate and calculated from USDA FoodData Central (and the product label for skyr and quark); real products vary, check the label. NIA AI is not a doctor or a dietitian and does not replace one. ', 'Nutričné hodnoty sú približné, počítané z databázy USDA FoodData Central (pri skyre a tvarohu z obalu výrobku); konkrétne výrobky sa líšia, presné hodnoty sú na obale. NIA AI nie je lekárka ani nutričná terapeutka a nenahrádza ich. ') +
@@ -129,9 +129,9 @@
   function pane() {
     var el = d.getElementById('nc-pane'); if (!el) return;
     el.classList.remove('nc-pane'); void el.offsetWidth; el.classList.add('nc-pane');
-    el.innerHTML = TAB === 'today' ? today() : TAB === 'book' ? bookPane() : TAB === 'list' ? listPane() : profilePane();
+    el.innerHTML = TAB === 'today' ? today() + eoEntry() : TAB === 'eatout' ? eatoutPane() : TAB === 'book' ? bookPane() : TAB === 'list' ? listPane() : profilePane();
     d.querySelectorAll('.nc-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === TAB)); });
-    if (TAB === 'book' && (!BOOK || !HIST)) loadBook();
+    if ((TAB === 'book' || TAB === 'today') && (!BOOK || !HIST)) loadBook();
     if (TAB === 'today') { var ta = d.getElementById('nc-text'); if (ta) ta.value = C.text; }
   }
 
@@ -268,7 +268,7 @@
   function cookMin(t) { var m = String(t).match(/(\d+(?:[.,]\d+)?)\s*(?:[-–]\s*(\d+)\s*)?(min|minút|minúty|minutes|minute|mins)\b/i); if (!m) return 0; var v = Number((m[2] || m[1]).replace(',', '.')); return v > 0 && v <= 240 ? v : 0; }
   function cookOpen(key) {
     var r = COOK[key]; if (!r) return;
-    CK = { r: r, i: -1, speak: false, timer: null, left: 0, lock: null, el: d.createElement('div') };
+    CK = { r: r, i: -1, done: {}, cooked: false, speak: false, timer: null, left: 0, lock: null, el: d.createElement('div') };
     CK.el.className = 'nc-cook'; CK.el.setAttribute('role', 'dialog'); CK.el.setAttribute('aria-modal', 'true'); CK.el.setAttribute('aria-label', L('Cook with NIA', 'Variť s NIA'));
     d.body.appendChild(CK.el); d.documentElement.classList.add('nc-cooking');
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (CK) CK.lock = l; }, function () {}); } catch (e) {}
@@ -280,10 +280,11 @@
   function cookDraw() {
     var r = CK.r, n = r.steps.length, i = CK.i, body;
     if (i < 0) body = '<p class="cl-eb">' + L('Before you start', 'Skôr než začneš') + '</p><h2>' + esc(r.name) + '</h2><p class="muted">' + (r.serv > 1 ? L('Amounts for ' + r.serv + ' portions, raw weight.', 'Množstvá na ' + r.serv + ' porcie, v surovom stave.') : L('Amounts for 1 portion, raw weight.', 'Množstvá na 1 porciu, v surovom stave.')) + '</p><ul class="nc-ing">' + r.items.map(function (it) { return '<li><span>' + esc(it.n) + '</span><span class="g">' + fmt(it.g * r.serv) + ' g</span></li>'; }).join('') + '</ul>';
-    else if (i >= n) body = '<p class="cl-eb">' + L('Done', 'Hotovo') + '</p><h2>' + L('Enjoy your meal.', 'Dobrú chuť.') + '</h2>' + (r.tip ? '<div class="nc-tip"><b>NIA TIP</b>' + esc(r.tip) + '</div>' : '');
-    else { var mins = cookMin(r.steps[i]); body = '<p class="cl-eb">' + L('Step ', 'Krok ') + (i + 1) + ' / ' + n + '</p><p class="nc-cook-t">' + esc(r.steps[i]) + '</p>' + (mins ? '<div class="nc-cook-tm"><b id="nc-ck-left">' + (CK.left ? mmss(CK.left) : mmss(mins * 60)) + '</b><button type="button" class="cl-btn gh sm" data-ck="timer" data-min="' + mins + '">' + (CK.timer ? L('Stop timer', 'Zastaviť') : L('Start ' + mins + ' min timer', 'Spustiť ' + fmt(mins) + ' min')) + '</button></div>' : ''); }
+    else if (i >= n) body = '<p class="cl-eb">' + L('Done', 'Hotovo') + '</p><h2>' + L('Enjoy your meal.', 'Dobrú chuť.') + '</h2>' + (r.tip ? '<div class="nc-tip"><b>NIA TIP</b>' + esc(r.tip) + '</div>' : '') +
+      (r.bookId ? '<div class="cl-btns" style="margin-top:18px"><button type="button" class="cl-btn gh sm" data-ck="cooked"' + (CK.cooked ? ' disabled' : '') + '>' + (CK.cooked ? L('Marked as cooked ✓', 'Označené ako uvarené ✓') : L('Mark as cooked', 'Označiť ako uvarené')) + '</button><label class="cl-btn gh sm"><input type="file" accept="image/*" capture="environment" data-ck-photo hidden>' + L('Add a photo of my dish', 'Pridať fotku môjho jedla') + '</label></div>' : '');
+    else { var mins = cookMin(r.steps[i]); body = '<p class="cl-eb">' + L('Step ', 'Krok ') + (i + 1) + ' / ' + n + '</p><p class="nc-cook-t">' + esc(r.steps[i]) + '</p><label class="nc-cook-done"><input type="checkbox" data-ck="tick"' + (CK.done[i] ? ' checked' : '') + '> ' + L('Step done', 'Krok hotový') + '</label>' + (mins ? '<div class="nc-cook-tm"><b id="nc-ck-left">' + (CK.left ? mmss(CK.left) : mmss(mins * 60)) + '</b><button type="button" class="cl-btn gh sm" data-ck="timer" data-min="' + mins + '">' + (CK.timer ? L('Stop timer', 'Zastaviť') : L('Start ' + mins + ' min timer', 'Spustiť ' + fmt(mins) + ' min')) + '</button></div>' : ''); }
     CK.el.innerHTML = '<div class="nc-cook-in"><div class="nc-cook-top"><button type="button" class="cl-link" data-ck="close">' + L('Close', 'Zavrieť') + '</button>' + (window.speechSynthesis ? '<label class="nc-cook-sp"><input type="checkbox" data-ck="speak"' + (CK.speak ? ' checked' : '') + '> ' + L('Read aloud', 'Čítať nahlas') + '</label>' : '') + '</div>' +
-      '<div class="nc-cook-bar" aria-hidden="true"><i style="width:' + Math.round(Math.max(0, Math.min(n, i + 1)) / n * 100) + '%"></i></div><div class="nc-cook-b" aria-live="polite">' + body + '</div>' +
+      '<div class="nc-cook-ticks" role="group" aria-label="' + L('Steps', 'Kroky') + '">' + r.steps.map(function (s2, k) { return '<button type="button" data-ck="go" data-k="' + k + '" class="' + (CK.done[k] ? 'done' : '') + (k === i ? ' cur' : '') + '" aria-label="' + L('Step ', 'Krok ') + (k + 1) + '">' + (CK.done[k] ? '✓' : k + 1) + '</button>'; }).join('') + '</div><div class="nc-cook-b" aria-live="polite">' + body + '</div>' +
       '<div class="nc-cook-nav"><button type="button" class="cl-btn gh" data-ck="prev"' + (i < 0 ? ' disabled' : '') + '>← ' + L('Back', 'Späť') + '</button>' + (i >= n ? '<button type="button" class="cl-btn" data-ck="close">' + L('Finish', 'Dokončiť') + '</button>' : '<button type="button" class="cl-btn" data-ck="next">' + (i < 0 ? L('Start cooking', 'Začať variť') : L('Next', 'Ďalej')) + ' →</button>') + '</div></div>';
     var f = CK.el.querySelector('[data-ck=next],[data-ck=close]'); if (f) f.focus({ preventScroll: true });
   }
@@ -292,7 +293,9 @@
     var b = e.target.closest('[data-ck]'); if (!b || !CK || b.tagName === 'INPUT') return;
     var k = b.getAttribute('data-ck');
     if (k === 'close') return cookClose();
-    if (k === 'next' || k === 'prev') { clearInterval(CK.timer); CK.timer = null; CK.left = 0; CK.i = Math.max(-1, Math.min(CK.r.steps.length, CK.i + (k === 'next' ? 1 : -1))); cookDraw(); if (CK.i >= 0 && CK.i < CK.r.steps.length) cookSay(CK.r.steps[CK.i]); return; }
+    if (k === 'cooked') { post({ action: 'book-update', rid: CK.r.bookId, cooked: true }).then(function (x) { if (CK) { CK.cooked = true; cookDraw(); } if (BOOK) bkPut(x.recipe); toast(L('Marked as cooked.', 'Označené ako uvarené.')); }, bkErr); return; }
+    if (k === 'go') { clearInterval(CK.timer); CK.timer = null; CK.left = 0; CK.i = +b.getAttribute('data-k'); cookDraw(); return; }
+    if (k === 'next' || k === 'prev') { if (k === 'next' && CK.i >= 0) CK.done[CK.i] = true; clearInterval(CK.timer); CK.timer = null; CK.left = 0; CK.i = Math.max(-1, Math.min(CK.r.steps.length, CK.i + (k === 'next' ? 1 : -1))); cookDraw(); if (CK.i >= 0 && CK.i < CK.r.steps.length) cookSay(CK.r.steps[CK.i]); return; }
     if (k === 'timer') {
       if (CK.timer) { clearInterval(CK.timer); CK.timer = null; CK.left = 0; return cookDraw(); }
       CK.left = Math.round(Number(b.getAttribute('data-min')) * 60);
@@ -300,7 +303,7 @@
       cookDraw();
     }
   });
-  d.addEventListener('change', function (e) { if (CK && e.target.matches('[data-ck=speak]')) { CK.speak = e.target.checked; if (CK.speak && CK.i >= 0 && CK.i < CK.r.steps.length) cookSay(CK.r.steps[CK.i]); } });
+  d.addEventListener('change', function (e) { if (CK && e.target.matches('[data-ck=tick]')) { CK.done[CK.i] = e.target.checked; cookDraw(); return; } if (CK && e.target.matches('[data-ck-photo]') && e.target.files[0]) { bkPhoto(CK.r.bookId, e.target.files[0]); return; } if (CK && e.target.matches('[data-ck=speak]')) { CK.speak = e.target.checked; if (CK.speak && CK.i >= 0 && CK.i < CK.r.steps.length) cookSay(CK.r.steps[CK.i]); } });
   d.addEventListener('keydown', function (e) { if (!CK) return; if (e.key === 'Escape') cookClose(); });
   function recipe(m, ctx) {
     var editing = ctx.kind === 'plan' && EDIT && EDIT.mi === ctx.mi;
@@ -410,27 +413,236 @@
   /* ---------------------------------------------------------------- cookbook */
   var BQ = '', BC = 'all';
   function loadBook() {
-    Promise.all([api('GET', 'what=book'), api('GET', 'what=history')]).then(function (r) { BOOK = r[0].book; HIST = r[1].history; if (TAB === 'book') d.getElementById('nc-pane').innerHTML = bookPane(); }, function () { toast(ERR.server); });
+    Promise.all([api('GET', 'what=book'), api('GET', 'what=history')]).then(function (r) { BOOK = r[0].book; HIST = r[1].history; if (TAB === 'book') d.getElementById('nc-pane').innerHTML = bookPane(); else if (TAB === 'today') { var en = root.querySelector('.nc-entry'); if (en) en.outerHTML = eoEntry(); } }, function () { toast(ERR.server); });
+  }
+  /* ================================================================ EAT OUT WITH NIA */
+  var EO = { files: [], text: '', dish: '', craving: '', opts: { starter: false, dessert: false, wine: false, courses: 1, noCount: false }, res: null, busy: false };
+  var EOK = 'nc_eaten_' + new Date().toISOString().slice(0, 10);
+  try { var _e = JSON.parse(ls.get(EOK) || 'null'); if (_e && _e.length) C.eaten = _e; } catch (e) {}
+  function saveEaten() { ls.set(EOK, C.eaten.length ? JSON.stringify(C.eaten) : null); }
+  ERR.file_type = L('Use a photo (JPG, PNG, WEBP) or a PDF.', 'Použi fotku (JPG, PNG, WEBP) alebo PDF.');
+  ERR.file_large = L('That file is too large. Take a photo instead or upload fewer pages.', 'Súbor je príliš veľký. Odfoť lístok alebo nahraj menej strán.');
+  ERR.eatout_empty = L('Add a photo of the menu, paste the text or name a dish.', 'Pridaj fotku lístka, vlož text alebo napíš názov jedla.');
+  ERR.eatout_none = L('I couldn’t read any dishes. Try a sharper photo or paste the text.', 'Nenašla som žiadne jedlá. Skús ostrejšiu fotku alebo vlož text.');
+  ERR.too_many = L('Your cookbook is full (300 recipes).', 'Kuchárka je plná (300 receptov).');
+  var rng = function (a, b, u) { return EO.res && EO.res.noCount ? '' : (Math.round(a) === Math.round(b) ? fmt(a) : fmt(a) + '–' + fmt(b)) + (u || ''); };
+  function eoEntry() {
+    return '<div class="nc-entry"><button type="button" class="nc-ent eo" data-tab="eatout"><span class="nc-ent-art" aria-hidden="true">' + ART.eat + '</span><span class="cl-eb">EAT OUT WITH NIA</span><b>' + L('Your goals. Any restaurant.', 'Tvoje ciele. Akákoľvek reštaurácia.') + '</b><small>' + L('Photograph the menu, NIA picks for you', 'Odfoť lístok, NIA ti vyberie') + ' →</small></button>' +
+      '<button type="button" class="nc-ent bk" data-tab="book"><span class="nc-ent-art" aria-hidden="true">' + ART.book + '</span><span class="cl-eb">NIA COOKBOOK</span><b>' + L('Your taste. Your recipes.', 'Tvoja chuť. Tvoje recepty.') + '</b><small>' + (BOOK ? BOOK.length + ' ' + L('recipes', 'receptov') : L('Your own collection', 'Tvoja vlastná zbierka')) + ' →</small></button></div>';
+  }
+  var ART = {
+    eat: '<svg viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="58" y="10" width="40" height="56" rx="3"/><path d="M66 22h24M66 30h18M66 38h22M66 46h16M66 54h20"/><circle cx="34" cy="44" r="20"/><circle cx="34" cy="44" r="13"/><path d="M8 24v18M12 24v18M8 33h4M10 42v26M106 24c-3 6-3 14 0 18v26"/></svg>',
+    book: '<svg viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M60 18c-10-6-26-7-40-4v52c14-3 30-2 40 4 10-6 26-7 40-4V14c-14-3-30-2-40 4z"/><path d="M60 18v52M28 28h22M28 36h18M28 44h20M70 28c6 0 12 4 12 10s-6 10-12 10M88 24v24"/></svg>'
+  };
+  function eatoutPane() {
+    var h = '<section class="nc-eo"><div class="nc-eo-hero"><span class="nc-ent-art" aria-hidden="true">' + ART.eat + '</span><p class="cl-eb">EAT OUT WITH NIA</p><h2 class="h-m">' + L('Your goals. Your lifestyle. <em>Any restaurant.</em>', 'Tvoje ciele. Tvoj životný štýl. <em>Akákoľvek reštaurácia.</em>') + '</h2>' +
+      '<p class="muted">' + L('Photograph the menu or type what you are considering. NIA suggests three dishes for your day.', 'Odfoť jedálny lístok alebo napíš, čo zvažuješ. NIA ti navrhne tri jedlá, ktoré sa hodia do tvojho dňa.') + '</p></div>' +
+      '<div class="nc-eo-in"><div class="nc-eo-up">' +
+      (CAM_OK ? '<button type="button" class="cl-btn sm" data-eo="cam">' + L('Take a photo', 'Odfotiť lístok') + '</button>' : '<label class="cl-btn sm"><input type="file" accept="image/*" data-eo-file hidden>' + L('Take a photo', 'Odfotiť lístok') + '</label>') +
+      '<label class="cl-btn gh sm"><input type="file" accept="image/*,application/pdf" multiple data-eo-file hidden>' + L('Upload photos or PDF', 'Nahrať fotky alebo PDF') + '</label></div>' +
+      (EO.files.length ? '<ul class="nc-eo-files">' + EO.files.map(function (f, i) { return '<li>' + (f.thumb ? '<img src="' + f.thumb + '" alt="">' : '<span class="pdf">PDF</span>') + '<span>' + esc(f.name) + '</span><button type="button" data-eo="rm" data-i="' + i + '" aria-label="' + L('Remove', 'Odstrániť') + '">×</button></li>'; }).join('') + '</ul>' : '') +
+      '<details class="nc-eo-more"' + (EO.text ? ' open' : '') + '><summary>' + L('Or paste the menu text', 'Alebo vlož text lístka') + '</summary><textarea class="cl-in" data-eo-in="text" maxlength="4000" rows="4" placeholder="' + L('Paste the menu…', 'Vlož jedálny lístok…') + '">' + esc(EO.text) + '</textarea></details>' +
+      '<div class="nc-grid2"><label class="cl-f"><span>' + L('A dish you are considering', 'Jedlo, ktoré zvažuješ') + '</span><input class="cl-in" data-eo-in="dish" maxlength="120" value="' + esc(EO.dish) + '" placeholder="' + L('e.g. carbonara', 'napr. carbonara') + '"></label>' +
+      '<label class="cl-f"><span>' + L('What you feel like', 'Na čo máš chuť') + '</span><input class="cl-in" data-eo-in="craving" maxlength="160" value="' + esc(EO.craving) + '" placeholder="' + L('e.g. something creamy', 'napr. niečo krémové') + '"></label></div>' +
+      '<div class="nc-chips" role="group" aria-label="' + L('Options', 'Možnosti') + '">' +
+      [['starter', L('A starter too', 'Chcem predjedlo')], ['dessert', L('Dessert too', 'Chcem aj dezert')], ['wine', L('A glass of wine', 'Pohár vína')], ['c2', L('Two courses', 'Dvojchodové menu')], ['c3', L('Three courses', 'Trojchodové menu')], ['noCount', L('No counting today, just help me choose', 'Dnes nepočítam, iba mi pomôž vybrať')]].map(function (o) {
+        var on = o[0] === 'c2' ? EO.opts.courses === 2 : o[0] === 'c3' ? EO.opts.courses === 3 : EO.opts[o[0]];
+        return '<button type="button" data-eo-opt="' + o[0] + '" aria-pressed="' + !!on + '">' + o[1] + '</button>';
+      }).join('') + '</div>' +
+      (C.eaten.length ? '<p class="muted" style="margin:4px 0 0">' + L('Counted as already eaten today: ', 'Počítam s tým, čo si dnes už zjedla: ') + C.eaten.length + ' ' + L('items', 'položiek') + '</p>' : '') +
+      '<div class="cl-btns"><button type="button" class="cl-btn" data-eo="go"' + (EO.busy ? ' disabled' : '') + '>' + (EO.busy ? L('Reading the menu…', 'Čítam jedálny lístok…') : L('Help me choose', 'Pomôž mi vybrať')) + '</button></div></div>' +
+      '<div id="nc-eo-out" aria-live="polite">' + (EO.busy ? '<div class="nc-skel" style="height:180px"></div><div class="nc-skel" style="height:180px"></div>' : EO.res ? eoResult() : '') + '</div></section>';
+    return h;
+  }
+  /* In-page camera: live preview and a shutter, so it does not depend on the phone's photo picker. */
+  var CAM_OK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+  var CAM = null;
+  function camOpen() {
+    if (EO.files.length >= 3) return toast(L('Up to 3 photos.', 'Najviac 3 fotky.'));
+    CAM = { el: d.createElement('div'), stream: null, n: 0 };
+    CAM.el.className = 'nc-cam'; CAM.el.setAttribute('role', 'dialog'); CAM.el.setAttribute('aria-modal', 'true'); CAM.el.setAttribute('aria-label', L('Camera', 'Fotoaparát'));
+    CAM.el.innerHTML = '<video playsinline autoplay muted></video><div class="nc-cam-hint">' + L('Fit the menu in the frame, hold still.', 'Daj celý lístok do záberu a podrž telefón v pokoji.') + '</div>' +
+      '<div class="nc-cam-bar"><button type="button" class="nc-cam-x" data-cam="close">' + L('Done', 'Hotovo') + '</button><button type="button" class="nc-cam-shot" data-cam="shot" aria-label="' + L('Take photo', 'Odfotiť') + '"></button><span class="nc-cam-n" aria-live="polite"></span></div><div class="nc-cam-flash"></div>';
+    d.body.appendChild(CAM.el); d.documentElement.classList.add('nc-cooking');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }).then(function (st) {
+      if (!CAM) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      CAM.stream = st; var v = CAM.el.querySelector('video'); v.srcObject = st; var p = v.play(); if (p && p.catch) p.catch(function () {});
+    }, function (er) {
+      camClose();
+      toast(er && er.name === 'NotAllowedError' ? L('Camera access is blocked. Choose a photo from your library instead.', 'Prístup ku kamere je zablokovaný. Vyber fotku z knižnice.') : L('The camera could not start. Choose a photo from your library instead.', 'Kamera sa nespustila. Vyber fotku z knižnice.'));
+      var f = root.querySelector('input[data-eo-file]'); if (f) f.click();
+    });
+  }
+  function camShot() {
+    var v = CAM && CAM.el.querySelector('video'); if (!v || !v.videoWidth) return;
+    var k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), cv = d.createElement('canvas');
+    cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+    var q = 0.82, out = cv.toDataURL('image/jpeg', q); while (out.length > 1.4e6 && q > 0.4) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+    var tc = d.createElement('canvas'), tk = 96 / Math.max(cv.width, cv.height); tc.width = cv.width * tk; tc.height = cv.height * tk; tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
+    EO.files.push({ name: L('Photo ', 'Fotka ') + (EO.files.length + 1), data: out.split(',')[1], thumb: tc.toDataURL('image/jpeg', 0.7) });
+    CAM.n++; var fl = CAM.el.querySelector('.nc-cam-flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+    CAM.el.querySelector('.nc-cam-n').textContent = EO.files.length + ' / 3';
+    try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+    if (EO.files.length >= 3) camClose();
+  }
+  function camClose() {
+    if (!CAM) return;
+    if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { t.stop(); });
+    CAM.el.remove(); d.documentElement.classList.remove('nc-cooking'); CAM = null; eoDraw();
+  }
+  d.addEventListener('click', function (e) { var b = e.target.closest('[data-cam]'); if (!b || !CAM) return; if (b.getAttribute('data-cam') === 'shot') camShot(); else camClose(); });
+  d.addEventListener('keydown', function (e) { if (CAM && e.key === 'Escape') camClose(); });
+  var KIND = { top: ['NIA’S TOP PICK', L('Best for your goals today', 'Najlepšie sa hodí k tvojim cieľom')], protein: ['HIGH PROTEIN PICK', L('The most protein', 'Najviac bielkovín')], craving: ['FOLLOW YOUR CRAVINGS', L('What you feel like; the rest of the day can adapt', 'To, na čo máš chuť; zvyšok dňa sa prispôsobí')] };
+  function eoDish(p, i, extra) {
+    var nc = EO.res.noCount;
+    return '<article class="nc-eo-card' + (p.kind === 'top' ? ' top' : '') + '" data-eo-i="' + i + '"' + (extra ? ' data-eo-x="1"' : '') + '>' +
+      (p.kind ? '<p class="cl-eb">' + KIND[p.kind][0] + '</p>' : '<p class="cl-eb">' + (p.course === 'dessert' ? L('Dessert', 'Dezert') : L('Starter', 'Predjedlo')) + '</p>') +
+      '<h3>' + esc(p.name) + '</h3>' + (p.orig && p.orig !== p.name ? '<p class="nc-eo-orig">' + esc(p.orig) + '</p>' : '') + (p.desc ? '<p class="muted">' + esc(p.desc) + '</p>' : '') +
+      (nc ? '' : '<div class="nc-eo-mac"><div><b>' + rng(p.lo.kcal, p.hi.kcal) + '</b><span>kcal</span></div><div><b>' + rng(p.lo.p, p.hi.p, ' g') + '</b><span>' + L('protein', 'bielk.') + '</span></div><div><b>' + rng(p.lo.c, p.hi.c, ' g') + '</b><span>' + L('carbs', 'sach.') + '</span></div><div><b>' + rng(p.lo.f, p.hi.f, ' g') + '</b><span>' + L('fat', 'tuky') + '</span></div></div>') +
+      (p.why ? '<p class="nc-eo-why">' + esc(p.why) + '</p>' : '') +
+      (p.tweaks && p.tweaks.length ? '<p class="nc-eo-tw"><b>' + L('Ask for: ', 'Môžeš si vypýtať: ') + '</b>' + p.tweaks.map(esc).join(' · ') + '</p>' : '') +
+      (p.unsure && p.unsure.length ? '<p class="nc-eo-un">' + L('Least certain: ', 'Najmenej isté: ') + p.unsure.map(esc).join(', ') + L(' — the range allows for it.', ' — rozpätie s tým počíta.') + '</p>' : '') +
+      (p.allergens && p.allergens.length ? '<p class="nc-al"><b>' + L('Likely allergens', 'Pravdepodobné alergény') + ':</b> ' + p.allergens.map(function (a) { return AL[a] || a; }).join(', ') + '</p>' : '') +
+      (p.conflicts && p.conflicts.length ? '<p class="nc-note warn" style="margin:8px 0">' + L('This may clash with your profile (allergy or diet). Check with the staff.', 'Môže to kolidovať s tvojím profilom (alergia alebo diéta). Over si to u obsluhy.') + '</p>' : '') +
+      (!nc && p.after ? '<p class="nc-eo-after">' + L('After this you have roughly ', 'Po tomto jedle ti dnes zostane približne ') + '<b>' + fmt(Math.max(0, p.after.kcal)) + ' kcal</b> · ' + L('P', 'B') + ' ' + fmt(Math.max(0, p.after.p)) + ' g</p>' : '') +
+      '<div class="nc-acts"><button class="nc-act" data-eo="add">' + L('Add to my day', 'Pridať do môjho dňa') + '</button><button class="nc-act" data-eo="rebalance">' + L('Rebalance my day', 'Prepočítať zvyšok dňa') + '</button><button class="nc-act" data-eo="save">' + L('Save for later', 'Uložiť na neskôr') + '</button><button class="nc-act" data-eo="home">' + L('Make it at home', 'Uvariť doma') + '</button></div></article>';
+  }
+  function eoResult() {
+    var r = EO.res, h = '<div class="nc-note soft" style="margin:18px 0 6px">' + (r.noCount ? L('No numbers today, as you asked. NIA chose by your goals and what you feel like.', 'Dnes bez čísel, ako si chcela. NIA vyberala podľa tvojich cieľov a chuti.') : L('Restaurant values are estimates: portion size, oil and sauces are not known, so you see a range. Calculated from USDA data for the likely ingredients.', 'Hodnoty jedál z reštaurácie sú orientačný odhad: veľkosť porcie, olej ani omáčky nepoznáme, preto vidíš rozpätie. Počítané z údajov USDA pre pravdepodobné suroviny.')) + '</div>';
+    if (r.hasAllergies || r.allergyNote) h += '<div class="nc-note warn">' + (r.allergyNote ? esc(r.allergyNote) + ' ' : '') + L('With allergies, always confirm ingredients and cross-contamination with the restaurant staff.', 'Pri alergiách si suroviny aj možnú krížovú kontamináciu vždy over priamo u obsluhy.') + '</div>';
+    h += r.picks.map(function (p, i) { return eoDish(p, i); }).join('');
+    if (r.extras.length || r.wine) {
+      var all = [r.picks[0]].concat(r.extras), lo = 0, hi = 0;
+      all.forEach(function (x) { lo += x.lo.kcal; hi += x.hi.kcal; }); if (r.wine) { lo += r.wine.lo.kcal; hi += r.wine.hi.kcal; }
+      h += '<h3 class="h-m" style="margin:24px 0 10px;font-size:24px">' + L('To go with it', 'K tomu') + '</h3>' + r.extras.map(function (p, i) { return eoDish(p, i, true); }).join('') +
+        (r.wine ? '<article class="nc-eo-card"><p class="cl-eb">' + L('Wine', 'Víno') + '</p><h3>' + esc(r.wine.name) + '</h3>' + (r.noCount ? '' : '<p class="muted">' + rng(r.wine.lo.kcal, r.wine.hi.kcal, ' kcal') + '</p>') + '<div class="nc-acts"><button class="nc-act" data-eo="add-wine">' + L('Add to my day', 'Pridať do môjho dňa') + '</button></div></article>' : '') +
+        (r.noCount ? '' : '<p class="nc-eo-after">' + L('Whole meal with the top pick: about ', 'Celé jedlo s top voľbou: približne ') + '<b>' + rng(lo, hi, ' kcal') + '</b>.</p>');
+    }
+    return h;
+  }
+  function eoPick(b) { var c = b.closest('[data-eo-i]'); if (!c) return null; var i = +c.getAttribute('data-eo-i'); return c.hasAttribute('data-eo-x') ? EO.res.extras[i] : EO.res.picks[i]; }
+  function eoAdd(p) {
+    C.eaten.push({ custom: { kcal: p.mid.kcal, p: p.mid.p, f: p.mid.f, c: p.mid.c, fib: p.mid.fib || 0 }, name: (p.name || '').slice(0, 60) });
+    saveEaten();
+  }
+  // Photos are made smaller in the browser before upload (max 1600 px, JPEG); a PDF goes as it is.
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      if (file.type === 'application/pdf') { if (file.size > 3e6) return rej({ code: 'file_large' }); var fr = new FileReader(); fr.onload = function () { res({ name: file.name, data: String(fr.result).split(',')[1] }); }; fr.onerror = rej; fr.readAsDataURL(file); return; }
+      if (!/^image\//.test(file.type)) return rej({ code: 'file_type' });
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = d.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        var q = 0.8, out = cv.toDataURL('image/jpeg', q); while (out.length > 1.4e6 && q > 0.4) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+        var tc = d.createElement('canvas'), tk = 96 / Math.max(cv.width, cv.height); tc.width = cv.width * tk; tc.height = cv.height * tk; tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
+        res({ name: file.name || 'foto.jpg', data: out.split(',')[1], thumb: tc.toDataURL('image/jpeg', 0.7) });
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej({ code: 'file_type' }); };
+      img.src = url;
+    });
+  }
+  function eoDraw() { if (TAB === 'eatout') { var y = w.scrollY; d.getElementById('nc-pane').innerHTML = eatoutPane(); w.scrollTo(0, y); } }
+  root.addEventListener('change', function (e) {
+    var t = e.target; if (!t.hasAttribute || !t.hasAttribute('data-eo-file')) return;
+    var fs = Array.prototype.slice.call(t.files || []); t.value = '';
+    Promise.all(fs.slice(0, 3 - EO.files.length).map(shrink)).then(function (a) { EO.files = EO.files.concat(a).slice(0, 3); eoDraw(); }, function (er) { toast(ERR[er && er.code] || ERR.file_type); });
+  });
+  root.addEventListener('input', function (e) { var t = e.target; if (t.hasAttribute && t.hasAttribute('data-eo-in')) EO[t.getAttribute('data-eo-in')] = t.value; });
+  root.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-eo-opt]');
+    if (o) { var k = o.getAttribute('data-eo-opt'); if (k === 'c2' || k === 'c3') { var n = k === 'c2' ? 2 : 3; EO.opts.courses = EO.opts.courses === n ? 1 : n; } else EO.opts[k] = !EO.opts[k]; eoDraw(); return; }
+    var b = e.target.closest('[data-eo]'); if (!b) return;
+    var a = b.getAttribute('data-eo');
+    if (a === 'rm') { EO.files.splice(+b.getAttribute('data-i'), 1); return eoDraw(); }
+    if (a === 'cam') return camOpen();
+    if (a === 'go') {
+      if (EO.busy) return;
+      if (!EO.files.length && !EO.text.trim() && !EO.dish.trim() && !EO.craving.trim()) return toast(ERR.eatout_empty);
+      EO.busy = true; EO.res = null; eoDraw(); var bo = d.getElementById('nc-eo-out'); if (bo) bo.scrollIntoView({ behavior: 'smooth', block: 'center' }); track('eatout_go', { files: EO.files.length });
+      post({ action: 'eatout', files: EO.files.map(function (f) { return { data: f.data }; }), text: EO.text, dish: EO.dish, craving: EO.craving, opts: EO.opts, eaten: C.eaten }).then(function (r) {
+        EO.busy = false; if (r.safety) { EO.res = null; eoDraw(); d.getElementById('nc-eo-out').innerHTML = safetyCard(r.safety); return; }
+        EO.res = r; eoDraw(); var out = d.getElementById('nc-eo-out'); if (out) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, function (er) {
+        EO.busy = false; eoDraw(); if (er && er.status === 401) return fail(er);
+        var msg = (ERR[er && er.code] || ERR.server), ref = ((er && er.code) || '?') + (er && er.status ? ' ' + er.status : '') + (er && er.data && er.data.ref ? ' · ' + er.data.ref : '');
+        var out = d.getElementById('nc-eo-out'); if (out) { out.innerHTML = '<div class="nc-note warn" style="margin-top:16px"><b>' + esc(msg) + '</b><br><span class="muted" style="font-size:12px">[' + esc(ref) + ']</span></div>'; out.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      });
+      return;
+    }
+    if (a === 'add-wine') { var wv = EO.res.wine; eoAdd({ name: wv.name, mid: wv.mid }); return toast(L('Added to your day.', 'Pridané do tvojho dňa.')); }
+    var p = eoPick(b); if (!p) return;
+    if (a === 'add') { eoAdd(p); b.textContent = L('Added ✓', 'Pridané ✓'); b.disabled = true; return toast(L('Added to today. Rebalance your day whenever you like.', 'Pridané do dnešného dňa. Zvyšok dňa môžeš prepočítať kedykoľvek.')); }
+    if (a === 'rebalance') { eoAdd(p); C.mode = 'finish'; TAB = 'today'; render(); w.scrollTo({ top: 0 }); return generate(); }
+    if (a === 'save' || a === 'home') {
+      b.disabled = true; var t0 = b.textContent; b.textContent = a === 'home' ? L('Writing the recipe…', 'Píšem recept…') : L('Saving…', 'Ukladám…');
+      post({ action: a === 'save' ? 'eatout-save' : 'eatout-home', dish: { name: p.name, orig: p.orig, items: p.items, tweaks: p.tweaks, taste: p.course === 'dessert' ? 'sweet' : 'savory' }, slot: p.course === 'dessert' ? 'snack2' : 'dinner' }).then(function (r) {
+        if (BOOK) BOOK.unshift(r.recipe); b.textContent = a === 'home' ? L('In your cookbook ✓', 'V kuchárke ✓') : L('Saved ✓', 'Uložené ✓'); b.classList.add('nc-saved-pop');
+        toast(a === 'home' ? L('Home version saved to your cookbook.', 'Domáca verzia je v tvojej kuchárke.') : L('Saved to your cookbook.', 'Uložené do kuchárky.'));
+      }, function (er) { b.disabled = false; b.textContent = t0; toast((ERR[er && er.code] || ERR.server) + ' [' + ((er && er.code) || '?') + ']'); });
+    }
+  });
+
+  /* ================================================================ NIA COOKBOOK */
+  var BK = { open: null, own: false, swap: null, kcalAsk: false }, PH = {};
+  var BCATS = [['all', L('All', 'Všetko')], ['fav', L('My favourites', 'Obľúbené')], ['breakfast', L('Breakfast', 'Raňajky')], ['lunch', L('Lunch', 'Obed')], ['dinner', L('Dinner', 'Večera')], ['snack', L('Snacks', 'Snacky')], ['dessert', L('Desserts', 'Dezerty')], ['protein', 'High protein'], ['sweet', 'Sweet cravings'], ['quick', 'Quick & easy'], ['mealprep', 'Meal prep'], ['comfort', 'Healthy comfort'], ['restaurant', L('Restaurant inspired', 'Z reštaurácie')], ['own', L('My own recipes', 'Moje recepty')]];
+  function rT(r) { return r.totals || totalsOf(r.items); }
+  function inCat(r, c) {
+    var t = rT(r), tg = r.tags || [];
+    switch (c) {
+      case 'all': return true;
+      case 'fav': return !!r.fav;
+      case 'snack': return /^snack/.test(r.cat) || tg.indexOf('snack') >= 0;
+      case 'dessert': return tg.indexOf('dessert') >= 0 || (r.taste === 'sweet' && /^snack/.test(r.cat));
+      case 'protein': return tg.indexOf('protein') >= 0 || (t.kcal > 0 && t.p * 4 / t.kcal >= 0.3);
+      case 'sweet': return r.taste === 'sweet' || tg.indexOf('sweet') >= 0;
+      case 'quick': return (r.time || 99) <= 15 || tg.indexOf('quick') >= 0;
+      case 'mealprep': return (r.servings || 1) > 1 || tg.indexOf('mealprep') >= 0;
+      case 'comfort': return tg.indexOf('comfort') >= 0;
+      case 'restaurant': return r.source === 'restaurant';
+      case 'own': return r.source === 'own';
+      default: return c.indexOf('col:') === 0 ? (r.collections || []).indexOf(c.slice(4)) >= 0 : r.cat === c || tg.indexOf(c) >= 0;
+    }
+  }
+  function photo(r, cls) {
+    if (!r.photo) return '<div class="' + cls + ' art' + (r.taste === 'sweet' ? ' sweet' : '') + '">' + motif({ slot: r.cat, taste: r.taste }) + '</div>';
+    if (PH[r.id]) return '<div class="' + cls + '"><img src="' + PH[r.id] + '" alt="' + esc(r.name) + '"></div>';
+    api('GET', 'what=photo&id=' + encodeURIComponent(r.id)).then(function (p) { PH[r.id] = 'data:' + p.type + ';base64,' + p.data; d.querySelectorAll('[data-ph="' + r.id + '"]').forEach(function (el) { el.innerHTML = '<img src="' + PH[r.id] + '" alt="' + esc(r.name) + '">'; }); }, function () {});
+    return '<div class="' + cls + '" data-ph="' + esc(r.id) + '"></div>';
+  }
+  function stars(n, edit) { var s = ''; for (var i = 1; i <= 5; i++) s += edit ? '<button type="button" data-bk="rate" data-n="' + i + '" aria-label="' + i + ' / 5" aria-pressed="' + (i <= n) + '">★</button>' : '<i class="' + (i <= n ? 'on' : '') + '">★</i>'; return '<span class="nc-stars">' + s + '</span>'; }
+  function curated() {
+    if (!BOOK || BOOK.length < 3) return '';
+    var now = Date.now(), out = [], used = {};
+    var add = function (r, why) { if (r && !used[r.id] && out.length < 3) { used[r.id] = 1; out.push([r, why]); } };
+    BOOK.filter(function (r) { return r.fav && (!r.cookedAt || now - r.cookedAt > 14 * 864e5); }).slice(0, 1).forEach(function (r) { add(r, L('A favourite you haven’t cooked for a while', 'Obľúbený recept, ktorý si dlho nevarila')); });
+    var favs = ((PROFILE && PROFILE.favorites) || '').toLowerCase().split(/[,;]+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 2; });
+    BOOK.forEach(function (r) { if (favs.length && r.items.some(function (it) { var n = fname(it.id).toLowerCase(); return favs.some(function (f) { return n.indexOf(f) >= 0 || f.indexOf(n) >= 0; }); })) add(r, L('With foods you love', 'S tvojimi obľúbenými surovinami')); });
+    BOOK.slice().sort(function (a, b) { var x = rT(a), y = rT(b); return (y.p / Math.max(1, y.kcal)) - (x.p / Math.max(1, x.kcal)); }).slice(0, 2).forEach(function (r) { add(r, L('Most protein per calorie', 'Najviac bielkovín na kalóriu')); });
+    BOOK.filter(function (r) { return (r.rating || 0) >= 4; }).forEach(function (r) { add(r, L('You rated it highly', 'Hodnotila si ho vysoko')); });
+    if (!out.length) return '';
+    return '<section class="nc-cur"><p class="cl-eb">Curated for you by NIA</p><p class="muted" style="margin:-4px 0 12px;font-size:13px">' + L('Chosen from your own cookbook, favourites and ratings.', 'Vybrané z tvojej kuchárky, obľúbených surovín a hodnotení.') + '</p><div class="nc-cur-row">' +
+      out.map(function (x) { return '<button type="button" class="nc-cur-c" data-bk="open" data-id="' + esc(x[0].id) + '">' + photo(x[0], 'nc-cur-ph') + '<small>' + esc(x[1]) + '</small><b>' + esc(x[0].name) + '</b></button>'; }).join('') + '</div></section>';
   }
   function bookPane() {
     if (!BOOK) return '<div class="nc-skel"></div><div class="nc-skel"></div>';
-    var cats = [['all', L('All', 'Všetko')], ['breakfast', SLOT.breakfast], ['snack', L('Snacks', 'Snacky')], ['lunch', SLOT.lunch], ['dinner', SLOT.dinner], ['sweet', L('Sweet', 'Sladké')], ['savory', L('Savory', 'Slané')]];
+    if (BK.own) return ownForm();
+    if (BK.open) { var r = BOOK.filter(function (x) { return x.id === BK.open; })[0]; if (r) return bookDetail(r); BK.open = null; }
+    var cols = []; BOOK.forEach(function (r) { (r.collections || []).forEach(function (c) { if (cols.indexOf(c) < 0) cols.push(c); }); });
+    var cats = BCATS.concat(cols.map(function (c) { return ['col:' + c, '✦ ' + c]; }));
     var q = BQ.toLowerCase();
-    var list = BOOK.filter(function (r) {
-      var c = BC === 'all' || r.cat === BC || (BC === 'snack' && /^snack/.test(r.cat)) || r.taste === BC;
-      var s = !q || r.name.toLowerCase().indexOf(q) >= 0 || r.items.some(function (it) { return fname(it.id).toLowerCase().indexOf(q) >= 0; });
-      return c && s;
-    });
-    var h = '<h2 class="h-m" style="margin:4px 0 14px">' + L('My <em>cookbook</em>', 'Moja <em>kuchárka</em>') + '</h2>' +
-      '<div class="nc-search"><input class="cl-in" type="search" id="nc-bq" placeholder="' + L('Search recipes or ingredients', 'Hľadaj recept alebo surovinu') + '" value="' + esc(BQ) + '"></div>' +
-      '<div class="nc-chips" role="group">' + cats.map(function (c) { return '<button type="button" data-bc="' + c[0] + '" aria-pressed="' + (BC === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>';
-    if (!BOOK.length) h += '<div class="nc-empty"><h3>' + L('Nothing saved yet.', 'Zatiaľ nič uložené.') + '</h3><p>' + L('Tap ♡ Save to favorites on any recipe and it lands here.', 'Ťukni na ♡ Uložiť do obľúbených pri ktoromkoľvek recepte a objaví sa tu.') + '</p></div>';
-    else if (!list.length) h += '<p class="muted">' + L('No recipe matches.', 'Žiadny recept nesedí.') + '</p>';
-    else h += '<div class="nc-meals">' + list.map(function (r) {
-      var t = r.totals || totalsOf(r.items);
-      return '<details class="nc-card" data-rid="' + esc(r.id) + '"><summary><span class="nc-ico" style="color:var(--burgundy)">' + motif(r) + '</span><span><span class="nc-sl">' + esc(SLOT[r.cat] || r.cat) + '</span><span class="nc-nm">' + esc(r.name) + '</span><span class="nc-mm">' + fmt(t.kcal) + ' kcal · ' + L('P', 'B') + ' ' + fmt(t.p) + ' g · ' + r.time + ' min</span></span><span class="nc-chev" aria-hidden="true">⌄</span></summary>' +
-        recipe(r, { kind: 'book' }) + '<div class="nc-acts">' + (PLAN ? '<select class="cl-in" style="width:auto;padding:9px 12px" data-use-slot aria-label="' + L('Meal', 'Chod') + '">' + Object.keys(SLOT).map(function (s) { return '<option value="' + s + '"' + (s === r.cat ? ' selected' : '') + '>' + SLOT[s] + '</option>'; }).join('') + '</select><button class="nc-act" data-act="use">' + L('Add to today’s menu', 'Pridať do dnešného menu') + '</button>' : '') +
-        '<button class="nc-act" data-act="del-recipe">' + L('Remove', 'Odstrániť') + '</button></div></details>';
+    var list = BOOK.filter(function (r) { return inCat(r, BC) && (!q || r.name.toLowerCase().indexOf(q) >= 0 || (r.note || '').toLowerCase().indexOf(q) >= 0 || r.items.some(function (it) { return fname(it.id).toLowerCase().indexOf(q) >= 0; })); });
+    var h = '<header class="nc-bk-head"><p class="cl-eb">NIA COOKBOOK</p><h2 class="h-m">' + L('Your taste. Your recipes. <em>Your own collection.</em>', 'Tvoja chuť. Tvoje recepty. <em>Tvoja vlastná zbierka.</em>') + '</h2><button type="button" class="cl-btn sm" data-bk="new">+ ' + L('My own recipe', 'Vlastný recept') + '</button></header>' +
+      '<div class="nc-search"><input class="cl-in" type="search" id="nc-bq" placeholder="' + L('Search recipes, ingredients or notes', 'Hľadaj recept, surovinu alebo poznámku') + '" value="' + esc(BQ) + '"></div>' +
+      '<div class="nc-chips nc-bk-cats" role="group">' + cats.map(function (c) { return '<button type="button" data-bc="' + esc(c[0]) + '" aria-pressed="' + (BC === c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') + '</div>';
+    if (!BOOK.length) return h + '<div class="nc-empty"><h3>' + L('Your cookbook is waiting.', 'Tvoja kuchárka čaká.') + '</h3><p>' + L('Save a recipe from your menu, a restaurant dish from Eat out, or write your own.', 'Ulož recept z menu, jedlo z reštaurácie alebo si napíš vlastný.') + '</p></div>';
+    if (BC === 'all' && !q) h += curated();
+    if (!list.length) h += '<p class="muted">' + L('No recipe matches.', 'Žiadny recept nesedí.') + '</p>';
+    else h += '<div class="nc-bk-grid">' + list.map(function (r) {
+      var t = rT(r);
+      return '<button type="button" class="nc-bk-card" data-bk="open" data-id="' + esc(r.id) + '">' + photo(r, 'nc-bk-ph') + (r.fav ? '<span class="nc-fav on" aria-label="' + L('Favourite', 'Obľúbený') + '">♥</span>' : '') +
+        '<span class="nc-bk-meta"><span class="nc-sl">' + esc(r.source === 'restaurant' ? L('Restaurant inspired', 'Z reštaurácie') : r.source === 'own' ? L('My recipe', 'Môj recept') : (SLOT[r.cat] || r.cat)) + '</span><b>' + esc(r.name) + '</b>' +
+        '<span class="nc-mm">' + (r.estimate ? '≈ ' : '') + fmt(t.kcal) + ' kcal · ' + L('P', 'B') + ' ' + fmt(t.p) + ' g' + (r.time ? ' · ' + r.time + ' min' : '') + '</span>' + (r.rating ? stars(r.rating) : '') + '</span></button>';
     }).join('') + '</div>';
     h += '<h2 class="h-m" style="margin:34px 0 12px;font-size:26px">' + L('History', 'História menu') + '</h2>';
     if (!HIST || !HIST.length) h += '<p class="muted">' + L('Your menus will appear here.', 'Tu sa objavia tvoje menu.') + '</p>';
@@ -440,6 +652,104 @@
     }).join('') + '</ul>';
     return h;
   }
+  function bookDetail(r) {
+    var t = rT(r), sv = r.servings || 1, dt = r.details, ck = null;
+    if (dt && dt.steps && dt.steps.filter(Boolean).length) { ck = 'b' + r.id; COOK[ck] = { name: r.name, serv: sv, items: r.items.map(function (it) { return { n: fname(it.id), g: it.g }; }), steps: dt.steps.filter(Boolean), tip: dt.tip, bookId: r.id }; }
+    var sel = function (v, l) { return '<button type="button" class="nc-ctl" data-bk="' + v + '">' + l + '</button>'; };
+    return '<article class="nc-bk-d" data-rid="' + esc(r.id) + '"><button type="button" class="cl-link" data-bk="back">← ' + L('Cookbook', 'Kuchárka') + '</button>' +
+      '<div class="nc-bk-hero">' + photo(r, 'nc-bk-big') + '<div class="nc-bk-phb"><label class="nc-act"><input type="file" accept="image/*" data-bk-photo hidden>' + (r.photo ? L('Change photo', 'Zmeniť fotku') : L('Add my photo', 'Pridať moju fotku')) + '</label>' + (r.photo ? '<button class="nc-act" data-bk="photo-rm">' + L('Remove photo', 'Odstrániť fotku') + '</button>' : '<span class="muted" style="font-size:12px">' + L('Illustration, not a photo of the dish', 'Ilustrácia, nie fotka jedla') + '</span>') + '</div></div>' +
+      '<p class="cl-eb">' + esc(SLOT[r.cat] || r.cat) + (r.source === 'restaurant' ? ' · ' + L('Restaurant inspired', 'Z reštaurácie') : r.source === 'own' ? ' · ' + L('My recipe', 'Môj recept') : '') + '</p>' +
+      '<h2 class="nc-bk-title">' + esc(r.name) + '</h2>' + (r.orig ? '<p class="nc-eo-orig">' + esc(r.orig) + '</p>' : '') +
+      '<div class="nc-bk-row">' + stars(r.rating || 0, true) + '<button type="button" class="nc-fav' + (r.fav ? ' on' : '') + '" data-bk="fav" aria-pressed="' + !!r.fav + '">' + (r.fav ? '♥ ' + L('Favourite', 'Obľúbený') : '♡ ' + L('Save to favourites', 'Do obľúbených')) + '</button></div>' +
+      '<p class="muted" style="margin:6px 0 0;font-size:13px">' + (r.time ? '⏱ ' + r.time + ' min · ' : '') + (r.difficulty === 'medium' ? L('Medium', 'Stredne náročné') : L('Easy', 'Jednoduché')) + ' · ' + (r.cookedAt ? L('Last cooked ', 'Naposledy varené ') + esc(fmtShort(r.cookedAt)) : L('Not cooked yet', 'Ešte nevarené')) + '</p>' +
+      (r.estimate ? '<p class="nc-note soft" style="margin:12px 0">' + L('Estimated from a restaurant dish: amounts are a likely portion, not a measurement.', 'Odhad z jedla v reštaurácii: množstvá sú pravdepodobná porcia, nie meranie.') + '</p>' : '') +
+      '<div class="nc-macro" style="margin:14px 0">' + [['kcal', 'kcal', 0], ['p', L('Protein', 'Bielk.'), 1], ['f', L('Fat', 'Tuky'), 1], ['c', L('Carbs', 'Sach.'), 1], ['fib', L('Fibre', 'Vlákn.'), 1]].map(function (x) { return '<div><b>' + fmt(t[x[0]] || 0, x[2]) + (x[0] === 'kcal' ? '' : ' g') + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>' +
+      '<p class="muted" style="margin:-6px 0 14px;font-size:13px">' + L('Per portion', 'Na 1 porciu') + '</p>' +
+      '<div class="nc-serv"><span>' + L('Portions', 'Porcie') + '</span><button type="button" data-bk="serv" data-d="-1" aria-label="' + L('Fewer', 'Menej') + '">−</button><b>' + sv + '</b><button type="button" data-bk="serv" data-d="1" aria-label="' + L('More', 'Viac') + '">+</button></div>' +
+      '<h4>' + L('Ingredients · raw weight', 'Suroviny · v surovom stave') + (sv > 1 ? ' · ' + sv + ' ' + L('portions', 'porcie') : '') + '</h4><ul class="nc-ing">' + r.items.map(function (it, ii) {
+        var sw = BK.swap && BK.swap.ii === ii ? '<div class="nc-swl">' + (BK.swap.opts ? (BK.swap.opts.length ? BK.swap.opts.slice(0, 8).map(function (id) { return '<button type="button" data-bk="swap-to" data-ii="' + ii + '" data-to="' + id + '">' + esc(fname(id)) + '</button>'; }).join('') : '<span class="muted">' + L('No suitable swap.', 'Žiadna vhodná náhrada.') + '</span>') : '…') + '</div>' : '';
+        return '<li><span>' + esc(fname(it.id)) + '</span><span class="g">' + fmt(it.g * sv) + ' g</span><button type="button" class="nc-sw" data-bk="swap" data-ii="' + ii + '" aria-label="' + L('Swap ', 'Vymeniť ') + esc(fname(it.id)) + '">⇄</button>' + sw + '</li>';
+      }).join('') + '</ul>' +
+      (dt && dt.outdated ? '<p class="muted" style="font-size:13px">' + L('Ingredients changed; the method below may mention the old one.', 'Suroviny sa zmenili; postup môže spomínať pôvodnú.') + '</p>' : '') +
+      (ck ? '<h4>' + L('Method', 'Postup') + '</h4><button type="button" class="cl-btn sm nc-cookb" data-cook="' + ck + '">' + L('Cook now', 'Variť teraz') + ' →</button><ol class="nc-steps">' + dt.steps.filter(Boolean).map(function (s) { return '<li><span>' + esc(s) + '</span></li>'; }).join('') + '</ol>' : '<p class="muted">' + L('No method saved for this recipe.', 'Tento recept nemá uložený postup.') + '</p>') +
+      (dt && dt.swaps && dt.swaps.length ? '<h4>' + L('Alternatives', 'Alternatívy') + '</h4><ul class="nc-ing">' + dt.swaps.map(function (s) { return '<li style="grid-template-columns:1fr"><span>' + esc(s) + '</span></li>'; }).join('') + '</ul>' : '') +
+      (r.tweaks && r.tweaks.length ? '<p class="nc-eo-tw"><b>' + L('When ordering: ', 'Pri objednávke: ') + '</b>' + r.tweaks.map(esc).join(' · ') + '</p>' : '') +
+      '<p class="nc-al"><b>' + L('Allergens', 'Alergény') + ':</b> ' + ((r.allergens || []).length ? r.allergens.map(function (a) { return AL[a] || a; }).join(', ') : L('none of the main allergens in these ingredients', 'žiadny z hlavných alergénov v týchto surovinách')) + '</p>' +
+      '<div class="nc-ctls">' + (PLAN ? sel('today', L('Add to today’s menu', 'Do dnešného menu')) : '') + sel('list', L('Add to shopping list', 'Do nákupného zoznamu')) + sel('protein', L('Make it high protein', 'Viac bielkovín')) + sel('kcal', L('Adjust calories', 'Upraviť kalórie')) + sel('lactose', L('Make it lactose free', 'Bez laktózy')) + sel('similar', L('Create similar recipe', 'Podobný recept')) + '</div>' +
+      (BK.kcalAsk ? '<div class="nc-kcal"><label>' + L('Calories per portion', 'Kalórie na porciu') + ' <input class="cl-in" inputmode="numeric" id="nc-bk-kcal" value="' + Math.round(t.kcal) + '"></label><button type="button" class="cl-btn sm" data-bk="kcal-go">' + L('Recalculate', 'Prepočítať') + '</button></div>' : '') +
+      '<p class="muted" style="font-size:13px;margin:6px 0 16px">' + L('High protein, calories and lactose free make a new version and keep the original.', 'Viac bielkovín, kalórie a bez laktózy vytvoria novú verziu a pôvodný recept ostane.') + '</p>' +
+      '<label class="cl-f"><span>' + L('My notes', 'Moje poznámky') + '</span><textarea class="cl-in" data-bk-note maxlength="1000" rows="3">' + esc(r.note || '') + '</textarea></label>' +
+      '<label class="cl-f"><span>' + L('My collections (comma separated)', 'Moje kolekcie (oddeľ čiarkou)') + '</span><input class="cl-in" data-bk-col maxlength="200" value="' + esc((r.collections || []).join(', ')) + '" placeholder="' + L('e.g. Sunday brunch, For guests', 'napr. Nedeľný brunch, Pre hostí') + '"></label>' +
+      '<div class="nc-acts" style="margin-top:14px"><button class="nc-act" data-bk="del">' + L('Remove recipe', 'Odstrániť recept') + '</button></div></article>';
+  }
+  function ownForm() {
+    return '<form class="cl-card" id="nc-own"><button type="button" class="cl-link" data-bk="back">← ' + L('Cookbook', 'Kuchárka') + '</button><p class="cl-eb" style="margin-top:12px">' + L('My own recipe', 'Vlastný recept') + '</p><h2>' + L('Write it your way', 'Napíš ho po svojom') + '</h2>' +
+      '<p class="muted">' + L('Write ingredients in words with amounts. NIA matches them to the USDA database and counts the nutrition.', 'Suroviny napíš slovami aj s množstvom. NIA ich priradí k databáze USDA a vypočíta nutričné hodnoty.') + '</p>' +
+      '<label class="cl-f"><span>' + L('Name', 'Názov') + '</span><input class="cl-in" name="name" maxlength="80" required></label>' +
+      '<div class="nc-grid2"><label class="cl-f"><span>' + L('Meal', 'Chod') + '</span><select class="cl-in" name="cat">' + Object.keys(SLOT).map(function (s) { return '<option value="' + s + '">' + SLOT[s] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="cl-f"><span>' + L('Portions', 'Porcie') + '</span><input class="cl-in" name="servings" inputmode="numeric" value="1"></label>' +
+      '<label class="cl-f"><span>' + L('Time (min)', 'Čas (min)') + '</span><input class="cl-in" name="time" inputmode="numeric" value="20"></label>' +
+      '<label class="cl-f"><span>' + L('Taste', 'Chuť') + '</span><select class="cl-in" name="taste"><option value="savory">' + L('Savory', 'Slané') + '</option><option value="sweet">' + L('Sweet', 'Sladké') + '</option></select></label></div>' +
+      '<label class="cl-f"><span>' + L('Ingredients for all portions', 'Suroviny na všetky porcie') + '</span><textarea class="cl-in" name="ingredients" rows="4" maxlength="800" required placeholder="' + L('e.g. 200 g chicken breast, 150 g rice, 1 tbsp olive oil', 'napr. 200 g kuracích pŕs, 150 g ryže, 1 PL olivového oleja') + '"></textarea></label>' +
+      '<label class="cl-f"><span>' + L('Method, one step per line', 'Postup, každý krok na nový riadok') + '</span><textarea class="cl-in" name="steps" rows="5" maxlength="2500"></textarea></label>' +
+      '<div class="cl-btns"><button class="cl-btn" type="submit">' + L('Save to my cookbook', 'Uložiť do kuchárky') + '</button></div><p class="cl-msg" id="nc-own-msg"></p></form>';
+  }
+  function bkRedraw() { if (TAB !== 'book') return; var y = w.scrollY; d.getElementById('nc-pane').innerHTML = bookPane(); w.scrollTo(0, y); }
+  function bkPut(r) { BOOK = BOOK.map(function (x) { return x.id === r.id ? r : x; }); }
+  function bkErr(er) { toast((ERR[er && er.code] || ERR.server) + ' [' + ((er && er.code) || '?') + ']'); }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bk]'); if (!b) return;
+    var a = b.getAttribute('data-bk'), r = BK.open && BOOK ? BOOK.filter(function (x) { return x.id === BK.open; })[0] : null;
+    if (a === 'open') { BK.open = b.getAttribute('data-id'); BK.swap = null; BK.kcalAsk = false; d.getElementById('nc-pane').innerHTML = bookPane(); w.scrollTo({ top: root.querySelector('.nc-tabs').offsetTop - 70 }); return; }
+    if (a === 'back') { BK.open = null; BK.own = false; BK.swap = null; return bkRedraw(); }
+    if (a === 'new') { BK.own = true; return bkRedraw(); }
+    if (!r) return;
+    var upd = function (body, msg) { return post(Object.assign({ action: 'book-update', rid: r.id }, body)).then(function (x) { bkPut(x.recipe); bkRedraw(); if (msg) toast(msg); }, bkErr); };
+    var variant = function (body, msg) { b.disabled = true; b.textContent = L('Calculating…', 'Počítam…'); post(Object.assign({ action: 'book-variant', rid: r.id }, body)).then(function (x) { BOOK.unshift(x.recipe); BK.open = x.recipe.id; BK.kcalAsk = false; bkRedraw(); toast(msg); }, function (er) { bkErr(er); bkRedraw(); }); };
+    switch (a) {
+      case 'fav': upd({ fav: !r.fav }, !r.fav ? L('Saved to favourites.', 'Uložené do obľúbených.') : ''); break;
+      case 'rate': upd({ rating: +b.getAttribute('data-n') === r.rating ? 0 : +b.getAttribute('data-n') }); break;
+      case 'serv': upd({ servings: Math.max(1, Math.min(12, (r.servings || 1) + +b.getAttribute('data-d'))) }); break;
+      case 'list': post({ action: 'book-list', rid: r.id, servings: r.servings || 1 }).then(function (x) { LIST = x.list; toast(L('Added to your shopping list.', 'Pridané do nákupného zoznamu.')); render(); TAB = 'book'; pane(); }, bkErr); break;
+      case 'today': post({ action: 'use-recipe', rid: r.id, planId: PLAN.id, slot: r.cat }).then(function (x) { PLAN = x.plan; OPEN = {}; BK.open = null; TAB = 'today'; pane(); toast(L('Added and locked; the rest of the day is rebalanced.', 'Pridané a zamknuté; zvyšok dňa je prepočítaný.')); }, bkErr); break;
+      case 'protein': variant({ op: 'protein' }, L('High-protein version saved.', 'Verzia s viac bielkovinami je uložená.')); break;
+      case 'lactose': variant({ op: 'lactose' }, L('Lactose-free version saved.', 'Verzia bez laktózy je uložená.')); break;
+      case 'kcal': BK.kcalAsk = !BK.kcalAsk; bkRedraw(); break;
+      case 'kcal-go': variant({ op: 'kcal', kcal: Number(d.getElementById('nc-bk-kcal').value) }, L('New version saved.', 'Nová verzia je uložená.')); break;
+      case 'similar': b.disabled = true; b.textContent = L('NIA is cooking up something…', 'NIA vymýšľa…'); post({ action: 'book-similar', rid: r.id }).then(function (x) { if (x.safety) return; BOOK.unshift(x.recipe); BK.open = x.recipe.id; bkRedraw(); toast(L('A similar recipe is in your cookbook.', 'Podobný recept je v tvojej kuchárke.')); }, function (er) { bkErr(er); bkRedraw(); }); break;
+      case 'swap': { var ii = +b.getAttribute('data-ii'); if (BK.swap && BK.swap.ii === ii) { BK.swap = null; return bkRedraw(); } BK.swap = { ii: ii, opts: null }; bkRedraw(); post({ action: 'book-swap', rid: r.id, ii: ii }).then(function (x) { if (BK.swap && BK.swap.ii === ii) { BK.swap.opts = x.options; bkRedraw(); } }, bkErr); break; }
+      case 'swap-to': post({ action: 'book-swap', rid: r.id, ii: +b.getAttribute('data-ii'), to: b.getAttribute('data-to') }).then(function (x) { BK.swap = null; bkPut(x.recipe); bkRedraw(); toast(L('Swapped; grams recalculated.', 'Vymenené; gramáže sú prepočítané.')); }, bkErr); break;
+      case 'photo-rm': post({ action: 'book-photo', rid: r.id, remove: true }).then(function (x) { delete PH[r.id]; bkPut(x.recipe); bkRedraw(); }, bkErr); break;
+      case 'del': if (!confirmSoft(b)) return; post({ action: 'delete-recipe', rid: r.id }).then(function () { BOOK = BOOK.filter(function (x) { return x.id !== r.id; }); delete PH[r.id]; BK.open = null; bkRedraw(); }, bkErr); break;
+    }
+  });
+  function bkPhoto(id, file) {
+    return shrinkTo(file, 1200, 6.5e5).then(function (f) { return post({ action: 'book-photo', rid: id, data: f.data }); }).then(function (x) { delete PH[id]; bkPut(x.recipe); bkRedraw(); toast(L('Photo saved.', 'Fotka je uložená.')); }, bkErr);
+  }
+  function shrinkTo(file, px, max) {
+    return new Promise(function (res, rej) {
+      if (!/^image\//.test(file.type)) return rej({ code: 'file_type' });
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () { var k = Math.min(1, px / Math.max(img.width, img.height)), cv = d.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); var q = 0.82, out = cv.toDataURL('image/jpeg', q); while (out.length > max && q > 0.4) { q -= 0.08; out = cv.toDataURL('image/jpeg', q); } res({ data: out.split(',')[1] }); };
+      img.onerror = function () { URL.revokeObjectURL(url); rej({ code: 'file_type' }); }; img.src = url;
+    });
+  }
+  root.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.hasAttribute && t.hasAttribute('data-bk-photo') && t.files && t.files[0] && BK.open) { bkPhoto(BK.open, t.files[0]); t.value = ''; }
+    if (t.hasAttribute && t.hasAttribute('data-bk-note') && BK.open) post({ action: 'book-update', rid: BK.open, note: t.value }).then(function (x) { bkPut(x.recipe); toast(L('Note saved.', 'Poznámka je uložená.')); }, bkErr);
+    if (t.hasAttribute && t.hasAttribute('data-bk-col') && BK.open) post({ action: 'book-update', rid: BK.open, collections: t.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean) }).then(function (x) { bkPut(x.recipe); toast(L('Collections saved.', 'Kolekcie sú uložené.')); }, bkErr);
+  });
+  root.addEventListener('submit', function (e) {
+    if (e.target.id !== 'nc-own') return; e.preventDefault();
+    var f = e.target, btn = f.querySelector('[type=submit]'), msg = d.getElementById('nc-own-msg');
+    btn.disabled = true; msg.className = 'cl-msg'; msg.textContent = L('Counting…', 'Počítam…');
+    post({ action: 'book-own', name: f.name.value, cat: f.cat.value, servings: Number(f.servings.value) || 1, time: Number(f.time.value) || 20, taste: f.taste.value, ingredients: f.ingredients.value, steps: f.steps.value }).then(function (x) {
+      if (x.safety) { btn.disabled = false; msg.textContent = ''; return; }
+      BOOK.unshift(x.recipe); BK.own = false; BK.open = x.recipe.id; bkRedraw();
+      toast(x.unknown && x.unknown.length ? L('Saved. Not counted: ', 'Uložené. Nezapočítané: ') + x.unknown.join(', ') : L('Saved to your cookbook.', 'Uložené do kuchárky.'));
+    }, function (er) { btn.disabled = false; msg.className = 'cl-msg err'; msg.textContent = er && er.code === 'ingredients' ? L('I couldn’t match the ingredients. Write them with amounts, e.g. “150 g rice”.', 'Suroviny sa mi nepodarilo priradiť. Napíš ich aj s množstvom, napr. „150 g ryže“.') : (ERR[er && er.code] || ERR.server); });
+  });
 
   /* ---------------------------------------------------------------- shopping list */
   function listText() {
@@ -571,7 +881,7 @@
     if (b.hasAttribute('data-quick')) { var q = QUICK[+b.getAttribute('data-quick')]; C.mode = q[0]; pane(); var ta = d.getElementById('nc-text'); if (ta) { ta.placeholder = PH[C.mode]; ta.focus(); } track('nutrition_quick', { q: q[1] }); return; }
     if (b.hasAttribute('data-mode')) { C.mode = b.getAttribute('data-mode'); pane(); return; }
     if (b.hasAttribute('data-taste')) { C.taste = b.getAttribute('data-taste'); root.querySelectorAll('[data-taste]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); return; }
-    if (b.hasAttribute('data-eat-del')) { C.eaten.splice(+b.getAttribute('data-eat-del'), 1); pane(); return; }
+    if (b.hasAttribute('data-eat-del')) { C.eaten.splice(+b.getAttribute('data-eat-del'), 1); saveEaten(); pane(); return; }
     if (b.hasAttribute('data-bc')) { BC = b.getAttribute('data-bc'); d.getElementById('nc-pane').innerHTML = bookPane(); return; }
     if (b.hasAttribute('data-li-del')) { LIST.items.splice(+b.getAttribute('data-li-del'), 1); pane(); saveList(true); return; }
     if (b.hasAttribute('data-open-plan')) { api('GET', 'what=plan&id=' + b.getAttribute('data-open-plan')).then(function (r) { PLAN = r.plan; OPEN = {}; TAB = 'today'; pane(); w.scrollTo({ top: 0 }); }); return; }
@@ -598,7 +908,7 @@
         b.disabled = true;
         post({ action: 'parse-eaten', text: txt }).then(function (r) {
           if (r.safety) { setOut(safetyCard(r.safety)); b.disabled = false; return; }
-          r.items.forEach(function (it) { C.eaten.push(it); }); C.unknown = r.unknown || []; pane();
+          r.items.forEach(function (it) { C.eaten.push(it); }); saveEaten(); C.unknown = r.unknown || []; pane();
         }, function (er) { b.disabled = false; toast(ERR[er.code] || ERR.server); });
         break;
       }
