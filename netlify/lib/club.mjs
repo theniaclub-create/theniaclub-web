@@ -150,7 +150,7 @@ export function publicCustomer(c) {
     files: PRODUCTS[k].files.map(f => ({ id: f.id, label: f.label })),
     ...(PRODUCTS[k].service ? { service: true, url: PRODUCTS[k].page[c.lang === 'en' ? 'en' : 'sk'], urls: PRODUCTS[k].page, until: v.until || v.at + (PRODUCTS[k].days || 90) * 864e5 } : {}),
   }));
-  return { name: (c.name || '').split(' ')[0], email: c.email, lang: c.lang, library, consent: c.consent || {}, prefs: c.prefs || {} };
+  return { name: (c.name || '').split(' ')[0], email: c.email, lang: c.lang, library, consent: c.consent || {}, prefs: c.prefs || {}, since: c.createdAt || null };
 }
 
 // signed, short-lived download URL for a purchased PDF
