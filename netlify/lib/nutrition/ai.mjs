@@ -18,7 +18,11 @@ export async function claude(system, user, { maxTokens = 1200, timeoutMs = 9000,
     { authorization: `Bearer ${key}`, 'anthropic-version': '2023-06-01' },
     { authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21' },
   ];
-  const body = JSON.stringify({ model: MODEL(), max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: user }, ...(prefill ? [{ role: 'assistant', content: prefill }] : [])] });
+  // Haiku 5.5 thinks by default and thinking counts toward max_tokens (a long menu then leaves no text).
+  // These calls need structured JSON fast, so thinking is turned off where the model allows it.
+  const model = MODEL();
+  const noThink = /haiku/i.test(model) ? { thinking: { type: 'disabled' } } : {};
+  const body = JSON.stringify({ model, ...noThink, max_tokens: maxTokens, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: user }, ...(prefill ? [{ role: 'assistant', content: prefill }] : [])] });
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     let r;
