@@ -520,11 +520,15 @@
     if (a === 'go') {
       if (EO.busy) return;
       if (!EO.files.length && !EO.text.trim() && !EO.dish.trim() && !EO.craving.trim()) return toast(ERR.eatout_empty);
-      EO.busy = true; EO.res = null; eoDraw(); track('eatout_go', { files: EO.files.length });
+      EO.busy = true; EO.res = null; eoDraw(); var bo = d.getElementById('nc-eo-out'); if (bo) bo.scrollIntoView({ behavior: 'smooth', block: 'center' }); track('eatout_go', { files: EO.files.length });
       post({ action: 'eatout', files: EO.files.map(function (f) { return { data: f.data }; }), text: EO.text, dish: EO.dish, craving: EO.craving, opts: EO.opts, eaten: C.eaten }).then(function (r) {
         EO.busy = false; if (r.safety) { EO.res = null; eoDraw(); d.getElementById('nc-eo-out').innerHTML = safetyCard(r.safety); return; }
         EO.res = r; eoDraw(); var out = d.getElementById('nc-eo-out'); if (out) out.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, function (er) { EO.busy = false; eoDraw(); if (er && er.status === 401) return fail(er); toast((ERR[er && er.code] || ERR.server) + ' [' + ((er && er.code) || '?') + ']'); });
+      }, function (er) {
+        EO.busy = false; eoDraw(); if (er && er.status === 401) return fail(er);
+        var msg = (ERR[er && er.code] || ERR.server), ref = ((er && er.code) || '?') + (er && er.status ? ' ' + er.status : '') + (er && er.data && er.data.ref ? ' · ' + er.data.ref : '');
+        var out = d.getElementById('nc-eo-out'); if (out) { out.innerHTML = '<div class="nc-note warn" style="margin-top:16px"><b>' + esc(msg) + '</b><br><span class="muted" style="font-size:12px">[' + esc(ref) + ']</span></div>'; out.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      });
       return;
     }
     if (a === 'add-wine') { var wv = EO.res.wine; eoAdd({ name: wv.name, mid: wv.mid }); return toast(L('Added to your day.', 'Pridané do tvojho dňa.')); }
