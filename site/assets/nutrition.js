@@ -438,7 +438,7 @@
     var h = '<section class="nc-eo"><div class="nc-eo-hero"><span class="nc-ent-art" aria-hidden="true">' + ART.eat + '</span><p class="cl-eb">EAT OUT WITH NIA</p><h2 class="h-m">' + L('Your goals. Your lifestyle. <em>Any restaurant.</em>', 'Tvoje ciele. Tvoj životný štýl. <em>Akákoľvek reštaurácia.</em>') + '</h2>' +
       '<p class="muted">' + L('Photograph the menu or type what you are considering. NIA suggests three dishes for your day.', 'Odfoť jedálny lístok alebo napíš, čo zvažuješ. NIA ti navrhne tri jedlá, ktoré sa hodia do tvojho dňa.') + '</p></div>' +
       '<div class="nc-eo-in"><div class="nc-eo-up">' +
-      '<label class="cl-btn sm"><input type="file" accept="image/*" data-eo-file hidden>' + L('Take a photo', 'Odfotiť lístok') + '</label>' +
+      (CAM_OK ? '<button type="button" class="cl-btn sm" data-eo="cam">' + L('Take a photo', 'Odfotiť lístok') + '</button>' : '<label class="cl-btn sm"><input type="file" accept="image/*" data-eo-file hidden>' + L('Take a photo', 'Odfotiť lístok') + '</label>') +
       '<label class="cl-btn gh sm"><input type="file" accept="image/*,application/pdf" multiple data-eo-file hidden>' + L('Upload photos or PDF', 'Nahrať fotky alebo PDF') + '</label></div>' +
       (EO.files.length ? '<ul class="nc-eo-files">' + EO.files.map(function (f, i) { return '<li>' + (f.thumb ? '<img src="' + f.thumb + '" alt="">' : '<span class="pdf">PDF</span>') + '<span>' + esc(f.name) + '</span><button type="button" data-eo="rm" data-i="' + i + '" aria-label="' + L('Remove', 'Odstrániť') + '">×</button></li>'; }).join('') + '</ul>' : '') +
       '<details class="nc-eo-more"' + (EO.text ? ' open' : '') + '><summary>' + L('Or paste the menu text', 'Alebo vlož text lístka') + '</summary><textarea class="cl-in" data-eo-in="text" maxlength="4000" rows="4" placeholder="' + L('Paste the menu…', 'Vlož jedálny lístok…') + '">' + esc(EO.text) + '</textarea></details>' +
@@ -454,6 +454,44 @@
       '<div id="nc-eo-out" aria-live="polite">' + (EO.busy ? '<div class="nc-skel" style="height:180px"></div><div class="nc-skel" style="height:180px"></div>' : EO.res ? eoResult() : '') + '</div></section>';
     return h;
   }
+  /* In-page camera: live preview and a shutter, so it does not depend on the phone's photo picker. */
+  var CAM_OK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+  var CAM = null;
+  function camOpen() {
+    if (EO.files.length >= 3) return toast(L('Up to 3 photos.', 'Najviac 3 fotky.'));
+    CAM = { el: d.createElement('div'), stream: null, n: 0 };
+    CAM.el.className = 'nc-cam'; CAM.el.setAttribute('role', 'dialog'); CAM.el.setAttribute('aria-modal', 'true'); CAM.el.setAttribute('aria-label', L('Camera', 'Fotoaparát'));
+    CAM.el.innerHTML = '<video playsinline autoplay muted></video><div class="nc-cam-hint">' + L('Fit the menu in the frame, hold still.', 'Daj celý lístok do záberu a podrž telefón v pokoji.') + '</div>' +
+      '<div class="nc-cam-bar"><button type="button" class="nc-cam-x" data-cam="close">' + L('Done', 'Hotovo') + '</button><button type="button" class="nc-cam-shot" data-cam="shot" aria-label="' + L('Take photo', 'Odfotiť') + '"></button><span class="nc-cam-n" aria-live="polite"></span></div><div class="nc-cam-flash"></div>';
+    d.body.appendChild(CAM.el); d.documentElement.classList.add('nc-cooking');
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }).then(function (st) {
+      if (!CAM) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      CAM.stream = st; var v = CAM.el.querySelector('video'); v.srcObject = st; var p = v.play(); if (p && p.catch) p.catch(function () {});
+    }, function (er) {
+      camClose();
+      toast(er && er.name === 'NotAllowedError' ? L('Camera access is blocked. Choose a photo from your library instead.', 'Prístup ku kamere je zablokovaný. Vyber fotku z knižnice.') : L('The camera could not start. Choose a photo from your library instead.', 'Kamera sa nespustila. Vyber fotku z knižnice.'));
+      var f = root.querySelector('input[data-eo-file]'); if (f) f.click();
+    });
+  }
+  function camShot() {
+    var v = CAM && CAM.el.querySelector('video'); if (!v || !v.videoWidth) return;
+    var k = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), cv = d.createElement('canvas');
+    cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+    var q = 0.82, out = cv.toDataURL('image/jpeg', q); while (out.length > 1.4e6 && q > 0.4) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+    var tc = d.createElement('canvas'), tk = 96 / Math.max(cv.width, cv.height); tc.width = cv.width * tk; tc.height = cv.height * tk; tc.getContext('2d').drawImage(cv, 0, 0, tc.width, tc.height);
+    EO.files.push({ name: L('Photo ', 'Fotka ') + (EO.files.length + 1), data: out.split(',')[1], thumb: tc.toDataURL('image/jpeg', 0.7) });
+    CAM.n++; var fl = CAM.el.querySelector('.nc-cam-flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+    CAM.el.querySelector('.nc-cam-n').textContent = EO.files.length + ' / 3';
+    try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+    if (EO.files.length >= 3) camClose();
+  }
+  function camClose() {
+    if (!CAM) return;
+    if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { t.stop(); });
+    CAM.el.remove(); d.documentElement.classList.remove('nc-cooking'); CAM = null; eoDraw();
+  }
+  d.addEventListener('click', function (e) { var b = e.target.closest('[data-cam]'); if (!b || !CAM) return; if (b.getAttribute('data-cam') === 'shot') camShot(); else camClose(); });
+  d.addEventListener('keydown', function (e) { if (CAM && e.key === 'Escape') camClose(); });
   var KIND = { top: ['NIA’S TOP PICK', L('Best for your goals today', 'Najlepšie sa hodí k tvojim cieľom')], protein: ['HIGH PROTEIN PICK', L('The most protein', 'Najviac bielkovín')], craving: ['FOLLOW YOUR CRAVINGS', L('What you feel like; the rest of the day can adapt', 'To, na čo máš chuť; zvyšok dňa sa prispôsobí')] };
   function eoDish(p, i, extra) {
     var nc = EO.res.noCount;
@@ -517,6 +555,7 @@
     var b = e.target.closest('[data-eo]'); if (!b) return;
     var a = b.getAttribute('data-eo');
     if (a === 'rm') { EO.files.splice(+b.getAttribute('data-i'), 1); return eoDraw(); }
+    if (a === 'cam') return camOpen();
     if (a === 'go') {
       if (EO.busy) return;
       if (!EO.files.length && !EO.text.trim() && !EO.dish.trim() && !EO.craving.trim()) return toast(ERR.eatout_empty);
