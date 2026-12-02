@@ -5,7 +5,7 @@
 import { FOODS, FOOD_IDS, ALLERGENS, DIETS, excluded, allowedFoods } from './foods.mjs';
 import { solve, solveDay, dayTotals, mealTotals, checkTargets, deviation, mealTargets, slotsFor, remaining, shoppingList, sum, roundNut } from './engine.mjs';
 import { cleanFiles, eatoutPrompt, eatoutUser, buildResult } from './eatout.mjs';
-import { claude, parseJson, planPrompt, planUser, detailsPrompt, detailsUser, eatenPrompt, edSignal, slotName } from './ai.mjs';
+import { claude, parseJson, salvageJson, planPrompt, planUser, detailsPrompt, detailsUser, eatenPrompt, edSignal, slotName } from './ai.mjs';
 
 export const MODES = ['craving', 'fridge', 'macro', 'finish', 'mealprep', 'quick', 'budget'];
 const SLOTS = ['breakfast', 'snack1', 'lunch', 'snack2', 'dinner', 'snack3'];
@@ -508,9 +508,11 @@ export function makeService(S) {
       ? { type: 'document', source: { type: 'base64', media_type: f.type, data: f.data } }
       : { type: 'image', source: { type: 'base64', media_type: f.type, data: f.data } });
     content.push({ type: 'text', text: eatoutUser({ text, dish, craving, opts, prof, rest, lang }) });
-    const raw = await S.ai(eatoutPrompt(lang), content, { maxTokens: 1500, timeoutMs: 9300 });
-    const j = parseJson(raw);
-    if (!j) throw new NError('ai_bad', { ref: 'eatout_no_json' });
+    let meta = {};
+    const raw = await S.ai(eatoutPrompt(lang), content, { maxTokens: 1400, timeoutMs: 9300, onMeta: m => { meta = m || {}; } });
+    let j = parseJson(raw);
+    if (!j || !Array.isArray(j.picks)) j = salvageJson(raw) || j;   // a cut-off reply: keep the complete picks
+    if (!j) { console.error(JSON.stringify({ event: 'eatout_no_json', stop: meta.stop, len: String(raw || '').length, head: String(raw || '').slice(0, 120) })); throw new NError('ai_bad', { ref: 'eatout_no_json' + (meta.stop ? ' ' + meta.stop : '') + ' ' + String(raw || '').length }); }
     if (j.safety) return { safety: 'ed' };
     const res = buildResult(j, { prof, rest, opts, lang });
     if (!res.picks.length) throw new NError('eatout_none');

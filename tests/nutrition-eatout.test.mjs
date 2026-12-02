@@ -21,6 +21,7 @@ globalThis.fetch = async (url, o) => {
   const b = JSON.parse(o.body); const sys = b.system[0].text; const user = b.messages[0].content;
   seen.push({ sys: sys.slice(0, 40), user });
   let out;
+  if (sys.includes('jedálny lístok') && JSON.stringify(user).includes('TRUNC')) return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(MENU).slice(0, 700) }], stop_reason: 'max_tokens', usage: { input_tokens: 10, output_tokens: 10 } }), { status: 200 });
   if (sys.includes('jedálny lístok')) out = MENU;
   else if (sys.includes('Napíš kuchársky text')) out = { steps: ['Krok 1 – 10 minút', 'Krok 2', 'Krok 3', 'Krok 4', 'Krok 5'], swaps: [], tip: 'Tip' };
   else if (sys.includes('Prevedieš text')) out = { items: [['oats', 120], ['banana', 240], ['skyr', 300]], unknown: ['škorica'] };
@@ -133,4 +134,10 @@ test('cookbook: swap an ingredient keeps the macros close', async () => {
   const r = await call({ action: 'book-swap', rid: c.id, ii: 0, to });
   assert.equal(r.j.recipe.items[0].id, to);
   assert.ok(Math.abs(r.j.recipe.totals.kcal - c.totals.kcal) / c.totals.kcal < 0.1);
+});
+
+test('eat out: a reply cut off by the token limit still gives the complete picks', async () => {
+  const r = await call({ action: 'eatout', craving: 'TRUNC' });
+  assert.equal(r.status, 200, JSON.stringify(r.j));
+  assert.ok(r.j.picks.length >= 1);
 });
