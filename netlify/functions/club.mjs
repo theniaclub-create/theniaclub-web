@@ -109,6 +109,8 @@ async function dashboard(c, day) {
       last: done[0] ? { day: done[0].day, week: done[0].week, at: done[0].doneAt } : null,
       next: nextWorkout(ws), open: open ? { id: open.id, day: open.day, week: open.week } : null,
       ready: ready ? ready.result : null,
+      doneToday: done.some(w => isoDay(w.doneAt || 0) === (recentDay(day) || today())),
+      daysSince: done[0] ? Math.floor((Date.now() - done[0].doneAt) / 864e5) : null,
     };
   }
   const nc = c.products && c.products['nutrition-concierge'];
@@ -116,13 +118,48 @@ async function dashboard(c, day) {
     const prof = await get(`n/${c.id}/prof`);
     const t = prof && prof.targets && prof.targets.kcal ? prof.targets : null;
     out.nutrition = { targets: t ? { kcal: t.kcal, p: t.p, f: t.f, c: t.c } : null };
+    const plans = (await loadAll(`n/${c.id}/plan/`)).filter(x => x.date === (recentDay(day) || today())).sort((a, b) => b.createdAt - a.createdAt);
+    if (plans[0] && plans[0].dayTotals) out.nutrition.today = { kcal: Math.round(plans[0].dayTotals.kcal), p: Math.round(plans[0].dayTotals.p), meals: (plans[0].meals || []).length };
   }
   if (prefs.track) {
     const end = Date.parse(recentDay(day) || today());          // the member's own calendar day
     const days = Array.from({ length: 7 }, (_, i) => isoDay(end - (6 - i) * 864e5));
     out.logs = (await Promise.all(days.map(d => get(`d/${c.id}/${d}`)))).map((v, i) => ({ date: days[i], ...(v || {}) }));
   }
+  out.adjust = ((await get(`ov/${c.id}/${out.today}`)) || {}).mode || null;
+  out.brief = briefing(out);
   return out;
+}
+
+// YOUR DAILY BRIEFING: built only from what she logged or chose; every line says what it is based on.
+// No AI, no invented numbers, no medical claims (a readiness check is her own answer, not a measurement).
+function briefing(o) {
+  const P = o.program, N = o.nutrition, adj = o.adjust, goal = (o.prefs && o.prefs.weekGoal) || 3;
+  const log = (o.logs || []).find(l => l.date === o.today) || {};
+  const b = { train: null, food: null, care: [], why: [] };
+  if (adj === 'rest') b.train = { code: 'rest_chosen' };
+  else if (P) {
+    const nx = P.open || P.next;
+    if (P.doneToday) b.train = { code: 'done_today' };
+    else if (P.ready === 'recovery') b.train = { code: 'recover' };
+    else if (!nx) b.train = { code: 'program_done' };
+    else if (P.week7 >= goal && adj !== 'more') b.train = { code: 'goal_met', day: nx.day };
+    else if (P.ready === 'adjust' || adj === 'light') b.train = { code: P.open ? 'continue_light' : 'light', day: nx.day, week: nx.week };
+    else b.train = { code: P.open ? 'continue' : 'train', day: nx.day, week: nx.week };
+    if (P.ready) b.why.push({ code: 'ready', v: P.ready });
+    if (P.daysSince != null) b.why.push({ code: 'last', v: P.daysSince });
+    b.why.push({ code: 'week', v: P.week7, goal });
+  } else b.train = { code: 'move' };
+  if (adj) b.why.push({ code: 'adjust', v: adj });
+  if (N) {
+    if (N.today) b.food = { code: 'plan_ready', kcal: N.today.kcal, p: N.today.p, meals: N.today.meals };
+    else if (N.targets) b.food = { code: 'plan_needed', p: N.targets.p };
+    else b.food = { code: 'targets_needed' };
+  }
+  if (log.sleep != null && log.sleep < 6.5) { b.care.push({ code: 'sleep_short', v: log.sleep }); b.why.push({ code: 'sleep', v: log.sleep }); }
+  if (log.mood != null && log.mood <= 2) { b.care.push({ code: 'mood_low' }); b.why.push({ code: 'mood', v: log.mood }); }
+  if (log.water != null && log.water >= 0) b.why.push({ code: 'water', v: log.water });
+  return b;
 }
 
 async function loadAll(prefix) { const out = []; for (const k of await listKeys(prefix)) { const v = await get(k); if (v) out.push(v); } return out; }
@@ -215,6 +252,12 @@ export default observe('club', async (req, context) => {
       c.prefs = next;
       await saveCustomer(c);
       return json(200, await dashboard(c, b.day));
+    }
+    if (action === 'brief-adjust') {
+      const date = recentDay(b.day) || today();
+      const mode = ['light', 'rest', 'more'].includes(b.mode) ? b.mode : null;
+      if (mode) await put(`ov/${c.id}/${date}`, { mode, at: Date.now() }); else await del(`ov/${c.id}/${date}`);
+      return json(200, await dashboard(c, date));
     }
     if (action === 'log') {
       if (!(c.prefs && c.prefs.track)) return json(403, { error: 'consent' });

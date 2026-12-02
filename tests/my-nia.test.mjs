@@ -68,3 +68,27 @@ test('trackers: withdrawing consent deletes the logs; export and account deletio
   assert.equal((await listKeys(`d/${CID}/`)).length, 0);
   assert.equal(await get(`c/${CID}`), null);
 });
+
+test('daily briefing: built from real data, explains itself, follows her adjustment', async () => {
+  const c = await ensureCustomer('brief@example.com', 'Bea', 'sk');
+  c.products = { 'glute-architecture': { at: Date.now() }, 'nutrition-concierge': { at: Date.now(), until: Date.now() + 864e5 } };
+  await saveCustomer(c);
+  const tok = await newSession(c.id);
+  const q = async (method, qs, body) => { const r = await club(new Request('https://theniaclub.com/api/club' + (qs ? '?' + qs : ''), { method, headers: { origin: 'https://theniaclub.com', 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: body ? JSON.stringify(body) : undefined })); return r.json(); };
+  await put(`n/${c.id}/prof`, { targets: { kcal: 1800, p: 130, f: 60, c: 185 } });
+  let d = await q('GET', 'what=dash&day=' + day());
+  assert.deepEqual(d.brief.train, { code: 'train', day: 'A', week: 1 });
+  assert.deepEqual(d.brief.food, { code: 'plan_needed', p: 130 });
+  assert.ok(d.brief.why.some(w => w.code === 'week' && w.v === 0 && w.goal === 3));
+  await put(`r/${c.id}/${day()}`, { result: 'recovery', at: Date.now(), date: day() });
+  d = await q('GET', 'what=dash&day=' + day());
+  assert.equal(d.brief.train.code, 'recover', 'her own readiness answer leads');
+  assert.ok(d.brief.why.some(w => w.code === 'ready' && w.v === 'recovery'));
+  d = await q('POST', '', { action: 'brief-adjust', mode: 'rest', day: day() });
+  assert.equal(d.adjust, 'rest'); assert.equal(d.brief.train.code, 'rest_chosen');
+  d = await q('POST', '', { action: 'brief-adjust', mode: null, day: day() });
+  assert.equal(d.adjust, null);
+  await put(`n/${c.id}/plan/plantoday1`, { id: 'plantoday1', date: day(), createdAt: Date.now(), dayTotals: { kcal: 1795.4, p: 131.2 }, meals: [{}, {}, {}, {}] });
+  d = await q('GET', 'what=dash&day=' + day());
+  assert.deepEqual(d.brief.food, { code: 'plan_ready', kcal: 1795, p: 131, meals: 4 });
+});
