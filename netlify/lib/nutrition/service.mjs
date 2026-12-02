@@ -4,6 +4,7 @@
 // Storage functions are passed in (get/put/del/listKeys) so tests can run on an in-memory map.
 import { FOODS, FOOD_IDS, ALLERGENS, DIETS, excluded, allowedFoods } from './foods.mjs';
 import { solve, solveDay, dayTotals, mealTotals, checkTargets, deviation, mealTargets, slotsFor, remaining, shoppingList, sum, roundNut } from './engine.mjs';
+import { cleanFiles, eatoutPrompt, eatoutUser, buildResult } from './eatout.mjs';
 import { claude, parseJson, planPrompt, planUser, detailsPrompt, detailsUser, eatenPrompt, edSignal, slotName } from './ai.mjs';
 
 export const MODES = ['craving', 'fridge', 'macro', 'finish', 'mealprep', 'quick', 'budget'];
@@ -481,6 +482,171 @@ export function makeService(S) {
     await savePlan(cid, plan); return { plan };
   }
 
+  // ---------------------------------------------------------------- EAT OUT WITH NIA
+  // Today's remaining intake: profile targets minus what she logged today (custom restaurant items too).
+  async function restToday(cid, body, prof) {
+    const t = prof && prof.targets && prof.targets.kcal ? prof.targets : null;
+    if (!t) return null;
+    const eaten = cleanEaten(body.eaten);
+    const lp = await latest(cid);
+    const today = new Date().toISOString().slice(0, 10);
+    const planEaten = lp && lp.date === today && Array.isArray(lp.eaten) ? lp.eaten : [];
+    return remaining(t, eaten.length ? eaten : planEaten).rest;
+  }
+  async function eatOut(cid, body, lang) {
+    const text = str(body.text, 4000), dish = str(body.dish, 120), craving = str(body.craving, 160);
+    const files = cleanFiles(body.files);
+    if (files === null) throw new NError('file_type');
+    if (files.tooLarge) throw new NError('file_large');
+    if (!files.length && !text && !dish && !craving) throw new NError('eatout_empty');
+    if (edSignal([text, dish, craving].join(' '))) return { safety: 'ed' };
+    const prof = (await getProfile(cid)) || {};
+    const o = body.opts || {};
+    const opts = { starter: !!o.starter, dessert: !!o.dessert, wine: !!o.wine, courses: [2, 3].includes(+o.courses) ? +o.courses : 1, noCount: !!o.noCount };
+    const rest = await restToday(cid, body, prof);
+    const content = files.map(f => f.type === 'application/pdf'
+      ? { type: 'document', source: { type: 'base64', media_type: f.type, data: f.data } }
+      : { type: 'image', source: { type: 'base64', media_type: f.type, data: f.data } });
+    content.push({ type: 'text', text: eatoutUser({ text, dish, craving, opts, prof, rest, lang }) });
+    const raw = await S.ai(eatoutPrompt(lang), content, { maxTokens: 1500, timeoutMs: 9300 });
+    const j = parseJson(raw);
+    if (!j) throw new NError('ai_bad', { ref: 'eatout_no_json' });
+    if (j.safety) return { safety: 'ed' };
+    const res = buildResult(j, { prof, rest, opts, lang });
+    if (!res.picks.length) throw new NError('eatout_none');
+    return { ...res, rest, noCount: opts.noCount, targets: prof.targets || null };
+  }
+  // One chosen restaurant dish as a meal (midpoint grams) — for the cookbook or a home version.
+  function dishMeal(d, slot) {
+    const items = (Array.isArray(d && d.items) ? d.items : []).slice(0, 10).map(r => Array.isArray(r) ? r : []).filter(([id, a, b]) => FOODS[id] && +a > 0)
+      .map(([id, a, b]) => ({ id, g: Math.round((Math.min(1500, +a) + Math.min(2000, Math.max(+a, +b || +a))) / 2), role: FOODS[id].role }));
+    if (!items.length) throw new NError('meal');
+    return { slot: SLOTS.includes(slot) ? slot : 'dinner', name: str(d.name, 80) || 'Jedlo z reštaurácie', taste: d.taste === 'sweet' ? 'sweet' : 'savory', time: 30, difficulty: 'easy', items, details: null };
+  }
+  async function eatoutSave(cid, body) {
+    const m = dishMeal(body.dish, body.slot);
+    const r = await addToBook(cid, { ...m, source: 'restaurant', estimate: true, orig: str(body.dish && body.dish.orig, 80), tweaks: (body.dish && Array.isArray(body.dish.tweaks) ? body.dish.tweaks : []).map(x => str(x, 90)).slice(0, 3) });
+    return { recipe: r };
+  }
+  // Make it at home: same idea, lighter on hidden fat, grams set by the engine, steps written by the AI.
+  async function eatoutHome(cid, body, lang) {
+    const m = dishMeal(body.dish, body.slot);
+    for (const it of m.items) if (FOODS[it.id].cat === 'oil') it.g = Math.max(FOODS[it.id].lo, Math.round(it.g * 0.5));
+    const prof = (await getProfile(cid)) || {};
+    m.name = (lang === 'en' ? 'Home-made ' : 'Domáca verzia: ') + m.name;
+    const d = readDetails(await S.ai(detailsPrompt(lang), detailsUser(m, lang, prof), { maxTokens: 1400, timeoutMs: 9000 }));
+    if (!d) throw new NError('ai_bad', { ref: 'home_steps' });
+    m.details = d;
+    const r = await addToBook(cid, { ...m, source: 'restaurant', home: true, tags: ['restaurant'] });
+    return { recipe: r };
+  }
+
+  // ---------------------------------------------------------------- cookbook (extended)
+  async function addToBook(cid, m) {
+    if ((await S.listKeys(K(cid).books)).length >= 300) throw new NError('too_many');
+    const r = { id: rid(), savedAt: Date.now(), cat: SLOTS.includes(m.slot) ? m.slot : 'dinner', name: m.name, names: m.names || {}, taste: m.taste, time: m.time, difficulty: m.difficulty,
+      items: m.items.map(it => ({ id: it.id, g: it.g, role: it.role })), details: m.details || null, servings: m.servings || 1, totals: mealTotals(m),
+      allergens: [...new Set(m.items.flatMap(it => FOODS[it.id] ? FOODS[it.id].al : []))], source: m.source || 'nia', estimate: !!m.estimate, home: !!m.home,
+      orig: m.orig || undefined, tweaks: m.tweaks || undefined, tags: m.tags || [], fav: false, note: '', rating: 0, cookedAt: null, fromRecipe: m.fromRecipe };
+    await S.put(K(cid).book(r.id), r); return r;
+  }
+  async function getRecipe(cid, id) {
+    if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(id || ''))) throw new NError('recipe');
+    const r = await S.get(K(cid).book(id)); if (!r) throw new NError('recipe'); return r;
+  }
+  const TAGS = ['breakfast', 'lunch', 'dinner', 'snack', 'dessert', 'protein', 'sweet', 'quick', 'mealprep', 'comfort', 'restaurant'];
+  async function bookUpdate(cid, body) {
+    const r = await getRecipe(cid, body.rid);
+    if (body.fav != null) r.fav = !!body.fav;
+    if (body.note != null) r.note = str(body.note, 1000);
+    if (body.rating != null) r.rating = num(body.rating, 0, 5) || 0;
+    if (body.cooked) r.cookedAt = Date.now();
+    if (Array.isArray(body.tags)) r.tags = [...new Set(body.tags.filter(t => TAGS.includes(t)))];
+    if (Array.isArray(body.collections)) r.collections = [...new Set(body.collections.map(c => str(c, 30)).filter(Boolean))].slice(0, 6);
+    if (body.servings != null) r.servings = num(body.servings, 1, 12) || r.servings || 1;
+    await S.put(K(cid).book(r.id), r); return { recipe: r };
+  }
+  // Variants: same dish, re-solved by the engine (grams change, the food list stays — or loses lactose).
+  async function bookVariant(cid, body, lang) {
+    const r = await getRecipe(cid, body.rid);
+    const t = r.totals || mealTotals(r);
+    let items = r.items.map(it => ({ ...it })), target, label;
+    if (body.op === 'kcal') {
+      const k = num(body.kcal, 150, 1500); if (!k) throw new NError('kcal');
+      const f = k / Math.max(1, t.kcal); target = { kcal: k, p: t.p * f, f: t.f * f, c: t.c * f }; label = lang === 'en' ? `${k} kcal` : `${k} kcal`;
+    } else if (body.op === 'protein') {
+      // more protein from the protein foods already in it, a little less fat and carbs, same calories
+      target = { kcal: t.kcal, p: t.p * 1.35 + 5, f: t.f * 0.85, c: Math.max(0, t.c * 0.8) }; label = lang === 'en' ? 'high protein' : 'viac bielkovín';
+      items.forEach(it => { if (FOODS[it.id].role === 'P' || it.role === 'P') it.g = Math.min(FOODS[it.id].hi * 1.3, it.g * 1.35); });
+    } else if (body.op === 'lactose') {
+      const prof = { lactoseFree: true }; const taken = [];
+      items = items.map(it => { const fd = FOODS[it.id]; if (!fd.lac) { taken.push(it.id); return it; } const sub = substitute(fd, prof, taken); if (!sub) return null; taken.push(sub.id); return { id: sub.id, g: Math.round(it.g * fd.kcal / Math.max(1, sub.kcal)), role: it.role }; }).filter(Boolean);
+      target = t; label = lang === 'en' ? 'lactose free' : 'bez laktózy';
+    } else throw new NError('op');
+    const solved = solve(items, target).map(it => ({ ...it, g: Math.max(1, Math.round(it.g)) }));
+    const m = { ...r, items: solved, name: `${r.name} (${label})`, names: {}, details: body.op === 'lactose' ? null : r.details, source: r.source, tags: r.tags, fromRecipe: r.id };
+    const out = await addToBook(cid, { ...m, slot: r.cat });
+    return { recipe: out };
+  }
+  // Swap one ingredient in a saved recipe: same choices as in a menu, grams re-solved to keep the recipe's macros.
+  async function bookSwap(cid, body) {
+    const r = await getRecipe(cid, body.rid);
+    const ii = num(body.ii, 0, 9); if (ii == null || !r.items[ii]) throw new NError('swap');
+    const prefs = (await getProfile(cid)) || {};
+    const opts = swapOptions({ meals: [r] }, 0, ii, prefs);
+    if (!body.to) return { options: opts };
+    if (!opts.includes(body.to)) throw new NError('swap');
+    const t = r.totals || mealTotals(r), old = r.items[ii], fo = FOODS[old.id], fd = FOODS[body.to];
+    r.items[ii] = { id: fd.id, g: Math.round(old.g * fo.kcal / Math.max(1, fd.kcal)), role: old.role };
+    r.items = solve(r.items, t).map(it => ({ ...it, g: Math.max(1, Math.round(it.g)) }));
+    r.totals = mealTotals(r); r.allergens = [...new Set(r.items.flatMap(it => FOODS[it.id].al))];
+    if (r.details) r.details = { ...r.details, outdated: true };
+    await S.put(K(cid).book(r.id), r); return { recipe: r };
+  }
+  async function bookList(cid, body) {
+    const r = await getRecipe(cid, body.rid);
+    const add = shoppingList([r], num(body.servings, 1, 12) || r.servings || 1);
+    const list = await getList(cid);
+    for (const a of add) { const ex = list.items.find(x => x.id === a.id && !x.checked); if (ex) ex.g += a.g; else list.items.push({ id: a.id, g: a.g, checked: false }); }
+    list.updatedAt = Date.now(); await S.put(K(cid).list, list); return { list };
+  }
+  // Similar recipe: one new meal from the AI with the same slot and nutrition, then into the cookbook.
+  async function bookSimilar(cid, body, lang) {
+    const r = await getRecipe(cid, body.rid);
+    const prof = await getProfile(cid);
+    const prefs = prefsFrom({ opts: { taste: r.taste } }, prof);
+    const t = r.totals || mealTotals(r);
+    const ai = await aiPlan({ lang, mode: 'craving', request: (lang === 'en' ? 'Something similar to: ' : 'Niečo podobné ako: ') + r.name + (lang === 'en' ? ', but different.' : ', ale iné.'), slots: [r.cat], targets: [t], prefs, keep: [r.name], eatenNames: [] });
+    if (ai.safety) return { safety: ai.safety };
+    const m = ai.meals[0]; m.items = solve(m.items, t).map(it => ({ ...it, g: Math.max(1, Math.round(it.g)) }));
+    const d = readDetails(await S.ai(detailsPrompt(lang), detailsUser(m, lang, prof || {}), { maxTokens: 1400, timeoutMs: 9000 }).catch(() => ''));
+    m.details = d;
+    return { recipe: await addToBook(cid, { ...m, source: 'nia', fromRecipe: r.id }) };
+  }
+  // Own recipe: she types ingredients in words, the AI only maps them to database foods, the engine counts.
+  async function bookOwn(cid, body, lang) {
+    const name = str(body.name, 80); if (!name) throw new NError('name');
+    const parsed = await parseEaten(cid, { text: str(body.ingredients, 800) }, lang);
+    if (parsed.safety) return parsed;
+    if (!parsed.items.length) throw new NError('ingredients', { unknown: parsed.unknown });
+    const steps = String(body.steps || '').split(/\n+/).map(x => str(x, 240)).filter(Boolean).slice(0, 12);
+    const m = { slot: body.cat, name, taste: body.taste === 'sweet' ? 'sweet' : 'savory', time: num(body.time, 1, 240) || 20, difficulty: 'easy', servings: num(body.servings, 1, 12) || 1,
+      items: parsed.items.map(it => ({ ...it, g: Math.round(it.g / (num(body.servings, 1, 12) || 1)), role: FOODS[it.id].role })),
+      details: steps.length ? { steps, swaps: [], tip: '' } : null };
+    return { recipe: await addToBook(cid, { ...m, source: 'own', tags: [] }), unknown: parsed.unknown };
+  }
+  // Her own photo of the dish: a small JPEG/WEBP made in the browser, kept next to the recipe.
+  async function bookPhoto(cid, body) {
+    const r = await getRecipe(cid, body.rid);
+    if (body.remove) { await S.del(`n/${cid}/photo/${r.id}`); r.photo = false; await S.put(K(cid).book(r.id), r); return { recipe: r }; }
+    const files = cleanFiles([{ data: body.data }]);
+    if (!files || !files.length || files[0].type === 'application/pdf') throw new NError('file_type');
+    if (files.tooLarge || files[0].data.length > 700_000) throw new NError('file_large');
+    await S.put(`n/${cid}/photo/${r.id}`, { type: files[0].type, data: files[0].data, at: Date.now() });
+    r.photo = Date.now(); await S.put(K(cid).book(r.id), r); return { recipe: r };
+  }
+  async function bookPhotoGet(cid, id) { await getRecipe(cid, id); return (await S.get(`n/${cid}/photo/${id}`)) || null; }
+
   // ---------------------------------------------------------------- cookbook
   async function book(cid) {
     const keys = await S.listKeys(K(cid).books);
@@ -493,7 +659,7 @@ export function makeService(S) {
       items: m.items.map(it => ({ id: it.id, g: it.g, role: it.role })), details: m.details, servings: m.servings || 1, totals: mealTotals(m), allergens: m.allergens, fromPlan: plan.id };
     await S.put(K(cid).book(r.id), r); return { recipe: r };
   }
-  async function deleteRecipe(cid, body) { if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(body.rid || ''))) throw new NError('recipe'); await S.del(K(cid).book(body.rid)); return { ok: true }; }
+  async function deleteRecipe(cid, body) { if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(body.rid || ''))) throw new NError('recipe'); await S.del(K(cid).book(body.rid)); await S.del(`n/${cid}/photo/${body.rid}`); return { ok: true }; }
   async function useRecipe(cid, body) {
     const r = await S.get(K(cid).book(String(body.rid || ''))); if (!r) throw new NError('recipe');
     const plan = await loadPlan(cid, body.planId);
@@ -536,7 +702,8 @@ export function makeService(S) {
   }
 
   return { localize, recipeView, getProfile, saveProfile, deleteProfile, createPlan, parseEaten, details, replaceMeal, swap, swapOptions, setLock, portion, rebalance, history, latest, restore,
-    book, saveRecipe, deleteRecipe, useRecipe, getList, listAdd, listSet, exportAll, loadPlan };
+    book, saveRecipe, deleteRecipe, useRecipe, getList, listAdd, listSet, exportAll, loadPlan,
+    eatOut, eatoutSave, eatoutHome, bookUpdate, bookVariant, bookSwap, bookList, bookSimilar, bookOwn, bookPhoto, bookPhotoGet };
 }
 
 // public food table for the browser (names, macros per 100 g, source, allergens, aisle)

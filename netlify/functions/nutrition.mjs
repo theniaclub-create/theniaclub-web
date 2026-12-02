@@ -29,7 +29,7 @@ const svc = makeService({ get, put, del, listKeys, ai: (s, u, o) => {
   const ctx = REQ.getStore() || {};
   return claude(s, u, { ...o, onUsage: usage => logAi(ctx.feature || 'nutrition', ctx.cid, usage) });
 } });
-const AI_CAP = { plan: 30, ai: 150 };   // per member per day
+const AI_CAP = { plan: 30, ai: 150, vision: 20 };   // per member per day (vision = menu photos / PDF)
 
 export default observe('nutrition', async (req, context) => {
   if (!originAllowed(req)) return json(403, { error: 'forbidden' });
@@ -53,6 +53,7 @@ export default observe('nutrition', async (req, context) => {
       }
       if (what === 'history') return json(200, { history: await svc.history(c.id, lang) });
       if (what === 'book') { const bk = await svc.book(c.id); return json(200, { book: Array.isArray(bk) ? bk.map(r => svc.recipeView(r, lang)) : bk }); }
+      if (what === 'photo') { const ph = await svc.bookPhotoGet(c.id, url.searchParams.get('id')); return ph ? json(200, ph, { 'cache-control': 'private, max-age=86400' }) : json(404, { error: 'photo' }); }
       if (what === 'plan') return json(200, { plan: await svc.localize(c.id, await svc.loadPlan(c.id, url.searchParams.get('id')), lang) });
       if (what === 'export') {
         const body = JSON.stringify({ exportedAt: new Date().toISOString(), nutrition: await svc.exportAll(c.id) }, null, 1);
@@ -61,10 +62,10 @@ export default observe('nutrition', async (req, context) => {
       return json(400, { error: 'what' });
     }
     if (req.method !== 'POST') return json(405, { error: 'method' });
-    const b = await readJson(req, 40000);
+    const b = await readJson(req, 5_500_000);   // menu photos / PDF are the only large bodies; each action checks its own fields
     const action = String(b.action || '').slice(0, 20);
     ctx.feature = 'nutrition.' + action.replace(/[^a-z-]/g, '');
-    const usesAi = { plan: 'plan', replace: 'plan', 'parse-eaten': 'plan', details: 'ai' }[action];
+    const usesAi = { plan: 'plan', replace: 'plan', 'parse-eaten': 'plan', details: 'ai', eatout: 'vision', 'eatout-home': 'ai', 'book-similar': 'plan', 'book-own': 'plan' }[action];
     if (usesAi) {
       const n = await bump(`nu/${usesAi}/${c.id}/${today()}`);
       if (n > AI_CAP[usesAi]) return json(429, { error: 'rate_limited' });
@@ -86,6 +87,16 @@ export default observe('nutrition', async (req, context) => {
       'use-recipe': () => svc.useRecipe(c.id, b),
       'list-add': () => svc.listAdd(c.id, b),
       'list-set': () => svc.listSet(c.id, b),
+      eatout: () => svc.eatOut(c.id, b, lang),
+      'eatout-save': () => svc.eatoutSave(c.id, b),
+      'eatout-home': () => svc.eatoutHome(c.id, b, lang),
+      'book-update': () => svc.bookUpdate(c.id, b),
+      'book-variant': () => svc.bookVariant(c.id, b, lang),
+      'book-list': () => svc.bookList(c.id, b),
+      'book-swap': () => svc.bookSwap(c.id, b),
+      'book-similar': () => svc.bookSimilar(c.id, b, lang),
+      'book-own': () => svc.bookOwn(c.id, b, lang),
+      'book-photo': () => svc.bookPhoto(c.id, b),
     }[action];
     if (!A) return json(400, { error: 'action' });
     const out = await A();
