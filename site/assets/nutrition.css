@@ -374,3 +374,5 @@ html.nc-cooking .tabbar,html.nc-cooking .an-fab{display:none!important}
 @media (prefers-reduced-motion:reduce){.nc-eo-card,.nc-saved-pop{animation:none}.nc-ent:hover{transform:none}}
 @media (max-width:520px){.nc-eo-mac{grid-template-columns:repeat(3,1fr)}.nc-eo-mac div:first-child{grid-column:1/-1}.nc-eo-mac div:first-child b{font-size:20px}}
 .nc-tabs button[aria-selected=true]{scroll-margin:0 40px}
+.nc-bk-head>.cl-eb{flex:0 0 100%;margin:0}
+.nc-bk-head h2{flex:1 1 100%}
