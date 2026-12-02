@@ -1053,3 +1053,72 @@ body.locked .an-fab,html:has(.a2hs.on) .an-fab{opacity:0;pointer-events:none}
 .head-my:hover{border-bottom-color:currentColor}
 @media (max-width:620px){.head-my{display:none}}
 @media (max-width:400px){.tabbar a,.tabbar button{letter-spacing:.06em;font-size:8.5px}}
+
+/* ================= motion layer (motion.js) ================= */
+/* 1. wordmark reveal, first visit only */
+.nia-intro .wordmark .wm-l{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(6px);animation:wmIn 1.1s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i)*55ms + 150ms)}
+@keyframes wmIn{to{opacity:1;filter:none;transform:none}}
+/* 2. editorial headline: words rise out of a mask */
+.tsplit.rv{opacity:1;transform:none}
+.tsplit .ew{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.08em;margin-bottom:-.08em}
+.tsplit .ew-i{display:inline-block;transform:translateY(105%);transition:transform 1s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--i)*45ms)}
+.tsplit.in .ew-i{transform:none}
+/* 3. parallax */
+.rv-img,[data-parallax]{translate:0 var(--py,0)}
+/* 4. depth on cards (pointer) and a soft press (touch) */
+.choose-c,.ebcmp-c,.cmp2-c,.st-list>li,.epair>*,.nc-bk-card,.nc-ent,.cl-prod{transition:transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s}
+.tilt{transform:perspective(900px) rotateX(var(--rx,0)) rotateY(var(--ry,0)) translateZ(0);box-shadow:0 18px 40px rgba(42,29,23,.10)}
+@media (hover:none){.choose-c:active,.ebcmp-c:active,.cmp2-c:active,.st-list>li:active,.nc-bk-card:active,.nc-ent:active,.cl-prod:active{transform:scale(.985);transition-duration:.15s}}
+/* 10. champagne light sweep on selected premium elements */
+.btn.champ::after,.cl-card.dk::after,.nc-ent.eo::after,.member-card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(105deg,transparent 35%,rgba(232,214,184,.28) 48%,rgba(255,246,228,.42) 50%,rgba(232,214,184,.22) 52%,transparent 65%);background-size:260% 100%;background-position:160% 0;animation:sheen 7.5s cubic-bezier(.4,0,.2,1) 2.5s infinite}
+.cl-card.dk,.nc-ent.eo{position:relative;overflow:hidden}
+@keyframes sheen{0%,72%{background-position:160% 0}100%{background-position:-60% 0}}
+/* 5. NIA AI orb — state comes from the assistant (html[data-orb]) */
+.nia-orb{position:relative;display:inline-block;width:30px;height:30px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 34% 30%,#FFF4E2 0,#E2C9A2 22%,#A8676E 58%,#5B1726 82%,#2A0B12 100%);box-shadow:0 6px 18px rgba(61,16,29,.28),inset 0 -3px 8px rgba(0,0,0,.25);animation:orbBreath 4.2s ease-in-out infinite}
+.nia-orb::before,.nia-orb::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(216,194,164,.55);opacity:0;pointer-events:none}
+.nia-orb i{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,240,215,.75) 82%,transparent 94%);opacity:0;mix-blend-mode:screen}
+@keyframes orbBreath{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.045);filter:brightness(1.08)}}
+html[data-orb=listening] .nia-orb::before,html[data-orb=listening] .nia-orb::after{animation:orbRing 1.6s ease-out infinite}
+html[data-orb=listening] .nia-orb::after{animation-delay:.8s}
+@keyframes orbRing{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.7)}}
+html[data-orb=thinking] .nia-orb i{opacity:1;animation:orbSpin 1.3s linear infinite}
+html[data-orb=thinking] .nia-orb{animation-duration:2.2s}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+html[data-orb=speaking] .nia-orb{animation:orbSpeak .55s ease-in-out infinite alternate}
+@keyframes orbSpeak{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.09);filter:brightness(1.15)}}
+.tabbar .tb-nia .nia-orb{width:34px;height:34px;margin-top:-8px}
+.an-mono.nia-orb{width:40px;height:40px;font-size:0;color:transparent}
+/* 6. rings & member card (MY NIA) */
+.ring{--p:0;width:76px;height:76px;flex:none}
+.ring circle{fill:none;stroke-width:6}
+.ring .rt{stroke:rgba(217,195,160,.22)}
+.ring .rp{stroke:var(--champagne);stroke-linecap:round;stroke-dasharray:201;stroke-dashoffset:201;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.3s cubic-bezier(.2,.7,.2,1) .2s}
+.ring.on .rp{stroke-dashoffset:calc(201 - 201 * var(--p))}
+.member-card{position:relative;overflow:hidden;border-radius:20px;padding:20px 22px;min-height:150px;margin:0 0 18px;color:#F3EADD;
+  background:radial-gradient(120% 140% at 100% 0%,#5A1A2A,#1A0D0F 62%);border:1px solid rgba(216,194,164,.4);box-shadow:0 18px 40px rgba(26,13,15,.25);display:flex;flex-direction:column;justify-content:space-between}
+.member-card .mc-top{display:flex;justify-content:space-between;align-items:flex-start;font:600 10.5px/1 var(--body);letter-spacing:.3em;text-transform:uppercase;color:var(--champagne)}
+.member-card .mc-name{font-family:var(--display);font-size:28px;line-height:1.1;margin:22px 0 4px;color:#FBF6EE}
+.member-card .mc-meta{font-size:12.5px;letter-spacing:.06em;color:rgba(243,234,221,.72)}
+.member-card.reveal{animation:mcIn 1.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes mcIn{0%{opacity:0;transform:perspective(900px) rotateX(18deg) translateY(24px) scale(.97)}100%{opacity:1;transform:none}}
+/* 9. unlock */
+.unlock{position:relative}
+.unlock .ul-badge{display:inline-flex;align-items:center;gap:6px;font:600 10.5px/1 var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--champagne);margin-bottom:8px}
+.unlock .ul-badge svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
+.unlock .ul-badge .sh{transform-origin:70% 100%;animation:ulOpen .9s cubic-bezier(.2,.7,.2,1) .4s both}
+@keyframes ulOpen{from{transform:none}to{transform:translateY(-2px) rotate(-28deg)}}
+.unlock.fresh{animation:ulGlow 1.8s ease-out .3s both}
+@keyframes ulGlow{0%{box-shadow:0 0 0 0 rgba(216,194,164,.0)}35%{box-shadow:0 0 0 6px rgba(216,194,164,.35)}100%{box-shadow:0 0 0 0 rgba(216,194,164,0)}}
+@media (prefers-reduced-motion:reduce){
+  .nia-intro .wordmark .wm-l,.tsplit .ew-i{animation:none;transform:none;opacity:1;filter:none;transition:none}
+  .rv-img,[data-parallax]{translate:none}
+  .tilt{transform:none}
+  .btn.champ::after,.cl-card.dk::after,.nc-ent.eo::after,.member-card::after{animation:none;display:none}
+  .nia-orb,.nia-orb::before,.nia-orb::after,.nia-orb i{animation:none!important}
+  html[data-orb=listening] .nia-orb{box-shadow:0 0 0 3px rgba(216,194,164,.7)}
+  html[data-orb=thinking] .nia-orb{box-shadow:0 0 0 3px rgba(168,103,110,.7)}
+  html[data-orb=speaking] .nia-orb{box-shadow:0 0 0 3px rgba(255,240,215,.9)}
+  .ring .rp,.member-card.reveal,.unlock .ul-badge .sh,.unlock.fresh{transition:none;animation:none}
+}

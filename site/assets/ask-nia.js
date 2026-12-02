@@ -159,6 +159,7 @@
   var MODES = TX.corners.map(function (c) { return c[0]; });
   var mode = ss('nia_ask_mode'); if (MODES.indexOf(mode) < 0) mode = '';
   var busy = false;
+  var orb = function (st) { if (w.NIA_ORB) w.NIA_ORB(st); };   /* the orb shows what the assistant is really doing */
 
   /* ---------- markup ---------- */
   var privacy = href(P('privacy/'));
@@ -170,7 +171,7 @@
   box.id = 'ask-nia'; box.className = 'an'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'ASK NIA'); box.hidden = true;
   box.innerHTML =
     '<div class="an-head">' +
-      '<div class="an-id"><span class="an-mono" aria-hidden="true">N</span><div><h2 class="an-title">ASK NIA <span aria-hidden="true">✦</span></h2><p class="an-sub">' + TX.sub + '</p></div></div>' +
+      '<div class="an-id"><span class="an-mono nia-orb" aria-hidden="true"><i></i></span><div><h2 class="an-title">ASK NIA <span aria-hidden="true">✦</span></h2><p class="an-sub">' + TX.sub + '</p></div></div>' +
       '<div class="an-tools"><button type="button" class="an-ico an-spk" hidden aria-pressed="false" title="' + TX.speakOn + '" aria-label="' + TX.speakOn + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button><button type="button" class="an-ico an-reset" title="' + TX.reset + '" aria-label="' + TX.reset + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg></button>' +
       '<button type="button" class="an-ico an-x" aria-label="' + TX.close + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '</div>' +
@@ -300,11 +301,12 @@
     var vs = synth.getVoices() || [], l = VLANG.slice(0, 2);
     return vs.filter(function (v) { return v.lang && v.lang.replace('_', '-').toLowerCase() === VLANG.toLowerCase(); })[0] || vs.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(l) === 0; })[0] || null;
   }
-  function stopSpeak() { try { synth && synth.cancel(); } catch (e) {} }
+  function stopSpeak() { try { synth && synth.cancel(); } catch (e) {} if (!busy && !listening) orb('idle'); }
   function speak(t) {
     if (!speakOn || !synth) return; stopSpeak();
     var txt = plain(t); if (!txt) return;
     var u = new SpeechSynthesisUtterance(txt.slice(0, 1200)); u.lang = VLANG; u.rate = 1; var v = pickVoice(); if (v) u.voice = v;
+    u.onstart = function () { orb('speaking'); }; u.onend = u.onerror = function () { if (!busy && !listening) orb('idle'); };
     try { synth.speak(u); } catch (e) {}
   }
   if (synth && w.SpeechSynthesisUtterance) {
@@ -316,7 +318,7 @@
     });
   }
   function setListening(b) {
-    listening = b; micBtn.classList.toggle('on', b); micBtn.setAttribute('aria-pressed', b);
+    listening = b; orb(b ? 'listening' : 'idle'); micBtn.classList.toggle('on', b); micBtn.setAttribute('aria-pressed', b);
     micBtn.title = b ? TX.micStop : TX.mic; micBtn.setAttribute('aria-label', micBtn.title);
     input.placeholder = b ? TX.listening : TX.ph;
   }
@@ -388,7 +390,7 @@
     log.push({ role: 'user', content: text }); save(); fab.classList.add('has');
     bubble('user', '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>');
     track('ask_nia_message', { chip: chipIndex == null ? -1 : chipIndex });
-    setBusy(true);
+    setBusy(true); orb('thinking');
     var dots = typing();
 
     if (!LIVE) {               /* preview: sample answers only, nothing leaves the browser */
@@ -396,7 +398,7 @@
         dots.remove();
         var demo = corner ? DEMO_C[corner] : chipIndex != null ? DEMO[chipIndex] : null;
         var ans = demo || TX.previewFree;
-        log.push({ role: 'assistant', content: ans }); save();
+        log.push({ role: 'assistant', content: ans }); save(); orb('idle');
         speak(ans);
         bubble('assistant', md(ans) + (demo ? '<p class="an-tag">' + TX.previewTag + '</p>' : ''));
         chips();
@@ -416,7 +418,7 @@
       var el = null, acc = '', failed = false;
       function paint() {
         var shown = acc.replace(/\u0000ERR/g, '');
-        if (!el) { dots.remove(); el = bubble('assistant', ''); }
+        if (!el) { dots.remove(); el = bubble('assistant', ''); orb('speaking'); }
         el.querySelector('.an-txt').innerHTML = md(shown); scroll();
       }
       if (!res.body || !res.body.getReader) {
@@ -434,13 +436,13 @@
     }).then(function (r) {
       var text = r.acc.replace(/\u0000ERR/g, '').trim();
       if (!text) throw new Error('empty');
-      log.push({ role: 'assistant', content: text }); save(); speak(text);
+      log.push({ role: 'assistant', content: text }); save(); orb('idle'); speak(text);
       if (r.failed) bubble('assistant', md(TX.errBusy), 'an-err');
       setBusy(false); input.focus({ preventScroll: true });
     }).catch(function (err) {
       dots.remove();
       var code = err && err.message;
-      log.pop(); save();           /* let her resend the same question */
+      log.pop(); save(); orb('idle');           /* let her resend the same question */
       bubble('assistant', md(code === 'rate_limited' ? TX.errRate : code === 'too_long' ? TX.errLong : TX.errBusy), 'an-err');
       setBusy(false);
       track('ask_nia_error', { code: code || 'network' });

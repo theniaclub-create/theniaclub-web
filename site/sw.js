@@ -1,6 +1,6 @@
 /* THE NIA CLUB — service worker (app mode: fast repeat visits + offline fallback) */
-var VER = 'nia-mynia-4';
-var PRE = ["/", "/sk/", "/assets/site.css?v=c223535c", "/assets/site.js?v=d0251acc", "/assets/ask-nia.js?v=3f41ee2b", "/assets/favicon.svg", "/assets/apple-touch-icon.png"];
+var VER = 'nia-motion-5';
+var PRE = ["/", "/sk/", "/assets/site.css?v=8333d6e6", "/assets/site.js?v=d0251acc", "/assets/ask-nia.js?v=5d0404da", "/assets/favicon.svg", "/assets/apple-touch-icon.png"];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VER).then(function (c) { return c.addAll(PRE); }).then(function () { return self.skipWaiting(); }));

@@ -43,6 +43,7 @@
     if (b.action === 'workout') { var w = b.workout; w.id = w.id || ('d' + Date.now()); w.doneAt = w.done ? (w.doneAt || Date.now()) : null; demo.w[w.id] = w; return ok({ workout: w }); }
     if (b.action === 'readiness') { var r = scoreDemo(b.answers); demo.r.push(r); return ok({ check: r }); }
     if (b.action === 'prefs') { demo.prefs = { hideNums: !!b.hideNums, track: !!b.track, trackers: b.trackers || [], weekGoal: b.weekGoal || 3 }; if (!b.track) demo.logs = {}; return ok(demoDash()); }
+    if (b.action === 'brief-adjust') { demo.adj = b.mode || null; return ok(demoDash()); }
     if (b.action === 'log') { demo.logs = demo.logs || {}; demo.logs[b.date] = Object.assign({ date: b.date }, b.values); return ok({ log: demo.logs[b.date] }); }
     if (b.action === 'download') return Promise.reject(Object.assign(new Error('demo'), { code: 'demo' }));
     return ok({ ok: true, me: demo.me });
@@ -51,7 +52,8 @@
     var ws = Object.keys(demo.w).map(function (k) { return demo.w[k]; }), done = ws.filter(function (w) { return w.done; }), seen = {};
     done.forEach(function (w) { seen[w.week + w.day] = 1; });
     var next = null; for (var wk = 1; wk <= 4 && !next; wk++) ['A', 'B', 'C'].forEach(function (d) { if (!next && !seen[wk + d]) next = { week: wk, day: d }; });
-    var pr = demo.prefs || { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'], weekGoal: 3 }, out = { prefs: pr, program: { done: done.length, planned: 12, week7: done.length, next: next, open: null, ready: demo.r.length ? demo.r[demo.r.length - 1].result : null }, nutrition: { targets: { kcal: 1800, p: 130, f: 60, c: 185 } } };
+    var pr = demo.prefs || { hideNums: false, track: false, trackers: ['water', 'sleep', 'mood'], weekGoal: 3 }, out = { prefs: pr, program: { done: done.length, planned: 12, week7: done.length, next: next, open: null, ready: demo.r.length ? demo.r[demo.r.length - 1].result : null }, nutrition: { targets: { kcal: 1800, p: 130, f: 60, c: 185 } }, adjust: demo.adj || null };
+    out.brief = { train: demo.adj === 'rest' ? { code: 'rest_chosen' } : next ? { code: demo.adj === 'light' ? 'light' : 'train', day: next.day, week: next.week } : { code: 'program_done' }, food: { code: 'plan_needed', p: 130 }, care: [], why: [{ code: 'week', v: done.length, goal: pr.weekGoal || 3 }].concat(demo.adj ? [{ code: 'adjust', v: demo.adj }] : []) };
     if (pr.track) { out.logs = []; for (var i = 6; i >= 0; i--) { var dd = localDay(Date.now() - i * 864e5); out.logs.push((demo.logs || {})[dd] || { date: dd }); } }
     return out;
   }
@@ -93,7 +95,7 @@
       } else if (st === 'awaiting' && o.method === 'stripe') {
         html += '<div class="cl-card" style="margin-top:18px"><h3>' + L('Confirming your card payment', 'Overujem platbu kartou') + '</h3><p class="muted">' + L('This usually takes a few seconds. Keep this page open, it signs you in to your library by itself.', 'Zvyčajne to trvá pár sekúnd. Nechaj túto stránku otvorenú, do knižnice ťa prihlási sama.') + '</p></div>';
       } else if (st === 'paid') {
-        html += '<div class="cl-card" style="margin-top:18px"><p>' + L('Your payment is confirmed. Sign in to your library with the link or code from your e-mail.', 'Platba je potvrdená. Do knižnice sa prihlásiš odkazom alebo kódom z e-mailu.') + '</p><div class="cl-btns"><a class="cl-btn" href="' + esc(CFG.members) + '">' + L('Open my library', 'Otvoriť knižnicu') + '</a></div></div>';
+        html += '<div class="cl-card unlock fresh" style="margin-top:18px"><p class="ul-badge"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path class="sh" d="M5.5 7V5a2.5 2.5 0 0 1 5 0"/></svg>' + L('Unlocked', 'Odomknuté') + '</p><p>' + L('Your payment is confirmed. Sign in to your library with the link or code from your e-mail.', 'Platba je potvrdená. Do knižnice sa prihlásiš odkazom alebo kódom z e-mailu.') + '</p><div class="cl-btns"><a class="cl-btn" href="' + esc(CFG.members) + '">' + L('Open my library', 'Otvoriť knižnicu') + '</a></div></div>';
       }
       h(html);
     }
@@ -161,6 +163,7 @@
   function home() {
     var lib = ME.library || [];
     var html = top(false) + '<p class="cl-eb">MY NIA · ' + esc(todayLabel()) + '</p><h1>' + greet() + (ME.name ? ', ' + esc(ME.name) : '') + '.</h1>' +
+      memberCard() +
       '<div id="cl-dash" class="cl-dash" aria-live="polite"><p class="muted">' + L('Loading your day…', 'Načítavam tvoj deň…') + '</p></div>' +
       '<h2 class="cl-sec">' + L('My <em>library</em>', 'Moja <em>knižnica</em>') + '</h2>';
     if (!lib.length) html += '<div class="cl-card"><p>' + L('Your library is empty.', 'Tvoja knižnica je zatiaľ prázdna.') + ' <a href="' + esc(CFG.shop) + '">' + L('See the ebooks', 'Pozri si ebooky') + '</a></p></div>';
@@ -172,7 +175,8 @@
         return '<div class="cl-card cl-prod dk"><div><p class="cl-eb">NIA AI · ' + L('Online service', 'Online služba') + '</p><h3 style="color:var(--on-dark)">' + esc(p.title) + '</h3><p class="muted">' + (live ? L('Access until ', 'Prístup do ') : L('Access ended ', 'Prístup skončil ')) + esc(fmtDate(p.until)) + '</p></div><div class="cl-btns">' +
           '<a class="cl-btn ch sm" href="' + esc((p.urls && p.urls[EN ? 'en' : 'sk']) || p.url) + '">' + (live ? L('Open', 'Otvoriť') : L('Renew', 'Obnoviť')) + ' →</a></div></div>';
       }
-      return '<div class="cl-card cl-prod"><div><p class="cl-eb">E-book</p><h3>' + esc(p.title) + '</h3></div><div class="cl-btns">' +
+      var fresh = p.at && Date.now() - p.at < 48 * 3600e3;
+      return '<div class="cl-card cl-prod' + (fresh ? ' unlock fresh' : '') + '"><div>' + (fresh ? '<p class="ul-badge"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path class="sh" d="M5.5 7V5a2.5 2.5 0 0 1 5 0"/></svg>' + L('Unlocked', 'Odomknuté') + '</p>' : '') + '<p class="cl-eb">E-book</p><h3>' + esc(p.title) + '</h3></div><div class="cl-btns">' +
         p.files.map(function (f) { return '<button class="cl-btn sm" data-dl="' + esc(p.id) + '" data-file="' + esc(f.id) + '">↓ ' + esc(f.label) + '</button>'; }).join('') + '</div></div>';
     }).join('') + '</div>';
     if (!owns('glute-architecture') && CFG.gaUrl) html += '<div class="cl-card"><p class="cl-eb">' + L('New', 'Novinka') + '</p><h3>BOOTYCARTEL — Glute Architecture</h3><p class="muted">' + L('The advanced 4-week glute system with interactive workouts, a readiness check and your own report.', 'Pokročilý 4-týždňový systém na zadok s interaktívnymi tréningami, kontrolou pripravenosti a tvojím reportom.') + '</p><div class="cl-btns"><a class="cl-btn gh" href="' + esc(CFG.gaUrl) + '">' + L('Learn more', 'Viac o programe') + '</a></div></div>';
@@ -186,7 +190,7 @@
     if (ga) loadProgram().then(progCard, function () { $('#cl-prog .muted').textContent = L('Could not load the program. Refresh the page.', 'Program sa nepodarilo načítať. Obnov stránku.'); });
   }
   /* ---------------------------------------------------------------- MY NIA dashboard */
-  var DASH = null;
+  var DASH = null, DASH_ANIM = false;
   var TRK = {
     water: { en: 'Water', sk: 'Voda', unitEn: 'glasses', unitSk: 'pohárov', max: 20, step: 1 },
     steps: { en: 'Steps', sk: 'Kroky', unitEn: 'steps', unitSk: 'krokov', max: 100000, step: 1000 },
@@ -195,6 +199,13 @@
     weight: { en: 'Body weight', sk: 'Hmotnosť', unitEn: 'kg', unitSk: 'kg', max: 250, step: 0.1 }
   };
   var MOODS = ['😣', '😕', '😐', '🙂', '😄'];
+  function memberCard() {
+    var lib = ME.library || [], first = lib.reduce(function (m, p) { return p.at && (!m || p.at < m) ? p.at : m; }, ME.since || 0);
+    var since = ''; try { since = first ? new Date(first).toLocaleDateString(EN ? 'en-GB' : 'sk-SK', { month: 'long', year: 'numeric' }) : ''; } catch (e) {}
+    var seen = false; try { seen = sessionStorage.getItem('nia_mc') === '1'; sessionStorage.setItem('nia_mc', '1'); } catch (e) {}
+    return '<div class="member-card' + (seen ? '' : ' reveal') + '" aria-label="' + L('Member card', 'Členská karta') + '"><div class="mc-top"><span>THE NIA CLUB</span><span>' + L('Member', 'Členka') + '</span></div>' +
+      '<div><p class="mc-name">' + esc(ME.name || '') + '</p><p class="mc-meta">' + (since ? L('Member since ', 'Členka od ') + esc(since) + ' · ' : '') + lib.length + ' ' + (EN ? (lib.length === 1 ? 'product' : 'products') : lib.length === 1 ? 'produkt' : lib.length < 5 ? 'produkty' : 'produktov') + '</p></div></div>';
+  }
   function greet() {
     var hr = new Date().getHours();
     return hr < 4 ? L('Good evening', 'Dobrý večer') : hr < 11 ? L('Good morning', 'Dobré ráno') : hr < 18 ? L('Good afternoon', 'Pekný deň') : L('Good evening', 'Dobrý večer');
@@ -211,13 +222,13 @@
   function dashRender() {
     var el = $('#cl-dash'); if (!el || !DASH) return;
     var P = DASH.program, N = DASH.nutrition, pr = DASH.prefs, cards = [];
-    cards.push('<div class="cl-focus"><p class="cl-eb">' + L('Today\'s focus', 'Dnešný fokus') + '</p><p class="cl-focus-t">' + esc(focus()) + '</p></div>');
+    cards.push(briefCard());
     if (P) {
       var nx = P.open || P.next, label = nx ? L('Workout ', 'Tréning ') + nx.day + ' · ' + L('week ', 'týždeň ') + nx.week : '';
       var ready = P.ready ? { ready: L('ready to train', 'pripravená na tréning'), adjust: L('lighter day', 'ľahší deň'), recovery: L('recovery day', 'deň na regeneráciu') }[P.ready] : null;
       cards.push('<div class="cl-card dk cl-dc"><p class="cl-eb">TRAIN · Glute Architecture</p><h3 style="color:var(--on-dark)">' + (P.open ? L('Continue where you stopped', 'Pokračuj, kde si skončila') : nx ? L('Your next workout', 'Tvoj ďalší tréning') : L('Program complete', 'Program máš dokončený')) + '</h3>' +
         '<p class="muted">' + (nx ? esc(label) + ' · ' : '') + P.done + ' ' + L('of', 'z') + ' ' + P.planned + ' ' + L('workouts done', 'tréningov hotových') + '</p>' + weekGoal(P, pr) +
-        '<div class="cl-meter" role="progressbar" aria-valuemin="0" aria-valuemax="' + P.planned + '" aria-valuenow="' + P.done + '" aria-label="' + L('Program progress', 'Postup v programe') + '"><i style="width:' + Math.round(P.done / P.planned * 100) + '%"></i></div>' +
+        '<div class="cl-progress"><svg class="ring" viewBox="0 0 76 76" role="progressbar" aria-valuemin="0" aria-valuemax="' + P.planned + '" aria-valuenow="' + P.done + '" aria-label="' + L('Program progress', 'Postup v programe') + '" style="--p:' + (P.done / P.planned).toFixed(3) + '"><circle class="rt" cx="38" cy="38" r="32"/><circle class="rp" cx="38" cy="38" r="32"/></svg><div class="cl-progress-t"><b data-count="' + P.done + '">' + P.done + '</b><span>/ ' + P.planned + ' ' + L('workouts', 'tréningov') + '</span></div></div>' +
         '<div class="cl-btns">' + (P.open ? '<button class="cl-btn ch sm" data-dresume="' + esc(P.open.id) + '">' + L('Continue', 'Pokračovať') + ' →</button>' : nx ? '<button class="cl-btn ch sm" data-next="' + nx.week + nx.day + '">' + L('Start', 'Začať') + ' →</button>' : '<button class="cl-btn ch sm" data-go="report">' + L('My report', 'Môj report') + '</button>') +
         (ready ? '<span class="cl-pill">' + L('Today: ', 'Dnes: ') + esc(ready) + '</span>' : '<button class="cl-btn gh sm" data-go="ready">' + L('Readiness check', 'Kontrola pripravenosti') + '</button>') + '</div></div>');
     }
@@ -226,12 +237,47 @@
       cards.push('<div class="cl-card cl-dc"><p class="cl-eb">NOURISH · Nutrition Concierge</p><h3>' + L('Your nutrition', 'Tvoja výživa') + '</h3>' +
         (!t ? '<p class="muted">' + L('Set your targets once and the concierge plans your day around them.', 'Raz si nastav ciele a asistentka ti podľa nich naplánuje deň.') + '</p>'
           : pr.hideNums ? '<p class="muted">' + L('Your targets are set. Numbers are hidden, as you asked.', 'Ciele máš nastavené. Čísla sú skryté, ako si chcela.') + '</p>'
-          : '<dl class="cl-macros"><div><dt>kcal</dt><dd>' + t.kcal + '</dd></div><div><dt>' + L('Protein', 'Bielkoviny') + '</dt><dd>' + t.p + ' g</dd></div><div><dt>' + L('Carbs', 'Sacharidy') + '</dt><dd>' + t.c + ' g</dd></div><div><dt>' + L('Fat', 'Tuky') + '</dt><dd>' + t.f + ' g</dd></div></dl>') +
+          : '<dl class="cl-macros"><div><dt>kcal</dt><dd data-count="' + t.kcal + '">' + t.kcal + '</dd></div><div><dt>' + L('Protein', 'Bielkoviny') + '</dt><dd data-count="' + t.p + '" data-suf=" g">' + t.p + ' g</dd></div><div><dt>' + L('Carbs', 'Sacharidy') + '</dt><dd data-count="' + t.c + '" data-suf=" g">' + t.c + ' g</dd></div><div><dt>' + L('Fat', 'Tuky') + '</dt><dd data-count="' + t.f + '" data-suf=" g">' + t.f + ' g</dd></div></dl>') +
         (url ? '<div class="cl-btns"><a class="cl-btn sm" href="' + esc(url) + '">' + (live ? (t ? L('Plan my day', 'Naplánovať deň') : L('Set targets', 'Nastaviť ciele')) : L('Renew', 'Obnoviť')) + ' →</a></div>' : '') + '</div>');
     }
     cards.push(trackCard());
     cards.push('<p class="cl-dset"><button class="cl-link" data-go="dash-settings">' + L('MY NIA settings: tracking, hidden numbers', 'Nastavenia MY NIA: sledovanie, skrytie čísel') + '</button></p>');
     el.innerHTML = cards.join('');
+    if (!DASH_ANIM) { DASH_ANIM = true; if (window.NIA_COUNT) window.NIA_COUNT(el); }
+    requestAnimationFrame(function () { el.querySelectorAll('.ring').forEach(function (r) { r.classList.add('on'); }); });
+  }
+  /* YOUR DAILY BRIEFING — sentences from the server's structured, data-based briefing */
+  function briefCard() {
+    var B = DASH.brief || {}, hr = new Date().getHours(), pr = DASH.prefs, hide = pr.hideNums, adj = DASH.adjust, lines = [];
+    var tr = B.train, fd = B.food, wk = function (t) { return L('workout ', 'tréning ') + t.day + (t.week ? ' · ' + L('week ', 'týždeň ') + t.week : ''); };
+    var T = {
+      train: function (t) { return L('Today is for ' + wk(t) + '. Take your time and keep good technique.', 'Dnes je na rade ' + wk(t) + '. Bez zhonu a s dobrou technikou.'); },
+      continue: function (t) { return L('Finish the ' + wk(t) + ' you started; your sets are saved.', 'Dokonči rozrobený ' + wk(t) + ', série máš uložené.'); },
+      light: function (t) { return L(wk(t) + ', lighter: lower the weight so you keep 3–4 reps in reserve.', wk(t).charAt(0).toUpperCase() + wk(t).slice(1) + ' v ľahšej verzii: uber z váhy, nech ti ostanú 3 – 4 opakovania v zálohe.'); },
+      continue_light: function (t) { return L('Finish ' + wk(t) + ' gently, lighter than planned.', 'Dokonči ' + wk(t) + ' zľahka, s menšou váhou ako v pláne.'); },
+      recover: function () { return L('Recovery day: a walk, gentle mobility and good food count as training too.', 'Deň na regeneráciu: prechádzka, jemná mobilita a dobré jedlo sú tiež tréning.'); },
+      rest_chosen: function () { return L('A rest day, as you chose. Enjoy it without guilt.', 'Deň oddychu, ako si si zvolila. Užívaj si ho bez výčitiek.'); },
+      done_today: function () { return L('Today’s workout is done. Now food, water and rest.', 'Dnešný tréning máš za sebou. Teraz jedlo, voda a oddych.'); },
+      goal_met: function () { return L('Your weekly goal is met. Any movement you enjoy is enough today.', 'Týždenný cieľ máš splnený. Dnes stačí pohyb, ktorý ti robí radosť.'); },
+      program_done: function () { return L('You finished the whole program. Your report is waiting.', 'Celý program máš dokončený. Čaká ťa tvoj report.'); },
+      move: function () { return L('Move in a way that feels good today: a walk counts.', 'Dnes sa hýb tak, ako ti je dobre: aj prechádzka sa počíta.'); }
+    };
+    if (tr && T[tr.code]) lines.push(['TRAIN', T[tr.code](tr)]);
+    if (fd) lines.push(['NOURISH', fd.code === 'plan_ready' ? (hide ? L('Your menu for today is ready (' + fd.meals + ' meals).', 'Menu na dnes máš pripravené (' + fd.meals + ' jedál).') : L('Your menu is ready: ' + fd.meals + ' meals, about ' + fd.kcal + ' kcal and ' + fd.p + ' g protein.', 'Menu na dnes máš pripravené: ' + fd.meals + ' jedál, približne ' + fd.kcal + ' kcal a ' + fd.p + ' g bielkovín.'))
+      : fd.code === 'plan_needed' ? (hide ? L('Plan today’s meals with NIA.', 'Naplánuj si dnešné jedlá s NIA.') : L('Plan today’s meals; aim for about ' + fd.p + ' g of protein.', 'Naplánuj si dnešné jedlá; cieľ bielkovín je približne ' + fd.p + ' g.')) : L('Set your nutrition targets once and NIA plans your days.', 'Raz si nastav výživové ciele a NIA ti bude plánovať dni.')]);
+    (B.care || []).forEach(function (c) {
+      if (c.code === 'sleep_short') lines.push(['RESET', L('You logged ' + String(c.v) + ' h of sleep. An earlier night tonight would help.', 'Zaznamenala si ' + String(c.v).replace('.', ',') + ' h spánku. Dnes skôr do postele.')]);
+      if (c.code === 'mood_low') lines.push(['RESET', L('A heavier day. Be kind to yourself; a short walk or a few slow breaths can help.', 'Ťažší deň. Buď k sebe láskavá; pomôže krátka prechádzka alebo pár pomalých nádychov.')]);
+    });
+    if (hr >= 18) lines.push(['EVENING', L('Evening: a glass of water, a short stretch and screens away 30 minutes before sleep.', 'Večer: pohár vody, krátky strečing a 30 minút pred spánkom bez obrazovky.')]);
+    var WHY = { ready: function (w) { return L('readiness check: ', 'kontrola pripravenosti: ') + ({ ready: L('ready', 'pripravená'), adjust: L('lighter day', 'ľahší deň'), recovery: L('recovery', 'regenerácia') })[w.v]; }, last: function (w) { return w.v === 0 ? L('trained today', 'tréning dnes') : L('last workout ', 'posledný tréning pred ') + w.v + L(' days ago', ' dňami'); }, week: function (w) { return w.v + ' / ' + w.goal + L(' this week', ' tento týždeň'); }, adjust: function (w) { return L('your choice: ', 'tvoja voľba: ') + ({ light: L('lighter day', 'ľahší deň'), rest: L('rest', 'oddych'), more: L('more energy', 'viac energie') })[w.v]; }, sleep: function (w) { return L('sleep ', 'spánok ') + String(w.v).replace('.', EN ? '.' : ',') + ' h'; }, mood: function () { return L('mood logged', 'zapísaná nálada'); }, water: function (w) { return L('water ', 'voda ') + w.v; } };
+    var why = (B.why || []).map(function (w) { return WHY[w.code] ? WHY[w.code](w) : ''; }).filter(Boolean);
+    var opt = function (m, l) { return '<button type="button" class="cl-chip" data-adj="' + m + '" aria-pressed="' + (adj === m) + '">' + l + '</button>'; };
+    return '<section class="cl-brief"><p class="cl-eb">' + L('Your daily briefing', 'Your daily briefing · tvoj deň') + '</p>' +
+      '<ul class="cl-brief-l">' + lines.map(function (x) { return '<li><span>' + x[0] + '</span><p>' + esc(x[1]) + '</p></li>'; }).join('') + '</ul>' +
+      (why.length ? '<p class="cl-brief-why">' + L('Based on: ', 'Na základe: ') + esc(why.join(' · ')) + '</p>' : '') +
+      (DASH.program ? '<div class="cl-brief-adj" role="group" aria-label="' + L('Adjust today', 'Upraviť dnešok') + '"><span>' + L('Adjust today:', 'Upraviť dnešok:') + '</span>' + opt('light', L('Lighter day', 'Ľahší deň')) + opt('rest', L('Rest day', 'Oddych')) + opt('more', L('More energy', 'Viac energie')) + '</div>' : '') +
+      '<p class="cl-brief-note">' + L('Suggestions from your own entries, not medical advice.', 'Návrhy z tvojich vlastných záznamov, nie zdravotná rada.') + '</p></section>';
   }
   function weekGoal(P, pr) {
     var g = pr.weekGoal || 3, n = Math.min(P.week7, 7), dots = '';
@@ -511,6 +557,7 @@
     if (go === 'logout') { api('POST', '', { action: 'logout' }).catch(function () {}); TOKEN = null; ls.set('nia_club_t', null); ls.set('nia_club_draft', null); ME = null; PROG = null; return loginView(); }
     if (go === 'ready') return readyView();
     if (go === 'dash-settings') return settingsView();
+    if (b.hasAttribute('data-adj')) { var m = b.getAttribute('data-adj'); return api('POST', '', { action: 'brief-adjust', day: localDay(), mode: DASH.adjust === m ? null : m }).then(function (d) { DASH = d; var y = window.scrollY; dashRender(); window.scrollTo(0, y); }, function () {}); }
     if (b.hasAttribute('data-log')) { var lk = b.getAttribute('data-log'); return logStep(lk, Number(b.getAttribute('data-d') || 0), b.hasAttribute('data-val') ? Number(b.getAttribute('data-val')) : null); }
     if (b.hasAttribute('data-next')) return startNext(b.getAttribute('data-next'));
     if (b.hasAttribute('data-dresume')) { var rid2 = b.getAttribute('data-dresume'); return (PROG && WORKOUTS ? Promise.resolve() : loadProgram()).then(function () { openWorkout(null, WORKOUTS.filter(function (w) { return w.id === rid2; })[0]); }); }
