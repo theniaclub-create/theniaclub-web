@@ -21,9 +21,10 @@ export const PRODUCTS = {
   },
   // Christmas book: recipes + holiday guide (price is a proposal until Nikol approves it)
   'umenie-vianoce': {
-    title: 'Umenie vychutnať si Vianoce', titleEn: 'The Art of Enjoying Christmas', short: 'Vianočná kniha', price: '24.90', currency: 'EUR',
-    files: [{ id: 'sk', file: 'umenie-vianoce-sk.pdf', name: 'Umenie-vychutnat-si-Vianoce.pdf', label: 'PDF (SK)' }],
-    program: false, forSale: true, page: { sk: '/sk/umenie-vianoce/', en: '/sk/umenie-vianoce/' },
+    title: 'Umenie vychutnať si Vianoce', titleEn: 'The Art of Savoring Christmas', short: 'Vianočná kniha', price: '24.90', currency: 'EUR',
+    files: [{ id: 'sk', file: 'umenie-vianoce-sk.pdf', name: 'Umenie-vychutnat-si-Vianoce.pdf', label: 'PDF (SK)' },
+            { id: 'en', file: 'umenie-vianoce-en.pdf', name: 'The-Art-of-Savoring-Christmas.pdf', label: 'PDF (EN)' }],
+    program: false, forSale: true, page: { sk: '/sk/umenie-vianoce/', en: '/christmas-book/' },
   },
   // an online service, not a PDF: access for `days` from payment, opened at /sk/nutrition/
   'nutrition-concierge': {
