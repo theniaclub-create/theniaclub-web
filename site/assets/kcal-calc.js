@@ -4,11 +4,11 @@
 (function (G) {
   'use strict';
   var ACT = {
-    low: { f: 1.4, p: 1.8, name: 'Prevažne sedím', hint: 'Sedavá práca, cvičíš najviac raz do týždňa.' },
-    mid: { f: 1.55, p: 2.0, name: 'Stredne aktívna', hint: 'Sedavá práca, ale trénuješ 2–4× týždenne alebo veľa chodíš.' },
-    high: { f: 1.725, p: 2.2, name: 'Veľmi aktívna', hint: 'Práca na nohách alebo tréning 5× a viac týždenne.' }
+    low: { f: 1.4, p: 2.0, name: 'Prevažne sedím', hint: 'Sedavá práca, cvičíš najviac raz do týždňa.' },
+    mid: { f: 1.55, p: 2.5, name: 'Stredne aktívna', hint: 'Sedavá práca, ale trénuješ 2–4× týždenne alebo veľa chodíš.' },
+    high: { f: 1.725, p: 3.0, name: 'Veľmi aktívna', hint: 'Práca na nohách alebo tréning 5× a viac týždenne.' }
   };
-  var PROT = [1.8, 2.0, 2.2, 2.5];   // g bielkovín na kg – rozsah THE NIA CLUB
+  var PROT = [2.0, 2.2, 2.5, 2.8, 3.0];   // g bielkovín na kg – rozsah THE NIA CLUB
   var FAT_SHARE = 0.30;   // 30 % energie z tukov (EFSA: 20–35 %)
   var LIM = { age: [18, 99], height: [140, 210], weight: [40, 200] };
   var num = function (v) { var x = Number(String(v == null ? '' : v).replace(',', '.').trim()); return String(v == null ? '' : v).trim() !== '' && isFinite(x) ? x : null; };
@@ -78,7 +78,7 @@
           '<fieldset class="kc-act"><legend>Aktivita počas bežného týždňa</legend>' +
             Object.keys(ACT).map(function (k) { return '<label><input type="radio" name="kc_activity" value="' + k + '"' + (k === 'mid' ? ' checked' : '') + '><span><b>' + ACT[k].name + '</b><i>' + ACT[k].hint + '</i></span></label>'; }).join('') +
             '<p class="kc-fine">Ak váhaš medzi dvoma, vyber nižšiu. Ľudia svoju aktivitu častejšie preceňujú.</p></fieldset>' +
-          '<label class="kc-pk"><span>Bielkoviny na kg hmotnosti</span><select name="kc_protKg"><option value="">Podľa aktivity (1,8 / 2,0 / 2,2 g)</option>' + PROT.map(function (x) { return '<option value="' + x + '">' + String(x.toFixed(1)).replace('.', ',') + ' g na kg</option>'; }).join('') + '</select></label>' +
+          '<label class="kc-pk"><span>Bielkoviny na kg hmotnosti</span><select name="kc_protKg"><option value="">Podľa aktivity (2,0 / 2,5 / 3,0 g)</option>' + PROT.map(function (x) { return '<option value="' + x + '">' + String(x.toFixed(1)).replace('.', ',') + ' g na kg</option>'; }).join('') + '</select></label>' +
           '<button type="button" class="kc-btn" data-kc-run>Vypočítať</button></div>' +
         '<p class="kc-msg err" data-kc-err role="alert"></p>' +
         '<div class="kc-res" data-kc-res hidden></div>' +
@@ -114,7 +114,7 @@
           '<li>Pokojový výdaj podľa rovnice Mifflin-St Jeor pre ženy: 10 × hmotnosť + 6,25 × výška − 5 × vek − 161 = ' + fmt(r.bmr) + ' kcal.</li>' +
           '<li>Vynásobený tvojou aktivitou (× ' + String(r.factor).replace('.', ',') + ') = ' + fmt(r.tdee) + ' kcal, zaokrúhlené na desiatky.</li>' +
           '<li>Bielkoviny ' + r.protPerKg.toFixed(1).replace('.', ',') + ' g na kg hmotnosti' + (r.protAuto ? ' podľa tvojej aktivity' : '') + ', tuky 30 % energie, sacharidy zvyšok.</li>' +
-          '<li>Bielkoviny počítame v rozsahu 1,8–2,5 g na kg – takto ich nastavujeme v THE NIA CLUB pre ženy, ktoré trénujú. Spoločnosť ISSN uvádza pre väčšinu cvičiacich 1,4–2,0 g na kg a pri chudnutí so silovým tréningom 2,3–3,1 g na kg.</li>' +
+          '<li>Bielkoviny počítame v rozsahu 2,0–3,0 g na kg – takto ich nastavujeme v THE NIA CLUB pre ženy, ktoré trénujú. Spoločnosť ISSN uvádza pre väčšinu cvičiacich 1,4–2,0 g na kg a pri chudnutí so silovým tréningom 2,3–3,1 g na kg.</li>' +
           '<li>Zdroje: Mifflin MD a kol., Am J Clin Nutr 1990;51:241–247 · Jäger R a kol., J Int Soc Sports Nutr 2017;14:20 · EFSA, referenčné hodnoty pre tuky (20–35 % energie), 2010.</li></ul></details>';
       try { res.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     }
