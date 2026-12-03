@@ -92,3 +92,22 @@ test('daily briefing: built from real data, explains itself, follows her adjustm
   d = await q('GET', 'what=dash&day=' + day());
   assert.deepEqual(d.brief.food, { code: 'plan_ready', kcal: 1795, p: 131, meals: 4 });
 });
+
+test('workout log: one id = one record (repeated Finish), sets as entered, each account sees only its own', async () => {
+  const a = await ensureCustomer('ga-a@example.com', 'Ada', 'sk'), b = await ensureCustomer('ga-b@example.com', 'Bea', 'sk'), n = await ensureCustomer('ga-n@example.com', 'Nora', 'sk');
+  a.products = { 'glute-architecture': { at: Date.now() } }; b.products = { 'glute-architecture': { at: Date.now() } }; await saveCustomer(a); await saveCustomer(b);
+  const ta = await newSession(a.id), tb = await newSession(b.id), tn = await newSession(n.id);
+  const w = { id: 'wkTest0001', day: 'A', week: 1, startedAt: Date.now(), sets: { L01: [{ kg: 60, reps: 10, done: true }, { kg: 60, reps: 9, done: true }, { kg: null, reps: null, done: false }] } };
+  let r = await call('POST', '', { action: 'workout', workout: w }, ta); assert.equal(r.status, 200);
+  for (let i = 0; i < 3; i++) { r = await call('POST', '', { action: 'workout', workout: { ...w, done: true } }, ta); assert.equal(r.j.workout.id, 'wkTest0001'); }
+  const doneAt = r.j.workout.doneAt;
+  r = await call('POST', '', { action: 'workout', workout: { ...w, done: true } }, ta); assert.equal(r.j.workout.doneAt, doneAt);   // the finish time does not move
+  r = await call('GET', 'what=workouts', null, ta);
+  assert.equal(r.j.workouts.length, 1); assert.deepEqual(r.j.workouts[0].sets.L01.map(s => [s.kg, s.reps, s.done]), [[60, 10, true], [60, 9, true], [null, null, false]]);
+  r = await call('GET', 'what=workouts', null, tb); assert.equal(r.j.workouts.length, 0);               // B sees none of A's sets
+  r = await call('POST', '', { action: 'workout', workout: { ...w, sets: {} } }, tb);                    // same id from B goes to B's own log
+  assert.equal((await call('GET', 'what=workouts', null, ta)).j.workouts[0].sets.L01.length, 3);
+  r = await call('GET', 'what=workouts', null, tn); assert.equal(r.status, 403);                         // no program bought, no log
+  r = await call('GET', 'what=me', null, tn); assert.ok(!(r.j.me.library || []).some(p => p.id === 'glute-architecture'));
+  r = await call('GET', 'what=me', null, ta); assert.ok(r.j.me.library.some(p => p.id === 'glute-architecture' && p.program && p.files.length));
+});

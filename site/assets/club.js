@@ -10,6 +10,7 @@
   var track = function (n, p) { try { window.dispatchEvent(new CustomEvent('nia:track', { detail: { name: n, params: p || {} } })); } catch (e) {} };
   var L = function (en, sk) { return EN ? en : sk; };
   var fmtKg = function (n) { return n == null ? '–' : String(n).replace('.', ','); };
+  var DKEY = function () { return 'nia_club_draft:' + ((typeof ME !== 'undefined' && ME && (ME.id || ME.email)) || ''); };
   var fmtDate = function (t) { try { return new Date(t).toLocaleDateString(EN ? 'en-GB' : 'sk-SK', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   var h = function (html, keep) { root.innerHTML = html; if (!keep) window.scrollTo(0, 0); };
   var $ = function (s, el) { return (el || root).querySelector(s); };
@@ -17,9 +18,10 @@
 
   /* ---------------------------------------------------------------- API (or in-browser demo in preview) */
   var TOKEN = ls.get('nia_club_t');
-  function api(method, q, body) {
+  function api(method, q, body, keep) {
     if (DEMO) return demoApi(method, q, body);
     var o = { method: method, headers: { 'content-type': 'application/json' } };
+    if (keep) o.keepalive = true;   // still sent when the phone locks or the tab closes
     if (TOKEN) o.headers.authorization = 'Bearer ' + TOKEN;
     if (body) o.body = JSON.stringify(body);
     return fetch(CFG.api + (q ? '?' + q : ''), o).then(function (r) {
@@ -176,6 +178,8 @@
           '<a class="cl-btn ch sm" href="' + esc((p.urls && p.urls[EN ? 'en' : 'sk']) || p.url) + '">' + (live ? L('Open', 'Otvoriť') : L('Renew', 'Obnoviť')) + ' →</a></div></div>';
       }
       var fresh = p.at && Date.now() - p.at < 48 * 3600e3;
+      if (p.program) return '<div class="cl-card cl-prod cl-ga' + (fresh ? ' unlock fresh' : '') + '"><div><p class="cl-eb">' + L('Program', 'Program') + ' · PDF</p><h3>' + esc(p.title) + '</h3></div><div class="cl-btns"><span id="cl-ga-go"><button class="cl-btn" disabled>' + L('Loading…', 'Načítavam…') + '</button></span>' +
+        p.files.map(function (f) { return '<button class="cl-btn gh sm" data-dl="' + esc(p.id) + '" data-file="' + esc(f.id) + '">↓ ' + esc(f.label) + '</button>'; }).join('') + '</div></div>';
       return '<div class="cl-card cl-prod' + (fresh ? ' unlock fresh' : '') + '"><div>' + (fresh ? '<p class="ul-badge"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path class="sh" d="M5.5 7V5a2.5 2.5 0 0 1 5 0"/></svg>' + L('Unlocked', 'Odomknuté') + '</p>' : '') + '<p class="cl-eb">E-book</p><h3>' + esc(p.title) + '</h3></div><div class="cl-btns">' +
         p.files.map(function (f) { return '<button class="cl-btn sm" data-dl="' + esc(p.id) + '" data-file="' + esc(f.id) + '">↓ ' + esc(f.label) + '</button>'; }).join('') + '</div></div>';
     }).join('') + '</div>';
@@ -187,7 +191,11 @@
       '<p class="muted" style="margin-top:12px">' + L('Deleting removes your account, access code and training data for good. Paid orders stay in my accounting records as the law requires.', 'Zmazaním natrvalo odstrániš účet, prístupový kód aj tréningové údaje. Zaplatené objednávky ostávajú v mojom účtovníctve, ako vyžaduje zákon.') + '</p></div></details>';
     h(html);
     loadDash();
-    if (ga) loadProgram().then(progCard, function () { $('#cl-prog .muted').textContent = L('Could not load the program. Refresh the page.', 'Program sa nepodarilo načítať. Obnov stránku.'); });
+    if (ga) loadProgram().then(function () {
+      progCard();
+      var o = ls.get('nia_club_inwo') ? openWo() : null;   // she left from inside a workout (locked the phone, closed the tab): straight back in
+      if (o) { WEEK = o.week; openWorkout(o.day, o); }
+    }, function () { $('#cl-prog .muted').textContent = L('Could not load the program. Refresh the page.', 'Program sa nepodarilo načítať. Obnov stránku.'); });
   }
   /* ---------------------------------------------------------------- MY NIA dashboard */
   var DASH = null, DASH_ANIM = false;
@@ -358,7 +366,29 @@
   function refreshWorkouts() { return api('GET', 'what=workouts').then(function (r) { WORKOUTS = r.workouts || []; }); }
 
   var WEEK = Number(ls.get('nia_club_week')) || 1;
+  // the workout she should open now: the one in progress (on this phone or saved), else the first one not done
+  function openWo() {
+    var dr = null; try { dr = JSON.parse(ls.get(DKEY()) || 'null'); } catch (e) {}
+    var sv = WORKOUTS.filter(function (w) { return !w.done; }).sort(function (a, b) { return (b.savedAt || 0) - (a.savedAt || 0); })[0];
+    if (dr && !dr.done && dr.day && Object.keys(dr.sets || {}).some(function (k) { return dr.sets[k].some(function (x) { return x.done || x.reps != null || x.kg != null; }); })) {
+      var srv = dr.id && WORKOUTS.filter(function (w) { return w.id === dr.id; })[0];
+      if (srv && srv.done) { ls.set(DKEY(), null); dr = null; } else if (!sv || !srv || (dr.localAt || 0) >= (srv.savedAt || 0)) return dr;
+    }
+    return sv || null;
+  }
+  function nextWo() {
+    var done = {}; WORKOUTS.forEach(function (w) { if (w.done) done[w.week + w.day] = 1; });
+    for (var wk = 1; wk <= PROG.weeks.length; wk++) for (var i = 0; i < PROG.days.length; i++) if (!done[wk + PROG.days[i].key]) return { week: wk, day: PROG.days[i].key };
+    return null;
+  }
+  function goBtn(cls) {
+    var o = openWo(), nx = nextWo();
+    if (o) return '<button class="cl-btn ' + cls + '" data-wo-continue>' + L('Continue workout', 'Pokračovať v tréningu') + ' →</button><span class="cl-go-sub">' + L('Workout ', 'Tréning ') + esc(o.day) + ' · T' + o.week + '</span>';
+    if (nx) return '<button class="cl-btn ' + cls + '" data-next="' + nx.week + nx.day + '">' + L('Start workout', 'Začať tréning') + ' →</button><span class="cl-go-sub">' + L('Workout ', 'Tréning ') + nx.day + ' · T' + nx.week + '</span>';
+    return '<button class="cl-btn gh ' + cls + '" data-go="report">' + L('My report', 'Môj report') + '</button>';
+  }
   function progCard() {
+    var g = $('#cl-ga-go'); if (g) g.innerHTML = goBtn('');
     var c = $('#cl-prog'); if (!c) return;
     var wk = PROG.weeks[WEEK - 1];
     var doneSet = {}; WORKOUTS.forEach(function (w) { if (w.done) doneSet[w.week + w.day] = w; });
@@ -370,7 +400,7 @@
         var dn = doneSet[WEEK + d.key];
         return '<button class="cl-tile' + (dn ? ' done' : '') + '" data-day="' + d.key + '"><b>' + d.key + '</b><span>' + esc(d.title) + '</span><small>' + (dn ? '✓ Hotovo ' + fmtDate(dn.doneAt) : esc(d.when)) + '</small></button>';
       }).join('') + '</div>' +
-      (open ? '<p style="margin:8px 0 0"><button class="cl-link" style="color:var(--champagne)" data-resume="' + esc(open.id) + '">Pokračovať v rozrobenom tréningu ' + esc(open.day) + ' (T' + open.week + ') →</button></p>' : '') +
+      '<div class="cl-btns cl-go" style="margin-top:14px">' + goBtn('ch') + '</div>' +
       '<div class="cl-btns" style="margin-top:14px"><button class="cl-btn ch" data-go="ready">Kontrola pripravenosti</button><button class="cl-btn gh" data-go="report">Môj report</button></div>';
   }
 
@@ -381,14 +411,30 @@
     WORKOUTS.forEach(function (w) { if (w.id === exceptId || !w.done || !w.sets[code]) return; var d = w.sets[code].filter(function (s) { return s.done; }); if (d.length && (!best || w.doneAt > best.at)) best = { at: w.doneAt, sets: d }; });
     return best;
   }
+  // "Minule · 3. 12. · 60 kg × 10, 10, 8": the last finished workout with this exercise; a hint only, never saved as today's
+  function prevText(prev, bw) {
+    var d = new Date(prev.at), dt = d.getDate() + '. ' + (d.getMonth() + 1) + '.', parts = [], cur = null;
+    prev.sets.forEach(function (x) {
+      var k = x.kg == null || (bw && !x.kg) ? null : x.kg, r = x.reps == null ? '–' : x.reps;
+      if (cur && cur.kg === k) cur.reps.push(r); else { cur = { kg: k, reps: [r] }; parts.push(cur); }
+    });
+    return L('Last time', 'Minule') + ' · ' + dt + ' · ' + parts.map(function (p) { return (p.kg == null ? (bw ? '' : '– kg × ') : fmtKg(p.kg) + ' kg × ') + p.reps.join(', ') + (p.kg == null && bw ? ' ' + L('reps', 'opak.') : ''); }).join(' · ');
+  }
+  function isBw(e) { return !!(e.progress && /bez záťaže/i.test(e.progress.equip || '')); }
   function dayOf(key) { return PROG.days.filter(function (d) { return d.key === key; })[0]; }
+  function newId() { var a = new Uint8Array(9); (window.crypto || window.msCrypto).getRandomValues(a); return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function openWorkout(dayKey, existing) {
-    if (existing) W = JSON.parse(JSON.stringify(existing));
-    else {
-      var draft = null; try { draft = JSON.parse(ls.get('nia_club_draft') || 'null'); } catch (e) {}
+    if (existing) {
+      var dr0 = null; try { dr0 = JSON.parse(ls.get(DKEY()) || 'null'); } catch (e) {}
+      var same = dr0 && existing.id && dr0.id === existing.id;
+      W = JSON.parse(JSON.stringify(same && (dr0.localAt || 0) >= (existing.savedAt || 0) ? dr0 : existing));
+      if (same && dr0.idx != null) W.idx = dr0.idx;   // back on the exercise she was at
+    } else {
+      var draft = null; try { draft = JSON.parse(ls.get(DKEY()) || 'null'); } catch (e) {}
       if (draft && draft.day === dayKey && draft.week === WEEK && !draft.done) W = draft;
-      else W = { id: null, day: dayKey, week: WEEK, sets: {}, swaps: {}, notes: {}, done: false, startedAt: Date.now() };
+      else W = { id: newId(), day: dayKey, week: WEEK, sets: {}, swaps: {}, notes: {}, done: false, startedAt: Date.now() };
     }
+    if (!W.id) W.id = newId();   // one id from the first tap: every save, and a double tap on Finish, lands on the same record
     var d = dayOf(W.day);
     d.exercises.forEach(function (e) {
       if (W.sets[e.code]) return;
@@ -396,19 +442,24 @@
       for (var i = 0; i < n; i++) { var p = prev && prev.sets[Math.min(i, prev.sets.length - 1)]; arr.push({ kg: null, reps: null, rir: null, done: false, ph: p ? { kg: p.kg, reps: p.reps } : null }); }
       W.sets[e.code] = arr;
     });
-    IDX = -1; track('club_workout_open', { day: W.day, week: W.week }); renderWorkout();
+    IDX = W.idx != null ? W.idx : -1; ls.set('nia_club_inwo', '1'); track('club_workout_open', { day: W.day, week: W.week }); renderWorkout();
   }
-  function persist(now) {
-    ls.set('nia_club_draft', JSON.stringify(W));
+  function persist(now, keep) {
+    W.localAt = Date.now(); W.idx = IDX;
+    ls.set(DKEY(), JSON.stringify(W));
     clearTimeout(saveT);
     var go = function () {
-      var payload = JSON.parse(JSON.stringify(W)); Object.keys(payload.sets).forEach(function (k) { payload.sets[k].forEach(function (s) { delete s.ph; }); });
-      return api('POST', '', { action: 'workout', workout: payload }).then(function (r) { W.id = r.workout.id; W.doneAt = r.workout.doneAt; ls.set('nia_club_draft', JSON.stringify(W)); var st = $('#cl-saved'); if (st) st.textContent = 'Uložené'; return r; },
-        function () { var st = $('#cl-saved'); if (st) st.textContent = 'Neuložené – skúsim znova'; });
+      var payload = JSON.parse(JSON.stringify(W)); delete payload.localAt; delete payload.idx; Object.keys(payload.sets).forEach(function (k) { payload.sets[k].forEach(function (s) { delete s.ph; }); });
+      return api('POST', '', { action: 'workout', workout: payload }, keep).then(function (r) { W.id = r.workout.id; W.doneAt = r.workout.doneAt; ls.set(DKEY(), JSON.stringify(W)); var st = $('#cl-saved'); if (st) st.textContent = L('Saved', 'Uložené'); return r; },
+        function (er) { var st = $('#cl-saved'); if (st) st.textContent = L('Saved in this phone, will sync', 'Uložené v telefóne, odošlem neskôr'); throw er; });
     };
     if (now) return go();
-    saveT = setTimeout(go, 1200);
+    saveT = setTimeout(function () { go().catch(function () {}); }, 800);
   }
+  // locking the iPhone or closing the tab: keep the draft here and send it right away
+  function flush() { if (W && !W.done && document.querySelector('.cl-sets, .cl-dots')) persist(true, true).catch(function () {}); }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
   function rxText(e) {
     var wk = PROG.weeks[W.week - 1], n = (W.sets[e.code] || []).length;
     return '<div class="cl-rx"><span><b>' + n + '×</b> ' + esc(e.reps) + ' opak.</span><span>RIR <b>' + esc(e.machine ? wk.rirMachine : wk.rir) + '</b></span><span>Pauza <b>' + (e.rest >= 60 ? String(Math.round(e.rest / 6) / 10).replace('.', ',') + ' min' : e.rest + ' s') + '</b></span></div>';
@@ -433,10 +484,10 @@
       body = '<article class="cl-card cl-ex"><div class="ph"><img src="' + esc(shown.photo) + '" alt="' + esc(shown.name) + '" loading="lazy"></div><div class="bd">' +
         '<p class="cl-eb">Cvik ' + (IDX + 1) + ' z ' + ex.length + (sw ? ' · náhrada' : '') + '</p><h2>' + esc(sw || e.name) + '</h2>' + rxText(e) +
         (tech ? '<p class="cl-tech"><b>Technika tento týždeň:</b> ' + esc(tech) + '</p>' : '') +
-        (prev ? '<p class="cl-prev">Minule (' + fmtDate(prev.at) + '): ' + prev.sets.map(function (s) { return fmtKg(s.kg) + ' kg × ' + (s.reps == null ? '–' : s.reps); }).join(' · ') + '</p>' : '') +
-        '<table class="cl-sets"><thead><tr><th></th><th>kg</th><th>Opak.</th><th>RIR</th><th class="ck"><span class="sr">Hotovo</span></th></tr></thead><tbody>' +
+        (prev ? '<p class="cl-prev">' + esc(prevText(prev, isBw(shown))) + '</p>' : '<p class="cl-prev first">' + L('First time with this exercise: write down what you do today.', 'Prvýkrát s týmto cvikom: zapíš si, čo dnes zvládneš.') + '</p>') +
+        '<table class="cl-sets"><thead><tr><th></th><th>' + (isBw(shown) ? 'kg <small>' + L('optional', 'nepovinné') + '</small>' : 'kg') + '</th><th>Opak.</th><th>RIR</th><th class="ck"><span class="sr">Hotovo</span></th></tr></thead><tbody>' +
         W.sets[e.code].map(function (s, i) {
-          return '<tr><td>' + (i + 1) + '</td><td><input inputmode="decimal" data-s="' + i + '" data-k="kg" value="' + (s.kg == null ? '' : fmtKg(s.kg)) + '" placeholder="' + (s.ph && s.ph.kg != null ? fmtKg(s.ph.kg) : '') + '" aria-label="Séria ' + (i + 1) + ' kg"></td>' +
+          return '<tr><td>' + (i + 1) + '</td><td><input inputmode="decimal" data-s="' + i + '" data-k="kg" value="' + (s.kg == null ? '' : fmtKg(s.kg)) + '" placeholder="' + (s.ph && s.ph.kg != null ? fmtKg(s.ph.kg) : isBw(shown) ? '–' : '') + '" aria-label="Séria ' + (i + 1) + ' kg"></td>' +
             '<td><input inputmode="numeric" data-s="' + i + '" data-k="reps" value="' + (s.reps == null ? '' : s.reps) + '" placeholder="' + (s.ph && s.ph.reps != null ? s.ph.reps : esc(e.reps.split('–')[0])) + '" aria-label="Séria ' + (i + 1) + ' opakovania"></td>' +
             '<td><input inputmode="numeric" data-s="' + i + '" data-k="rir" value="' + (s.rir == null ? '' : s.rir) + '" aria-label="Séria ' + (i + 1) + ' RIR"></td>' +
             '<td class="ck"><button class="cl-chk" data-done="' + i + '" aria-pressed="' + s.done + '" aria-label="Séria ' + (i + 1) + ' hotová">✓</button></td></tr>';
@@ -455,7 +506,7 @@
       var tot = 0, dn = 0; ex.forEach(function (e) { (W.sets[e.code] || []).forEach(function (s) { tot++; if (s.done) dn++; }); });
       body = '<div class="cl-card"><p class="cl-eb">Koniec tréningu</p><h2>' + (W.done ? 'Tréning je <em>uložený</em>.' : 'Hotovo? <em>Ulož</em> tréning.') + '</h2><p class="muted">Odškrtnuté série: ' + dn + ' z ' + tot + '.</p>' +
         '<label class="cl-f"><span>Poznámka k tréningu</span><textarea class="cl-ta" data-note="_" maxlength="600" placeholder="Energia, spánok, čo išlo dobre…">' + esc(W.notes._ || '') + '</textarea></label>' +
-        '<div class="cl-btns">' + (W.done ? '<button class="cl-btn" data-go="home">Späť do knižnice</button><button class="cl-btn gh" data-go="report">Môj report</button>' : '<button class="cl-btn" data-finish>Uložiť tréning</button>') + '</div></div>';
+        '<div class="cl-btns">' + (W.done ? '<button class="cl-btn" data-go="home">Späť do knižnice</button><button class="cl-btn gh" data-go="report">Môj report</button>' : '<button class="cl-btn" data-finish>' + L('Finish workout', 'Dokončiť tréning') + '</button>') + '</div></div>';
     }
     h(head + body, keep);
     if (W.id || W.done) { var st = $('#cl-saved'); if (st) st.textContent = 'Uložené'; }
@@ -553,14 +604,14 @@
   root.addEventListener('click', function (e) {
     var b = e.target.closest('button,[data-go]'); if (!b) return;
     var go = b.getAttribute('data-go');
-    if (go === 'home') { stopRest(); if (W && !W.done) persist(true); W = null; return home(); }
-    if (go === 'logout') { api('POST', '', { action: 'logout' }).catch(function () {}); TOKEN = null; ls.set('nia_club_t', null); ls.set('nia_club_draft', null); ME = null; PROG = null; return loginView(); }
+    if (go === 'home') { stopRest(); if (W && !W.done) persist(true).catch(function () {}); W = null; ls.set('nia_club_inwo', null); return home(); }
+    if (go === 'logout') { api('POST', '', { action: 'logout' }).catch(function () {}); TOKEN = null; ls.set('nia_club_t', null); ls.set(DKEY(), null); ME = null; PROG = null; return loginView(); }
     if (go === 'ready') return readyView();
     if (go === 'dash-settings') return settingsView();
     if (b.hasAttribute('data-adj')) { var m = b.getAttribute('data-adj'); return api('POST', '', { action: 'brief-adjust', day: localDay(), mode: DASH.adjust === m ? null : m }).then(function (d) { DASH = d; var y = window.scrollY; dashRender(); window.scrollTo(0, y); }, function () {}); }
     if (b.hasAttribute('data-log')) { var lk = b.getAttribute('data-log'); return logStep(lk, Number(b.getAttribute('data-d') || 0), b.hasAttribute('data-val') ? Number(b.getAttribute('data-val')) : null); }
     if (b.hasAttribute('data-next')) return startNext(b.getAttribute('data-next'));
-    if (b.hasAttribute('data-dresume')) { var rid2 = b.getAttribute('data-dresume'); return (PROG && WORKOUTS ? Promise.resolve() : loadProgram()).then(function () { openWorkout(null, WORKOUTS.filter(function (w) { return w.id === rid2; })[0]); }); }
+    if (b.hasAttribute('data-dresume')) return (PROG && WORKOUTS ? Promise.resolve() : loadProgram()).then(function () { var o = openWo(); if (o) { WEEK = o.week; openWorkout(o.day, o); } });
     if (go === 'report') { stopRest(); return reportView(); }
     if (go === 'print') return window.print();
     if (go === 'export') {
@@ -571,7 +622,7 @@
       var word = EN ? 'DELETE' : 'ZMAZAT';
       var typed = window.prompt(L('This deletes your account and training data for good. Type ' + word + ' to confirm.', 'Týmto natrvalo zmažeš účet aj tréningové údaje. Na potvrdenie napíš ' + word + '.'));
       if (typed !== word) return;
-      return api('POST', '', { action: 'delete', confirm: word }).then(function () { TOKEN = null; ls.set('nia_club_t', null); ls.set('nia_club_draft', null); h('<div class="cl-card"><h2>' + L('Your account is deleted.', 'Tvoj účet je zmazaný.') + '</h2></div>'); });
+      return api('POST', '', { action: 'delete', confirm: word }).then(function () { TOKEN = null; ls.set('nia_club_t', null); ls.set(DKEY(), null); h('<div class="cl-card"><h2>' + L('Your account is deleted.', 'Tvoj účet je zmazaný.') + '</h2></div>'); });
     }
     if (b.hasAttribute('data-dl')) {
       b.disabled = true;
@@ -580,16 +631,21 @@
     }
     if (b.hasAttribute('data-week')) { WEEK = Number(b.getAttribute('data-week')); ls.set('nia_club_week', String(WEEK)); return progCard(); }
     if (b.hasAttribute('data-day')) return openWorkout(b.getAttribute('data-day'));
+    if (b.hasAttribute('data-wo-continue')) { var o = openWo(); if (!o) return progCard(); WEEK = o.week; return openWorkout(o.day, o); }
     if (b.hasAttribute('data-resume')) { var id = b.getAttribute('data-resume'); return openWorkout(null, WORKOUTS.filter(function (w) { return w.id === id; })[0]); }
     if (!W) return;
-    if (b.hasAttribute('data-idx')) { var d = dayOf(W.day); IDX = Math.max(-1, Math.min(d.exercises.length, Number(b.getAttribute('data-idx')))); return renderWorkout(); }
+    if (b.hasAttribute('data-idx')) { var d = dayOf(W.day); IDX = Math.max(-1, Math.min(d.exercises.length, Number(b.getAttribute('data-idx')))); W.idx = IDX; if (!W.done) ls.set(DKEY(), JSON.stringify(W)); return renderWorkout(); }
     var ex = curEx();
     if (b.hasAttribute('data-done') && ex) {
-      var s = W.sets[ex.code][Number(b.getAttribute('data-done'))];
-      if (!s.done) { if (s.kg == null && s.ph && s.ph.kg != null) s.kg = s.ph.kg; if (s.reps == null && s.ph && s.ph.reps != null) s.reps = s.ph.reps; }
+      var si = Number(b.getAttribute('data-done')), s = W.sets[ex.code][si], bw = isBw(W.swaps[ex.code] && ex.alternative && W.swaps[ex.code] === ex.alternative.name ? ex.alternative : ex);
+      if (!s.done && (s.reps == null || (!bw && s.kg == null))) {
+        var miss = $('.cl-sets [data-s="' + si + '"][data-k="' + (!bw && s.kg == null ? 'kg' : 'reps') + '"]'); if (miss) { miss.focus(); miss.setAttribute('aria-invalid', 'true'); }
+        alertMsg(b.closest('table'), !bw && s.kg == null ? L('Enter the weight you used.', 'Zapíš váhu, ktorú si použila.') : L('Enter how many reps you did.', 'Zapíš, koľko opakovaní si spravila.'));
+        return;
+      }
       s.done = !s.done; persist(); renderWorkout(true);
       var last = W.sets[ex.code].every(function (x) { return x.done; });
-      if (s.done && !last) startRest(ex.rest);
+      if (s.done && !last) { startRest(ex.rest); var nx = $('.cl-sets [data-s="' + (si + 1) + '"][data-k="' + (bw ? 'reps' : 'kg') + '"]'); if (nx) { nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
       return;
     }
     if (b.hasAttribute('data-addset') && ex) { if (W.sets[ex.code].length < 8) W.sets[ex.code].push({ kg: null, reps: null, rir: null, done: false }); persist(); return renderWorkout(true); }
@@ -602,8 +658,10 @@
     }
     if (b.hasAttribute('data-swap') && ex) { var v = b.getAttribute('data-swap'); if (v) W.swaps[ex.code] = v; else delete W.swaps[ex.code]; persist(); return renderWorkout(); }
     if (b.hasAttribute('data-finish')) {
-      W.done = true; b.disabled = true; stopRest();
-      persist(true).then(function () { ls.set('nia_club_draft', null); return refreshWorkouts(); }).then(function () { track('club_workout_done', { day: W.day, week: W.week }); renderWorkout(); });
+      if (W.finishing) return;
+      W.finishing = true; W.done = true; b.disabled = true; b.textContent = L('Saving…', 'Ukladám…'); stopRest();
+      persist(true).then(function () { W.finishing = false; ls.set(DKEY(), null); ls.set('nia_club_inwo', null); return refreshWorkouts(); }).then(function () { track('club_workout_done', { day: W.day, week: W.week }); renderWorkout(); },
+        function () { W.finishing = false; W.done = false; ls.set(DKEY(), JSON.stringify(W)); renderWorkout(); alertMsg($('.cl-card .cl-btns') || b, L('Not saved yet. Your sets are safe in this phone, try again.', 'Zatiaľ neuložené. Série máš v telefóne, skús to znova.')); });
     }
   });
   function alertMsg(el, t) { var p = document.createElement('p'); p.className = 'cl-msg err'; p.textContent = t; el.parentNode.appendChild(p); setTimeout(function () { p.remove(); }, 3500); }
