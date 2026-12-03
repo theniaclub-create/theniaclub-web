@@ -8,7 +8,7 @@ import { qrSvg } from '../lib/qr.mjs';
 import { orderMail, send, mailReady } from '../lib/mail.mjs';
 import { stripeEnabled, createCheckout } from '../lib/stripe.mjs';
 import { observe } from '../lib/obs.mjs';
-import { checkCoupon, couponUsedBy, markCouponUse } from '../lib/coupons.mjs';
+import { checkCoupon, couponState, markCouponUse } from '../lib/coupons.mjs';
 
 export const config = { path: '/api/shop' };
 
@@ -32,7 +32,7 @@ export default observe('shop', async (req, context) => {
         const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'sk';
         const c = checkCoupon(url.searchParams.get('coupon'), str(url.searchParams.get('product'), 40), Date.now(), lang);
         const em = normEmail(url.searchParams.get('email'));
-        if (c.ok && emailOk(em) && await couponUsedBy(c.code, em)) return json(200, { error: 'used', code: c.code });
+        if (c.ok && emailOk(em) && (await couponState(c.code, em))?.used) return json(200, { error: 'used', code: c.code });
         return json(200, c);
       }
       if (url.searchParams.get('config')) return json(200, { stripe: stripeEnabled(), products: Object.fromEntries(Object.entries(PRODUCTS).filter(([, p]) => p.forSale).map(([k, p]) => [k, { title: p.title, titleEn: p.titleEn, price: p.price }])) });
@@ -59,11 +59,15 @@ export default observe('shop', async (req, context) => {
     const lang = b.lang === 'en' ? 'en' : 'sk';
     const extra = { instagram: str(b.instagram, 60), note: str(b.note, 600) };
     // the price is always worked out here; a code the server does not accept stops the order
-    let amount = pr.price;
+    let amount = pr.price, replaced = null;
+    // a new order with the same code cancels her earlier unpaid one, so only one can be paid
+    const retire = async newId => { if (!replaced) return; replaced.status = 'cancelled'; replaced.cancelledAt = Date.now(); replaced.cancelReason = 'replaced:' + newId; await put('o/' + replaced.id, replaced); };
     if (str(b.coupon, 40)) {
       const c = checkCoupon(b.coupon, product, Date.now(), b.lang === 'en' ? 'en' : 'sk');
       if (!c.ok) return json(400, { error: 'coupon', coupon: c });
-      if (await couponUsedBy(c.code, email)) return json(400, { error: 'coupon', coupon: { error: 'used', code: c.code } });
+      const st = await couponState(c.code, email);
+      if (st?.used) return json(400, { error: 'coupon', coupon: { error: 'used', code: c.code } });
+      if (st?.pending) replaced = st.pending;                       // her earlier unpaid order with this code
       amount = c.total;
       extra.coupon = { code: c.code, percent: c.percent, list: c.list, discount: c.discount };
     }
@@ -76,7 +80,7 @@ export default observe('shop', async (req, context) => {
       const s = await createCheckout(o, `${site}${orderPath(lang)}#o=${o.id}&k=${key}`, site + pr.page[lang]);
       o.stripeSession = s.id;
       await put('o/' + o.id, o);
-      if (o.coupon) await markCouponUse(o.coupon.code, email, o.id);
+      if (o.coupon) { await markCouponUse(o.coupon.code, email, o.id); await retire(o.id); }
       return json(200, { redirect: s.url, order: { id: o.id, amount: o.amount } });
     }
 
@@ -86,7 +90,7 @@ export default observe('shop', async (req, context) => {
     const key = rid(18); o.keyHash = await sha(key);
     await put('o/' + o.id, o);
     await put('vs/' + vs, { id: o.id });
-    if (o.coupon) await markCouponUse(o.coupon.code, email, o.id);
+    if (o.coupon) { await markCouponUse(o.coupon.code, email, o.id); await retire(o.id); }
     const mail = await send(orderMail(o));
     o.mail = { order: mail.sent ? Date.now() : null };
     await put('o/' + o.id, o);

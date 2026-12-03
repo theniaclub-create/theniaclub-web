@@ -91,22 +91,30 @@ test('shop: Stripe (test mode) gets the discounted unit_amount', async () => {
   } finally { globalThis.fetch = realFetch; process.env = env; }
 });
 
-test('shop on 24 Dec, no account: each code once per billing email, cancelled order frees it', async () => {
+test('shop on 24 Dec, no account: unpaid orders never block, a paid one uses the code up', async () => {
+  const { get: g, put: p } = await import('../netlify/lib/club.mjs');
+  const pay = async id => { const o = await g('o/' + id); o.status = 'paid'; await p('o/' + id, o); };
   await withDate('2026-12-24', async () => {
     const em = 'bez.registracie@example.com';
     const a = await (await post({ action: 'order', product: 'glute-architecture', coupon: 'VIANOCE25', email: em })).json();
     assert.equal(a.order.amount, '22.49'); assert.equal(a.pay.amount, '22.49');
     const b = await (await post({ action: 'order', product: 'booty-plan', coupon: 'VIANOCE15', email: em })).json();
     assert.equal(b.order.amount, '19.47');                                   // the other code still works for her
-    const again = await post({ action: 'order', product: 'glute-architecture', coupon: 'vianoce25', email: 'Bez.Registracie@Example.com' });
+    // she did not pay the first one and orders again: allowed, the old unpaid order is cancelled
+    const a2 = await (await post({ action: 'order', product: 'glute-architecture', coupon: 'vianoce25', email: 'Bez.Registracie@Example.com' })).json();
+    assert.equal(a2.order.amount, '22.49');
+    const old = await g('o/' + a.order.id);
+    assert.equal(old.status, 'cancelled'); assert.equal(old.cancelReason, 'replaced:' + a2.order.id);
+    // she pays it: now the code is used up for this e-mail
+    await pay(a2.order.id);
+    const again = await post({ action: 'order', product: 'glute-architecture', coupon: 'VIANOCE25', email: em });
     assert.equal(again.status, 400); assert.equal((await again.json()).coupon.error, 'used');
     const chk = await (await get('coupon=VIANOCE25&product=glute-architecture&email=' + encodeURIComponent(em))).json();
     assert.equal(chk.error, 'used');
     const full = await (await post({ action: 'order', product: 'glute-architecture', email: em })).json();
     assert.equal(full.order.amount, '29.99');                                // without a code she pays full price
-    const { get: g, put: p } = await import('../netlify/lib/club.mjs');
-    const o = await g('o/' + a.order.id); o.status = 'cancelled'; await p('o/' + o.id, o);
-    const freed = await (await post({ action: 'order', product: 'glute-architecture', coupon: 'VIANOCE25', email: em })).json();
-    assert.equal(freed.order.amount, '22.49');
+    // someone else with the same code is fine
+    const other = await (await post({ action: 'order', product: 'glute-architecture', coupon: 'VIANOCE25', email: 'ina@example.com' })).json();
+    assert.equal(other.order.amount, '22.49');
   });
 });
