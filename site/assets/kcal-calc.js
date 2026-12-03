@@ -4,10 +4,11 @@
 (function (G) {
   'use strict';
   var ACT = {
-    low: { f: 1.4, p: 1.2, name: 'Prevažne sedím', hint: 'Sedavá práca, cvičíš najviac raz do týždňa.' },
-    mid: { f: 1.55, p: 1.6, name: 'Stredne aktívna', hint: 'Sedavá práca, ale trénuješ 2–4× týždenne alebo veľa chodíš.' },
-    high: { f: 1.725, p: 1.6, name: 'Veľmi aktívna', hint: 'Práca na nohách alebo tréning 5× a viac týždenne.' }
+    low: { f: 1.4, p: 1.8, name: 'Prevažne sedím', hint: 'Sedavá práca, cvičíš najviac raz do týždňa.' },
+    mid: { f: 1.55, p: 2.0, name: 'Stredne aktívna', hint: 'Sedavá práca, ale trénuješ 2–4× týždenne alebo veľa chodíš.' },
+    high: { f: 1.725, p: 2.2, name: 'Veľmi aktívna', hint: 'Práca na nohách alebo tréning 5× a viac týždenne.' }
   };
+  var PROT = [1.8, 2.0, 2.2, 2.5];   // g bielkovín na kg – rozsah THE NIA CLUB
   var FAT_SHARE = 0.30;   // 30 % energie z tukov (EFSA: 20–35 %)
   var LIM = { age: [18, 99], height: [140, 210], weight: [40, 200] };
   var num = function (v) { var x = Number(String(v == null ? '' : v).replace(',', '.').trim()); return String(v == null ? '' : v).trim() !== '' && isFinite(x) ? x : null; };
@@ -21,14 +22,16 @@
     if (h == null || h < LIM.height[0] || h > LIM.height[1]) return { ok: false, error: 'height', field: 'height' };
     if (w == null || w < LIM.weight[0] || w > LIM.weight[1]) return { ok: false, error: 'weight', field: 'weight' };
     if (!act) return { ok: false, error: 'activity', field: 'activity' };
+    var pk = num(i.protKg); if (pk == null || PROT.indexOf(pk) < 0) pk = act.p;
     var bmr = 10 * w + 6.25 * h - 5 * a - 161;            // Mifflin-St Jeor, ženy
     var tdee = bmr * act.f;
     var kcal = Math.round(tdee / 10) * 10;
-    var p = Math.round(Math.min(w * act.p, kcal * 0.30 / 4));   // bielkoviny najviac 30 % energie
+    var p = Math.round(w * pk);
     var f = Math.round(kcal * FAT_SHARE / 9);
     var c = Math.round((kcal - 4 * p - 9 * f) / 4);
+    if (c < 0) return { ok: false, error: 'protein', field: 'protKg' };
     var fromMacros = 4 * p + 9 * f + 4 * c;
-    return { ok: true, kcal: kcal, p: p, f: f, c: c, bmr: Math.round(bmr), tdee: Math.round(tdee), factor: act.f, protPerKg: Math.round(p / w * 10) / 10, fromMacros: fromMacros };
+    return { ok: true, kcal: kcal, p: p, f: f, c: c, bmr: Math.round(bmr), tdee: Math.round(tdee), factor: act.f, protPerKg: pk, protAuto: pk === act.p, fromMacros: fromMacros };
   }
   // súlad energie s makrami (4 / 9 / 4 kcal na gram)
   function check(t) {
@@ -43,7 +46,8 @@
     minor: 'Výpočet je určený pre dospelé. Do 18 rokov sa o svojom jedle porozprávaj s lekárom alebo nutričným terapeutom.',
     height: 'Zadaj výšku v centimetroch, od 140 do 210.',
     weight: 'Zadaj hmotnosť v kilogramoch, od 40 do 200.',
-    activity: 'Vyber svoju úroveň aktivity.'
+    activity: 'Vyber svoju úroveň aktivity.',
+    protein: 'Pri takomto množstve bielkovín by nezostali kalórie na sacharidy. Vyber nižšie množstvo.'
   };
   var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); };
@@ -74,6 +78,7 @@
           '<fieldset class="kc-act"><legend>Aktivita počas bežného týždňa</legend>' +
             Object.keys(ACT).map(function (k) { return '<label><input type="radio" name="kc_activity" value="' + k + '"' + (k === 'mid' ? ' checked' : '') + '><span><b>' + ACT[k].name + '</b><i>' + ACT[k].hint + '</i></span></label>'; }).join('') +
             '<p class="kc-fine">Ak váhaš medzi dvoma, vyber nižšiu. Ľudia svoju aktivitu častejšie preceňujú.</p></fieldset>' +
+          '<label class="kc-pk"><span>Bielkoviny na kg hmotnosti</span><select name="kc_protKg"><option value="">Podľa aktivity (1,8 / 2,0 / 2,2 g)</option>' + PROT.map(function (x) { return '<option value="' + x + '">' + String(x.toFixed(1)).replace('.', ',') + ' g na kg</option>'; }).join('') + '</select></label>' +
           '<button type="button" class="kc-btn" data-kc-run>Vypočítať</button></div>' +
         '<p class="kc-msg err" data-kc-err role="alert"></p>' +
         '<div class="kc-res" data-kc-res hidden></div>' +
@@ -94,9 +99,9 @@
     }
     function run() {
       var f = q('[data-kc-pane=calc]'), err = q('[data-kc-err]'), res = q('[data-kc-res]'), F = function (n) { return f.querySelector('[name=kc_' + n + ']'); };
-      var r = calc({ age: F('age').value, height: F('height').value, weight: F('weight').value, activity: (f.querySelector('input[name=kc_activity]:checked') || {}).value, special: F('special').checked });
-      Array.prototype.forEach.call(f.querySelectorAll('input'), function (i) { i.removeAttribute('aria-invalid'); });
-      if (!r.ok) { res.hidden = true; err.textContent = ERR[r.error] || ''; if (r.field && F(r.field) && r.field !== 'activity') F(r.field).setAttribute('aria-invalid', 'true'); return; }
+      var r = calc({ age: F('age').value, height: F('height').value, weight: F('weight').value, activity: (f.querySelector('input[name=kc_activity]:checked') || {}).value, protKg: F('protKg').value, special: F('special').checked });
+      Array.prototype.forEach.call(f.querySelectorAll('input,select'), function (i) { i.removeAttribute('aria-invalid'); });
+      if (!r.ok) { res.hidden = true; err.textContent = ERR[r.error] || ''; if (r.field && F(r.field) && r.field !== 'activity' && F(r.field)) F(r.field).setAttribute('aria-invalid', 'true'); return; }
       err.textContent = '';
       S.last = r;
       res.hidden = false;
@@ -108,8 +113,9 @@
         '<details class="kc-how"><summary>Ako som to vypočítala</summary><ul>' +
           '<li>Pokojový výdaj podľa rovnice Mifflin-St Jeor pre ženy: 10 × hmotnosť + 6,25 × výška − 5 × vek − 161 = ' + fmt(r.bmr) + ' kcal.</li>' +
           '<li>Vynásobený tvojou aktivitou (× ' + String(r.factor).replace('.', ',') + ') = ' + fmt(r.tdee) + ' kcal, zaokrúhlené na desiatky.</li>' +
-          '<li>Bielkoviny ' + String(r.protPerKg).replace('.', ',') + ' g na kg hmotnosti' + (r.factor > 1.4 ? ' (pri pravidelnom tréningu)' : '') + ', tuky 30 % energie, sacharidy zvyšok.</li>' +
-          '<li>Zdroje: Mifflin MD a kol., Am J Clin Nutr 1990;51:241–247 · Morton RW a kol., Br J Sports Med 2018;52:376–384 · EFSA, referenčné hodnoty pre tuky (20–35 % energie), 2010.</li></ul></details>';
+          '<li>Bielkoviny ' + r.protPerKg.toFixed(1).replace('.', ',') + ' g na kg hmotnosti' + (r.protAuto ? ' podľa tvojej aktivity' : '') + ', tuky 30 % energie, sacharidy zvyšok.</li>' +
+          '<li>Bielkoviny počítame v rozsahu 1,8–2,5 g na kg – takto ich nastavujeme v THE NIA CLUB pre ženy, ktoré trénujú. Spoločnosť ISSN uvádza pre väčšinu cvičiacich 1,4–2,0 g na kg a pri chudnutí so silovým tréningom 2,3–3,1 g na kg.</li>' +
+          '<li>Zdroje: Mifflin MD a kol., Am J Clin Nutr 1990;51:241–247 · Jäger R a kol., J Int Soc Sports Nutr 2017;14:20 · EFSA, referenčné hodnoty pre tuky (20–35 % energie), 2010.</li></ul></details>';
       try { res.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     }
     el.addEventListener('click', function (e) {

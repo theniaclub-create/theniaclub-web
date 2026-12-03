@@ -1188,3 +1188,5 @@ html[data-orb=speaking] .nia-orb{animation:orbSpeak .55s ease-in-out infinite al
 .kc [hidden]{display:none!important}
 .kc-act{margin-top:6px}
 .kc .kc-act label>span,.kc .kc-sp>span{font:inherit;letter-spacing:0;text-transform:none;margin:0;display:block}
+.kc-pk{display:block;margin:22px 0 18px}
+.kc-pk select{width:100%;border:1px solid var(--line-l,#cbbfae);background:transparent;color:inherit;padding:12px;font-size:17px;min-height:50px;border-radius:0;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 22px,calc(100% - 15px) 22px;background-size:5px 5px;background-repeat:no-repeat}
