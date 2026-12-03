@@ -47,3 +47,15 @@ test('denný príjem z makier: 4 / 9 / 4, čiarka aj bodka, nula, záporné', ()
   assert.deepEqual(fromMacros({ p: '-5', f: '50', c: '150' }).neg, ['p']);
   assert.deepEqual(fromMacros({ p: 'abc', f: '50', c: '150' }).bad, ['p']);
 });
+test('cieľ: redukcia −20 % (nie pod pokojový výdaj, bielkoviny aspoň 2,5), naberanie +10 %', () => {
+  const base = { age: 30, height: 168, weight: 62, activity: 'low' };   // bmr 1359, tdee 1902,6
+  const keep = calc(base), cut = calc({ ...base, goal: 'cut' }), gain = calc({ ...base, goal: 'gain' });
+  assert.equal(keep.kcal, 1900); assert.equal(keep.goal, 'keep');
+  assert.equal(cut.kcal, 1520);                                     // 1902,6 × 0,8
+  assert.equal(cut.p, 155); assert.equal(cut.protRaised, true);     // 2,0 → 2,5 g × 62
+  assert.equal(gain.kcal, 2090); assert.equal(gain.p, 124);
+  for (const x of [cut, gain]) assert.ok(Math.abs(x.fromMacros - x.kcal) <= 4 && x.c > 0);
+  const small = calc({ age: 99, height: 150, weight: 45, activity: 'low', goal: 'cut' });   // bmr 1200,5 → podlaha
+  assert.equal(small.floored, true); assert.ok(small.kcal >= 1200);
+  assert.equal(calc({ ...base, goal: 'cut', protKg: '3' }).p, 186);  // vyššia voľba ostáva
+});
