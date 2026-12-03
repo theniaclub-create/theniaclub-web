@@ -25,7 +25,8 @@ function cleanWorkout(b) {
   const sets = {};
   for (const [code, arr] of Object.entries(b.sets || {}).slice(0, 20)) {
     if (!valid.has(code) || !Array.isArray(arr)) continue;
-    sets[code] = arr.slice(0, 8).map(s => ({ kg: num(s && s.kg, 0, 500), reps: num(s && s.reps, 0, 100), rir: num(s && s.rir, 0, 10), done: !!(s && s.done) }));
+    const opt = (v, lo, hi) => v == null || v === '' ? null : num(v, lo, hi);   // an empty field stays empty, never 0
+    sets[code] = arr.slice(0, 8).map(s => ({ kg: opt(s && s.kg, 0, 500), reps: opt(s && s.reps, 0, 100), rir: opt(s && s.rir, 0, 10), done: !!(s && s.done) }));
   }
   const swaps = {};
   for (const [code, v] of Object.entries(b.swaps || {}).slice(0, 20)) if (valid.has(code)) swaps[code] = str(v, 120);

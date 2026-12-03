@@ -206,3 +206,15 @@ body.cl-resting .an-fab{opacity:0;pointer-events:none}
 .cl-chip[aria-pressed=true]{background:var(--burgundy);border-color:var(--burgundy);color:#fff}
 .cl-brief-note{margin:10px 0 0;font-size:11.5px;color:var(--ink-soft)}
 @media (max-width:420px){.cl-brief-l li{grid-template-columns:1fr;gap:2px}}
+/* tréning v iPhone: veľké čísla, veľké ťuknutie */
+.cl-sets td{padding:5px 4px}
+.cl-sets input{font:600 22px/1.1 var(--body);min-height:54px;padding:10px 6px;font-variant-numeric:tabular-nums}
+.cl-sets input::placeholder{color:#b9aca0;font-weight:500}
+.cl-sets input[aria-invalid=true]{border-color:#9b2335;box-shadow:inset 0 0 0 1px #9b2335}
+.cl-sets th small{display:block;font-size:9px;letter-spacing:.08em;opacity:.8;margin-top:2px}
+.cl-sets .ck{width:56px}
+.cl-sets .cl-chk{width:52px;height:52px;font-size:22px}
+.cl-prev{font:600 15px/1.4 var(--body);color:var(--burgundy)}
+.cl-prev.first{font-weight:500;color:var(--ink-soft)}
+.cl-go-sub{align-self:center;font-size:13px;opacity:.75}
+.cl-ga .cl-btns{align-items:center}
