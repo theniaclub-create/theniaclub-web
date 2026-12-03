@@ -399,3 +399,13 @@ html.nc-cooking .tabbar,html.nc-cooking .an-fab{display:none!important}
 .nc-kout.ok{opacity:1;font:600 18px/1.3 var(--body);color:var(--burgundy)}
 .nc-tin+.nc-kout{margin:10px 0 0;color:var(--on-dark-soft)}
 .nc-tin+.nc-kout.ok{color:var(--champagne,#c9a96e)}
+/* uloženie receptu do kuchárky jedným ťuknutím */
+.nc-savebar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:4px 20px 14px}
+.nc-save{min-width:240px}
+.nc-save.done{background:transparent;color:var(--burgundy);border:1px solid var(--burgundy)}
+.nc-open{font:600 14px/1.3 var(--body);color:var(--burgundy);text-decoration:underline;text-underline-offset:3px}
+.nc-saveerr{flex-basis:100%;margin:0;font-size:13.5px;color:#9b2335}
+.nc-mlab{margin:0;padding:12px 20px 0;font:600 11px/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--burgundy)}
+.nc-dayl{margin:0;padding:8px 20px 0;font-size:13px;line-height:1.45;color:var(--muted,#6f625a)}
+.nc-dayl b{font-weight:600;color:var(--ink)}
+.nc-dayl span{white-space:nowrap}

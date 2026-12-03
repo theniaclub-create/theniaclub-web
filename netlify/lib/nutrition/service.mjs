@@ -654,19 +654,30 @@ export function makeService(S) {
     const keys = await S.listKeys(K(cid).books);
     return (await Promise.all(keys.map(k => S.get(k)))).filter(Boolean).sort((a, b) => b.savedAt - a.savedAt);
   }
-  async function saveRecipe(cid, body) {
-    const plan = await loadPlan(cid, body.planId); const m = plan.meals[num(body.mi, 0, 9)]; if (!m) throw new NError('meal');
+  // One tap saves exactly the meal she sees (portions, grams, method, values per portion, photo if it has one).
+  // The plan meal remembers what was saved, so another tap or a reload never makes a second copy.
+  const recipeSig = m => JSON.stringify([m.name, m.servings || 1, m.items.map(it => [it.id, Math.round(it.g * 10) / 10]), (m.details && m.details.steps) || []]);
+  async function saveRecipe(cid, body, lang) {
+    let plan = await loadPlan(cid, body.planId); const mi = num(body.mi, 0, 9); let m = plan.meals[mi]; if (!m) throw new NError('meal');
+    if (!m.details && (plan.lang || 'sk') === (lang === 'en' ? 'en' : 'sk')) {   // method not loaded yet: fetch it first, so the saved recipe is complete
+      try { await details(cid, { planId: plan.id, mi }, lang); plan = await loadPlan(cid, body.planId); m = plan.meals[mi]; } catch { /* save without steps rather than fail */ }
+    }
+    const sig = recipeSig(m);
+    if (m.saved && m.saved.sig === sig) { const had = await S.get(K(cid).book(m.saved.rid)); if (had) return { recipe: had, existing: true }; }
     if ((await S.listKeys(K(cid).books)).length >= 300) throw new NError('too_many');
     const r = { id: rid(), savedAt: Date.now(), cat: SLOTS.includes(body.cat) ? body.cat : m.slot, name: m.name, names: { ...(m.names || {}), [plan.lang || 'sk']: m.name, ...(m.alt && !(m.names || {})[plan.lang === 'en' ? 'sk' : 'en'] ? { [plan.lang === 'en' ? 'sk' : 'en']: m.alt } : {}) }, taste: m.taste, time: m.time, difficulty: m.difficulty,
-      items: m.items.map(it => ({ id: it.id, g: it.g, role: it.role })), details: m.details, servings: m.servings || 1, totals: mealTotals(m), allergens: m.allergens, fromPlan: plan.id };
-    await S.put(K(cid).book(r.id), r); return { recipe: r };
+      items: m.items.map(it => ({ id: it.id, g: it.g, role: it.role })), details: m.details || null, servings: m.servings || 1, totals: mealTotals(m), allergens: m.allergens, fromPlan: plan.id, fromMeal: mi };
+    if (m.photoFrom) { const ph = await S.get(`n/${cid}/photo/${m.photoFrom}`).catch(() => null); if (ph) { await S.put(`n/${cid}/photo/${r.id}`, ph); r.photo = Date.now(); } }   // meal taken from a cookbook recipe that has her photo
+    await S.put(K(cid).book(r.id), r);
+    m.saved = { rid: r.id, sig }; await savePlan(cid, plan);
+    return { recipe: r };
   }
   async function deleteRecipe(cid, body) { if (!/^[A-Za-z0-9_-]{6,20}$/.test(String(body.rid || ''))) throw new NError('recipe'); await S.del(K(cid).book(body.rid)); await S.del(`n/${cid}/photo/${body.rid}`); return { ok: true }; }
   async function useRecipe(cid, body) {
     const r = await S.get(K(cid).book(String(body.rid || ''))); if (!r) throw new NError('recipe');
     const plan = await loadPlan(cid, body.planId);
     const slot = SLOTS.includes(body.slot) ? body.slot : r.cat;
-    const meal = { slot, name: (r.names && r.names[plan.lang || 'sk']) || r.name, names: r.names, taste: r.taste, time: r.time, difficulty: r.difficulty, items: r.items.map(it => ({ ...it })), details: r.details, locked: true, servings: plan.servings || 1, fromBook: r.id };
+    const meal = { slot, name: (r.names && r.names[plan.lang || 'sk']) || r.name, names: r.names, taste: r.taste, time: r.time, difficulty: r.difficulty, items: r.items.map(it => ({ ...it })), details: r.details, photoFrom: r.photo ? r.id : undefined, locked: true, servings: plan.servings || 1, fromBook: r.id };
     const i = plan.meals.findIndex(m => m.slot === slot);
     if (i >= 0) plan.meals[i] = meal; else { plan.meals.push(meal); plan.meals.sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot)); }
     const prof = await getProfile(cid);
