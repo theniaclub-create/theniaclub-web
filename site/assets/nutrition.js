@@ -133,6 +133,21 @@
     d.querySelectorAll('.nc-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === TAB)); });
     if ((TAB === 'book' || TAB === 'today') && (!BOOK || !HIST)) loadBook();
     if (TAB === 'today') { var ta = d.getElementById('nc-text'); if (ta) ta.value = C.text; }
+    if (TAB === 'profile') kcMount();
+  }
+  /* orientačný výpočet denného cieľa (kcal-calc.js): výsledok sa prepíše do polí cieľov */
+  function kcSw(m) {
+    var f = d.getElementById('nc-pf'), box = d.getElementById('nc-kc'); if (!f || !box) return;
+    f.querySelectorAll('[data-kcsw]').forEach(function (b) { var on = b.getAttribute('data-kcsw') === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    box.hidden = m !== 'calc'; f.querySelector('.nc-grid4').hidden = m === 'calc';
+  }
+  function kcMount() {
+    var box = d.getElementById('nc-kc'); if (!box || !window.NiaKcal || box.childNodes.length) return;
+    NiaKcal.mount(box, { mode: 'calc', onUse: function (t) {
+      var f = d.getElementById('nc-pf'); ['kcal', 'p', 'f', 'c'].forEach(function (k) { f['t_' + k].value = t[k]; });
+      kcSw('known'); liveCheck(f); toast(L('Targets filled in. Save your profile.', 'Ciele sú vyplnené. Nezabudni uložiť profil.'));
+    } });
+    box.addEventListener('click', function (e) { if (e.target.closest('[data-kc-mode=known]')) { e.stopPropagation(); kcSw('known'); } }, true);
   }
 
   /* ---------------------------------------------------------------- today */
@@ -789,6 +804,7 @@
     var sel = function (n, opts, cur) { return '<select class="cl-in" name="' + n + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
     return '<form class="cl-card nc-pf" id="nc-pf" novalidate><p class="cl-eb">' + L('Personal nutrition profile', 'Osobný nutričný profil') + '</p><h2>' + L('Your <em>targets</em>', 'Tvoje <em>ciele</em>') + '</h2>' +
       '<p class="muted" style="margin:0 0 14px">' + L('Use the targets from your coach or your own plan. NIA fits every menu to them.', 'Použi ciele od trénerky alebo zo svojho plánu. NIA podľa nich dorovná každé menu.') + '</p>' +
+      (CFG.lang === 'sk' && window.NiaKcal ? '<div class="kc-sw nc-kcsw" role="tablist" aria-label="Denný cieľ" style="margin:0 0 14px"><button type="button" role="tab" class="on" aria-selected="true" data-kcsw="known">Poznám svoj denný cieľ</button><button type="button" role="tab" aria-selected="false" data-kcsw="calc">Chcem si ho orientačne vypočítať</button></div><div class="nc-kc" id="nc-kc" hidden></div>' : '') +
       '<div class="nc-grid4">' + [['kcal', L('Calories (kcal)', 'Kalórie (kcal)')], ['p', L('Protein (g)', 'Bielkoviny (g)')], ['f', L('Fat (g)', 'Tuky (g)')], ['c', L('Carbs (g)', 'Sacharidy (g)')]].map(function (x) { return '<label class="cl-f"><span>' + x[1] + '</span><input class="cl-in" inputmode="numeric" name="t_' + x[0] + '" value="' + esc(tg[x[0]] || '') + '"></label>'; }).join('') + '</div>' +
       '<p class="muted" id="nc-tcheck" style="margin:-4px 0 14px"></p>' +
       '<div class="nc-grid2"><label class="cl-f"><span>' + L('Meals a day', 'Počet jedál denne') + '</span>' + sel('meals', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], p.meals) + '</label>' +
@@ -877,6 +893,7 @@
 
   root.addEventListener('click', function (e) {
     var b = e.target.closest('button, [data-tab]'); if (!b || !root.contains(b)) return;
+    if (b.hasAttribute('data-kcsw')) { e.preventDefault(); kcSw(b.getAttribute('data-kcsw')); return; }
     if (b.hasAttribute('data-tab')) { e.preventDefault(); TAB = b.getAttribute('data-tab'); EDIT = null; SWAP = null; pane(); var hd = root.querySelector('.nc-head'); if (hd && hd.getBoundingClientRect().bottom < 0) hd.scrollIntoView({ behavior: 'smooth' }); return; }
     if (b.hasAttribute('data-quick')) { var q = QUICK[+b.getAttribute('data-quick')]; C.mode = q[0]; pane(); var ta = d.getElementById('nc-text'); if (ta) { ta.placeholder = PH[C.mode]; ta.focus(); } track('nutrition_quick', { q: q[1] }); return; }
     if (b.hasAttribute('data-mode')) { C.mode = b.getAttribute('data-mode'); pane(); return; }

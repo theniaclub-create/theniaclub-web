@@ -1,0 +1,131 @@
+/* THE NIA CLUB — orientačný denný príjem a makrá (Mifflin-St Jeor pre ženy).
+   Čistý výpočet calc() + jednoduché rozhranie mount(el, opts). Používa ho verejná stránka
+   /sk/nutrition/kalkulacka/ aj profil v NIA AI | Nutrition Concierge. */
+(function (G) {
+  'use strict';
+  var ACT = {
+    low: { f: 1.4, p: 1.2, name: 'Prevažne sedím', hint: 'Sedavá práca, cvičíš najviac raz do týždňa.' },
+    mid: { f: 1.55, p: 1.6, name: 'Stredne aktívna', hint: 'Sedavá práca, ale trénuješ 2–4× týždenne alebo veľa chodíš.' },
+    high: { f: 1.725, p: 1.6, name: 'Veľmi aktívna', hint: 'Práca na nohách alebo tréning 5× a viac týždenne.' }
+  };
+  var FAT_SHARE = 0.30;   // 30 % energie z tukov (EFSA: 20–35 %)
+  var LIM = { age: [18, 99], height: [140, 210], weight: [40, 200] };
+  var num = function (v) { var x = Number(String(v == null ? '' : v).replace(',', '.').trim()); return String(v == null ? '' : v).trim() !== '' && isFinite(x) ? x : null; };
+
+  // {age, height, weight, activity, special} → {ok, kcal, p, f, c, bmr, tdee, factor, protPerKg, fromMacros} | {ok:false, error, field}
+  function calc(i) {
+    i = i || {};
+    if (i.special) return { ok: false, error: 'special' };
+    var a = num(i.age), h = num(i.height), w = num(i.weight), act = ACT[i.activity];
+    if (a == null || a < LIM.age[0] || a > LIM.age[1]) return { ok: false, error: a != null && a < 18 ? 'minor' : 'age', field: 'age' };
+    if (h == null || h < LIM.height[0] || h > LIM.height[1]) return { ok: false, error: 'height', field: 'height' };
+    if (w == null || w < LIM.weight[0] || w > LIM.weight[1]) return { ok: false, error: 'weight', field: 'weight' };
+    if (!act) return { ok: false, error: 'activity', field: 'activity' };
+    var bmr = 10 * w + 6.25 * h - 5 * a - 161;            // Mifflin-St Jeor, ženy
+    var tdee = bmr * act.f;
+    var kcal = Math.round(tdee / 10) * 10;
+    var p = Math.round(Math.min(w * act.p, kcal * 0.30 / 4));   // bielkoviny najviac 30 % energie
+    var f = Math.round(kcal * FAT_SHARE / 9);
+    var c = Math.round((kcal - 4 * p - 9 * f) / 4);
+    var fromMacros = 4 * p + 9 * f + 4 * c;
+    return { ok: true, kcal: kcal, p: p, f: f, c: c, bmr: Math.round(bmr), tdee: Math.round(tdee), factor: act.f, protPerKg: Math.round(p / w * 10) / 10, fromMacros: fromMacros };
+  }
+  // súlad energie s makrami (4 / 9 / 4 kcal na gram)
+  function check(t) {
+    var k = num(t.kcal), p = num(t.p), f = num(t.f), c = num(t.c);
+    if (!(k > 0 && p >= 0 && f >= 0 && c >= 0)) return null;
+    var m = Math.round(4 * p + 9 * f + 4 * c);
+    return { fromMacros: m, diff: m - k, ok: Math.abs(m - k) / k <= 0.05 };
+  }
+
+  var ERR = {
+    age: 'Zadaj vek od 18 do 99 rokov.',
+    minor: 'Výpočet je určený pre dospelé. Do 18 rokov sa o svojom jedle porozprávaj s lekárom alebo nutričným terapeutom.',
+    height: 'Zadaj výšku v centimetroch, od 140 do 210.',
+    weight: 'Zadaj hmotnosť v kilogramoch, od 40 do 200.',
+    activity: 'Vyber svoju úroveň aktivity.'
+  };
+  var fmt = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); };
+
+  // opts: { onUse(targets) – tlačidlo „Použiť tieto hodnoty“, profileUrl – kam zadať známy cieľ, mode }
+  function mount(el, opts) {
+    opts = opts || {};
+    var S = { mode: opts.mode || 'calc', act: 'mid' };
+    el.classList.add('kc');
+    el.innerHTML =
+      '<div class="kc-sw" role="tablist" aria-label="Spôsob">' +
+        '<button type="button" role="tab" data-kc-mode="known">Poznám svoj denný cieľ</button>' +
+        '<button type="button" role="tab" data-kc-mode="calc">Chcem si ho orientačne vypočítať</button></div>' +
+      '<div class="kc-p" data-kc-pane="known">' +
+        '<p class="kc-lead">Zadaj cieľ od trénerky, nutričného terapeuta alebo zo svojho plánu. Skontrolujem, či kalórie sedia s makrami.</p>' +
+        '<div class="kc-g4">' + [['kcal', 'Kalórie (kcal)'], ['p', 'Bielkoviny (g)'], ['f', 'Tuky (g)'], ['c', 'Sacharidy (g)']].map(function (x) { return '<label><span>' + x[1] + '</span><input inputmode="decimal" data-kk="' + x[0] + '"></label>'; }).join('') + '</div>' +
+        '<p class="kc-msg" data-kc-kmsg role="status" aria-live="polite"></p>' +
+        (opts.onUse ? '<button type="button" class="kc-btn" data-kc-usek>Použiť tieto hodnoty</button>' : (opts.profileUrl ? '<p class="kc-fine">Svoj cieľ si ulož do profilu v <a href="' + esc(opts.profileUrl) + '">NIA AI | Nutrition Concierge</a>, aby podľa neho NIA skladala jedálničky.</p>' : '')) +
+      '</div>' +
+      '<div class="kc-p" data-kc-pane="calc">' +
+        '<p class="kc-lead">Výpočet je pre dospelé ženy. Ide o odhad – telo každej z nás je iné.</p>' +
+        '<label class="kc-sp"><input type="checkbox" name="kc_special"><span>Som tehotná, dojčím alebo mám diétu odporučenú lekárom</span></label>' +
+        '<div class="kc-special" hidden><p>V takom prípade si denný cieľ nevypočítavaj sama. Použi cieľ, ktorý ti odporučil lekár alebo nutričný terapeut, a zadaj ho cez „Poznám svoj denný cieľ“.</p><button type="button" class="kc-btn gh" data-kc-mode="known">Zadať cieľ od odborníka</button></div>' +
+        '<div class="kc-in"><div class="kc-g3">' +
+          '<label><span>Vek (roky)</span><input name="kc_age" inputmode="numeric" autocomplete="off"></label>' +
+          '<label><span>Výška (cm)</span><input name="kc_height" inputmode="numeric" autocomplete="off"></label>' +
+          '<label><span>Hmotnosť (kg)</span><input name="kc_weight" inputmode="decimal" autocomplete="off"></label></div>' +
+          '<fieldset class="kc-act"><legend>Aktivita počas bežného týždňa</legend>' +
+            Object.keys(ACT).map(function (k) { return '<label><input type="radio" name="kc_activity" value="' + k + '"' + (k === 'mid' ? ' checked' : '') + '><span><b>' + ACT[k].name + '</b><i>' + ACT[k].hint + '</i></span></label>'; }).join('') +
+            '<p class="kc-fine">Ak váhaš medzi dvoma, vyber nižšiu. Ľudia svoju aktivitu častejšie preceňujú.</p></fieldset>' +
+          '<button type="button" class="kc-btn" data-kc-run>Vypočítať</button></div>' +
+        '<p class="kc-msg err" data-kc-err role="alert"></p>' +
+        '<div class="kc-res" data-kc-res hidden></div>' +
+      '</div>';
+    var q = function (s) { return el.querySelector(s); };
+    function setMode(m) {
+      S.mode = m;
+      Array.prototype.forEach.call(el.querySelectorAll('[role=tab]'), function (b) { var on = b.getAttribute('data-kc-mode') === m; b.setAttribute('aria-selected', on); b.classList.toggle('on', on); });
+      Array.prototype.forEach.call(el.querySelectorAll('[data-kc-pane]'), function (p) { p.hidden = p.getAttribute('data-kc-pane') !== m; });
+    }
+    function known() {
+      var t = {}; Array.prototype.forEach.call(el.querySelectorAll('[data-kk]'), function (i) { t[i.getAttribute('data-kk')] = i.value; });
+      var r = check(t), m = q('[data-kc-kmsg]');
+      if (!r) { m.textContent = ''; m.className = 'kc-msg'; return null; }
+      m.className = 'kc-msg ' + (r.ok ? 'ok' : 'err');
+      m.textContent = 'Makrá dávajú ' + fmt(r.fromMacros) + ' kcal (4 / 9 / 4 kcal na gram). ' + (r.ok ? 'Sedí to s tvojím cieľom ✓' : 'S cieľom ' + fmt(Math.round(num(t.kcal))) + ' kcal sa to líši o ' + fmt(Math.abs(r.diff)) + ' kcal – uprav niektoré číslo.');
+      return { kcal: Math.round(num(t.kcal)), p: num(t.p), f: num(t.f), c: num(t.c), ok: r.ok };
+    }
+    function run() {
+      var f = q('[data-kc-pane=calc]'), err = q('[data-kc-err]'), res = q('[data-kc-res]'), F = function (n) { return f.querySelector('[name=kc_' + n + ']'); };
+      var r = calc({ age: F('age').value, height: F('height').value, weight: F('weight').value, activity: (f.querySelector('input[name=kc_activity]:checked') || {}).value, special: F('special').checked });
+      Array.prototype.forEach.call(f.querySelectorAll('input'), function (i) { i.removeAttribute('aria-invalid'); });
+      if (!r.ok) { res.hidden = true; err.textContent = ERR[r.error] || ''; if (r.field && F(r.field) && r.field !== 'activity') F(r.field).setAttribute('aria-invalid', 'true'); return; }
+      err.textContent = '';
+      S.last = r;
+      res.hidden = false;
+      res.innerHTML = '<p class="kc-eb">Tvoj orientačný denný príjem</p><p class="kc-k"><b>' + fmt(r.kcal) + '</b> kcal</p>' +
+        '<div class="kc-m"><div><b>' + r.p + ' g</b><span>bielkoviny</span></div><div><b>' + r.f + ' g</b><span>tuky</span></div><div><b>' + r.c + ' g</b><span>sacharidy</span></div></div>' +
+        '<p class="kc-ck">Kontrola: ' + r.p + ' × 4 + ' + r.f + ' × 9 + ' + r.c + ' × 4 = ' + fmt(r.fromMacros) + ' kcal ✓</p>' +
+        '<p class="kc-fine">Je to príjem na udržanie hmotnosti pri tvojej aktivite. Ak chceš chudnúť alebo budovať svaly, cieľ si nastav s trénerkou alebo nutričným terapeutom.</p>' +
+        (opts.onUse ? '<button type="button" class="kc-btn" data-kc-use>Použiť tieto hodnoty</button>' : '') +
+        '<details class="kc-how"><summary>Ako som to vypočítala</summary><ul>' +
+          '<li>Pokojový výdaj podľa rovnice Mifflin-St Jeor pre ženy: 10 × hmotnosť + 6,25 × výška − 5 × vek − 161 = ' + fmt(r.bmr) + ' kcal.</li>' +
+          '<li>Vynásobený tvojou aktivitou (× ' + String(r.factor).replace('.', ',') + ') = ' + fmt(r.tdee) + ' kcal, zaokrúhlené na desiatky.</li>' +
+          '<li>Bielkoviny ' + String(r.protPerKg).replace('.', ',') + ' g na kg hmotnosti' + (r.factor > 1.4 ? ' (pri pravidelnom tréningu)' : '') + ', tuky 30 % energie, sacharidy zvyšok.</li>' +
+          '<li>Zdroje: Mifflin MD a kol., Am J Clin Nutr 1990;51:241–247 · Morton RW a kol., Br J Sports Med 2018;52:376–384 · EFSA, referenčné hodnoty pre tuky (20–35 % energie), 2010.</li></ul></details>';
+      try { res.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    }
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-kc-mode],[data-kc-use],[data-kc-usek],[data-kc-run]'); if (!b) return;
+      if (b.hasAttribute('data-kc-run')) { run(); return; }
+      if (b.hasAttribute('data-kc-mode')) { setMode(b.getAttribute('data-kc-mode')); return; }
+      if (b.hasAttribute('data-kc-use') && S.last && opts.onUse) opts.onUse({ kcal: S.last.kcal, p: S.last.p, f: S.last.f, c: S.last.c });
+      if (b.hasAttribute('data-kc-usek') && opts.onUse) { var k = known(); if (k && k.ok) opts.onUse(k); }
+    });
+    el.addEventListener('input', function (e) { if (e.target.hasAttribute('data-kk')) known(); });
+    el.addEventListener('change', function (e) {
+      if (e.target.getAttribute('name') === 'kc_special') { q('.kc-special').hidden = !e.target.checked; q('.kc-in').hidden = e.target.checked; q('[data-kc-res]').hidden = true; q('[data-kc-err]').textContent = ''; }
+    });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest('[data-kc-pane=calc]') && e.target.matches('input[inputmode]')) { e.preventDefault(); run(); } });
+    setMode(S.mode);
+    return { setMode: setMode };
+  }
+  G.NiaKcal = { calc: calc, check: check, mount: mount, ACT: ACT };
+})(typeof window !== 'undefined' ? window : globalThis);
