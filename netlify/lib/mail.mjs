@@ -38,6 +38,7 @@ export function orderMail(o) {
   const rows = en
     ? [['Amount', amount], ['IBAN', BANK.ibanPretty], ['Reference (VS)', o.vs], ['Recipient', 'Nikol Klimová'], ['Message', note]]
     : [['Suma', amount], ['IBAN', BANK.ibanPretty], ['Variabilný symbol', o.vs], ['Príjemca', 'Nikol Klimová'], ['Správa pre príjemcu', note]];
+  if (o.coupon) rows.splice(1, 0, en ? ['Discount code', `${o.coupon.code} (−${money(o.coupon.discount, 'en')})`] : ['Zľavový kód', `${o.coupon.code} (−${money(o.coupon.discount, 'sk')})`]);
   const subject = en ? `Order ${o.vs} · ${pr.short}` : `Objednávka ${o.vs} · ${pr.short}`;
   const html = en
     ? shell('Thank you for your order', p(`Hi${first(o.name)},`) + p(`your order <b>${esc(title)}</b> is waiting for payment. You can pay with the QR code on the order page or by bank transfer:`) + box(rows) +

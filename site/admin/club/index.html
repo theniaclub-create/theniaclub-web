@@ -161,7 +161,7 @@ function orderCard(o){
   return '<div class="ord '+c+'"><div><div class="vs">VS '+esc(o.vs||'—')+'<span class="badge '+st[0]+'">'+st[1]+'</span></div>'+
     '<div class="who">'+esc(o.name)+' · <a href="mailto:'+esc(o.email)+'">'+esc(o.email)+'</a>'+(o.instagram?' · '+esc(o.instagram):'')+'</div>'+
     '<div class="meta">'+esc(o.title)+(o.lang==='en'?' (EN)':'')+' · '+METHOD[o.method]+' · objednané '+when(o.createdAt)+(o.paidAt?' · zaplatené '+when(o.paidAt):'')+mailInfo+(o.accountDeleted?' · účet zmazaný':'')+'</div></div>'+
-    '<div class="amt">'+eur(o.amount)+'</div>'+
+    '<div class="amt">'+eur(o.amount)+(o.coupon?'<small style="display:block;font-size:11px;opacity:.75">kód '+esc(o.coupon.code)+' · −'+eur(o.coupon.discount)+'</small>':'')+'</div>'+
     (o.note?'<div class="note"><b>Poznámka zákazníčky:</b> '+esc(o.note)+'</div>':'')+(o.adminNote?'<div class="note" style="background:var(--ivory-2)"><b>Tvoja poznámka:</b> '+esc(o.adminNote)+'</div>':'')+
     '<div class="acts">'+acts+'</div></div>';
 }

@@ -1122,3 +1122,23 @@ html[data-orb=speaking] .nia-orb{animation:orbSpeak .55s ease-in-out infinite al
   html[data-orb=speaking] .nia-orb{box-shadow:0 0 0 3px rgba(255,240,215,.9)}
   .ring .rp,.member-card.reveal,.unlock .ul-badge .sh,.unlock.fresh{transition:none;animation:none}
 }
+
+/* discount code on shop forms */
+.cpn{grid-column:1/-1;display:grid;gap:10px}
+.cpn label{font:600 11px/1.4 var(--body);letter-spacing:.18em;text-transform:uppercase}
+.cpn-row{display:flex;gap:10px;align-items:stretch}
+.cpn-row input{flex:1;min-width:0;border:1px solid var(--line-l);background:transparent;padding:12px 14px;font-size:17px;min-height:50px;border-radius:0;text-transform:uppercase;letter-spacing:.08em}
+.cpn-row input:focus{outline:0;border-color:var(--burgundy);box-shadow:inset 0 0 0 1px var(--burgundy)}
+.cpn-row input[readonly]{background:rgba(122,30,44,.05)}
+.cpn-go{flex:none;min-height:50px;padding:0 20px;border:1px solid var(--burgundy);background:var(--burgundy);color:#fff;font:600 12px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.cpn-go.rm{background:transparent;color:var(--burgundy)}
+.cpn-go:disabled{opacity:.6}
+.cpn-msg{font-size:14px;line-height:1.45;margin:0;min-height:0}
+.cpn-msg:empty{display:none}
+.cpn-msg.ok{color:var(--burgundy)}
+.cpn-msg.err{color:#9b2335}
+.cpn-sum{margin:0;border-top:1px solid var(--line-l)}
+.cpn-sum div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-l);font-size:15px}
+.cpn-sum dd{margin:0;white-space:nowrap}
+.cpn-sum .cpn-d dd{color:var(--burgundy)}
+.cpn-sum .cpn-t{font-weight:600;font-size:17px}

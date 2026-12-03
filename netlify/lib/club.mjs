@@ -123,7 +123,7 @@ export async function newVs() {
   throw new Error('vs');
 }
 export function publicOrder(o) {
-  return o ? { id: o.id, vs: o.vs, product: o.product, title: ptitle(o.product, o.lang), amount: o.amount, currency: 'EUR', status: o.status, method: o.method, createdAt: o.createdAt, paidAt: o.paidAt || null } : null;
+  return o ? { id: o.id, vs: o.vs, product: o.product, title: ptitle(o.product, o.lang), amount: o.amount, coupon: o.coupon ? { code: o.coupon.code, discount: o.coupon.discount, list: o.coupon.list } : null, currency: 'EUR', status: o.status, method: o.method, createdAt: o.createdAt, paidAt: o.paidAt || null } : null;
 }
 
 // unlock a paid order: account, product, new access code, sign-in link

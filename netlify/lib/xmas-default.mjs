@@ -462,7 +462,7 @@ That's why you'll never find just “100 bridges a day” in my plans.`),
 
     17: day(
       g('Špeciálna ponuka na e-book', 'Booty plán na január: štyri týždne, ktoré začnú tvoj rok.',
-        note('Kód VIANOCE15 kontroluješ ručne: platba 19,47 € so správou VIANOCE15 = zľava uplatnená.'),
+        note('Kód VIANOCE15 počíta pokladňa sama (len Booty plán, 17.–24. 12.). Objednávka so zľavou má v admine sumu 19,47 € a pri nej „kód VIANOCE15“.'),
         text(`Ak chceš do januára vstúpiť s jasným plánom, pripravila som ho za teba. A pre členky The Christmas Club je dnes **o 15 % lacnejší: 19,47 € namiesto 22,90 €.**
 
 - 4 týždne, 3 tréningy na zadok + voliteľný 4. na hornú časť
@@ -472,11 +472,11 @@ That's why you'll never find just “100 bridges a day” in my plans.`),
 - PDF hneď po zaplatení do e-mailu
 
 ## Ako uplatniť zľavu
-1. Na stránke e-booku vyplň objednávku.
-2. QR kód nepoužívaj. Pošli **19,47 €** na IBAN, ktorý tam uvidíš.
-3. Do správy pre prijímateľa napíš **VIANOCE15** a svoj e-mail.`),
-        code('VIANOCE15', '15 % zľava na e-book Booty plán na január', '24. 12. 2026'),
-        link('Pozrieť e-book Booty plán na január', '/sk/booty-plan/')),
+1. Skopíruj si kód nižšie a otvor stránku e-booku.
+2. V objednávke ho vlož do poľa **Máš zľavový kód?** a ťukni na **Uplatniť**.
+3. Uvidíš sumu **19,47 €**. QR kód aj platobné údaje po odoslaní sú už so zľavou.`),
+        code('VIANOCE15', '15 % zľava na e-book Booty plán na január (22,90 € → 19,47 €)', '24. 12. 2026'),
+        link('Objednať Booty plán so zľavou', '/sk/booty-plan/?kod=VIANOCE15#order')),
       g('Special E-book Offer', 'Booty plan for January: four weeks to start your year.',
         text(`If you want to walk into January with a clear plan, I've written it for you. And for The Christmas Club members it's **15% off today: €19.47 instead of €22.90.**
 
@@ -487,11 +487,11 @@ That's why you'll never find just “100 bridges a day” in my plans.`),
 - PDF straight to your email after payment
 
 ## How to use the discount
-1. Fill in the order on the ebook page.
-2. Don't use the QR code. Send **€19.47** to the IBAN shown there.
-3. In the payment note, write **VIANOCE15** and your email.`),
-        code('VIANOCE15', '15% off the Booty plan for January ebook', '24 Dec 2026'),
-        link('See the Booty plan for January ebook', '/booty-plan/'))),
+1. Copy the code below and open the ebook page.
+2. In the order form, paste it into **Have a discount code?** and tap **Apply**.
+3. You'll see **€19.47**. The QR code and payment details you get after sending already include the discount.`),
+        code('VIANOCE15', '15% off the Booty plan for January ebook (€22.90 → €19.47)', '24 Dec 2026'),
+        link('Order the Booty plan with the discount', '/booty-plan/?kod=VIANOCE15#order'))),
 
     18: day(
       g('Tréningový checklist', 'Odškrtni si ho pred každým tréningom.',

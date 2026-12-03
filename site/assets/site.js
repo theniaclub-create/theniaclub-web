@@ -195,6 +195,7 @@ function shopSubmit(f,body,note,btn,name){
     if(q&&r.pay.qr){ var w=document.createElement('div'); w.innerHTML=r.pay.qr; var svg=w.querySelector('svg'); if(svg){ svg.setAttribute('width','240'); svg.setAttribute('height','240'); svg.setAttribute('role','img'); svg.setAttribute('aria-label',q.getAttribute('alt')); q.replaceWith(svg); } }
     var row=pay.querySelector('[data-vs-row]'); if(row){ row.hidden=false; row.querySelector('[data-vs]').textContent=vs; row.querySelector('.eb-copy').setAttribute('data-copy',vs); }
     var n=pay.querySelector('[data-note]'); if(n) n.textContent=r.pay.note;
+    if(amt) Array.prototype.forEach.call(pay.querySelectorAll('dt'),function(dt){ if(/^(Suma|Amount)$/.test(dt.textContent.trim())&&dt.nextElementSibling) dt.nextElementSibling.textContent=EN?'€'+amt:String(amt).replace('.',',')+' €'; });
     var ol=pay.querySelector('[data-order-link]'); if(ol&&r.url){ ol.hidden=false; ol.querySelector('a').href=r.url; }
   };
   var meta=function(r){
@@ -203,7 +204,13 @@ function shopSubmit(f,body,note,btn,name){
     body.set('sposob_platby',EN?'Bankový prevod (QR) · EN':'Bankový prevod (QR)'); body.set('stav_uhrady','Čaká na platbu');
     var sub=(body.get('subject')||'').replace(/ – [^·]*€/,''); if(r) sub+=' · '+price+' · č. '+r.order.vs; body.set('subject',sub.slice(0,190));
   };
-  var ok=function(r){ note.textContent=f.getAttribute('data-ok-msg'); note.className='form-note show ok'; track('form_submit',{form:name}); if(r) fill(r); f.reset(); showPay(f,''); };
+  var ok=function(r){ note.textContent=f.getAttribute('data-ok-msg'); note.className='form-note show ok'; track('form_submit',{form:name}); if(r) fill(r); f.reset(); f._cpnClear&&f._cpnClear(); showPay(f,''); };
+  /* discount code: the one confirmed with "Uplatniť", or whatever is typed (the server checks it either way) */
+  var cin=f.querySelector('.cpn input'), coupon=f._cpn?f._cpn.code:(cin?cin.value.trim():'');
+  if(coupon) body.set('zlavovy_kod',coupon);
+  var reject=function(r){ return r.json().then(function(j){ return Promise.reject({status:r.status,j:j}); },function(){ return Promise.reject(r.status); }); };
+  var couponErr=function(e){ if(!(e&&e.j&&e.j.error==='coupon')) return false;
+    f._cpnShow&&f._cpnShow(e.j.coupon); note.textContent=EN?'Please check the discount code.':'Skontroluj prosím zľavový kód.'; note.className='form-note show'; btn&&(btn.disabled=false); return true; };
   if(!LIVE){ /* preview: show how it will look, with a sample order */
     note.textContent=f.getAttribute('data-preview-msg'); note.className='form-note show'; track('form_preview_submit',{form:name});
     fill({pay:{vs:'26004821',note:(f.getAttribute('data-shop')==='glute-architecture'?'Glute Architecture':'Booty plán')+' 26004821'},url:''}); f.hidden=true; showPay(f,''); return;
@@ -212,10 +219,10 @@ function shopSubmit(f,body,note,btn,name){
   var card=f.querySelector('input[name="platba"][value="card"]:checked');
   body.delete('platba');
   if(card){ /* card / Apple Pay / Google Pay through Stripe Checkout; any failure falls back to the QR transfer below */
-    var co={action:'checkout',product:f.getAttribute('data-shop'),lang:lang,name:body.get('name')||'',email:body.get('email')||'',instagram:body.get('instagram')||'',note:body.get('note')||'',terms:true,website:body.get('bot-field')||''};
+    var co={action:'checkout',coupon:coupon,product:f.getAttribute('data-shop'),lang:lang,name:body.get('name')||'',email:body.get('email')||'',instagram:body.get('instagram')||'',note:body.get('note')||'',terms:true,website:body.get('bot-field')||''};
     note.textContent=EN?'Taking you to secure card payment…':'Presmerúvam ťa na bezpečnú platbu kartou…'; note.className='form-note show ok';
     fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(co)})
-      .then(function(r){ return r.ok?r.json():Promise.reject(r.status); })
+      .then(function(r){ return r.ok?r.json():reject(r); })
       .then(function(r){ if(!r.redirect) throw 0;
         var price=String(r.order.amount).replace('.',',')+' €';
         body.set('cislo_objednavky',r.order.id); body.set('cena',price);
@@ -225,17 +232,20 @@ function shopSubmit(f,body,note,btn,name){
         track('checkout_start',{form:name});
         var go=function(){ location.href=r.redirect; };
         fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}).then(go,go); })
-      .catch(function(){ note.textContent=EN?'Card payment is not available right now, here is the bank transfer instead.':'Platba kartou teraz nejde, tu je platba prevodom.'; transfer(); });
+      .catch(function(e){ if(couponErr(e)) return; note.textContent=EN?'Card payment is not available right now, here is the bank transfer instead.':'Platba kartou teraz nejde, tu je platba prevodom.'; transfer(); });
     return;
   }
   transfer();
   function transfer(){
-  var o={action:'order',product:f.getAttribute('data-shop'),lang:lang,name:body.get('name')||'',email:body.get('email')||'',instagram:body.get('instagram')||'',note:body.get('note')||'',terms:true,website:body.get('bot-field')||''};
+  var o={action:'order',coupon:coupon,product:f.getAttribute('data-shop'),lang:lang,name:body.get('name')||'',email:body.get('email')||'',instagram:body.get('instagram')||'',note:body.get('note')||'',terms:true,website:body.get('bot-field')||''};
   var netlify=function(){ return fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()}); };
   fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)})
-    .then(function(r){ return r.ok?r.json():Promise.reject(r.status); })
+    .then(function(r){ return r.ok?r.json():reject(r); })
     .then(function(r){ meta(r); return netlify().catch(function(){}).then(function(){ ok(r); }); },
-          function(){ /* order system unavailable: fall back to the plain form + fixed payment details */
+          function(e){ if(couponErr(e)) return;
+            /* with a discount the fixed payment details would show the full price, so ask her to try again */
+            if(coupon) throw 0;
+            /* order system unavailable: fall back to the plain form + fixed payment details */
             meta(null); return netlify().then(function(r){ if(!r.ok) throw 0; ok(null); }); })
     .catch(function(){ note.textContent=f.getAttribute('data-err-msg'); note.className='form-note show'; btn&&(btn.disabled=false); track('form_error',{form:name}); });
   }
@@ -253,6 +263,39 @@ if(shopForms.length){
     b[1].textContent=EN?'Bank transfer (QR)':'Bankový prevod (QR)'; sm[1].textContent=EN?'Access once the payment arrives':'Prístup, keď príde platba';
     var c=f.querySelector('label.check'); f.insertBefore(fs,c);
   }); };
+  /* "Máš zľavový kód?" — checked by the server, the price is never trusted from the page */
+  Array.prototype.forEach.call(shopForms,function(f){
+    var EN=f.getAttribute('data-lang')==='en', product=f.getAttribute('data-shop');
+    var T=EN?{q:'Have a discount code?',ph:'e.g. VIANOCE15',apply:'Apply',remove:'Remove',price:'Price',disc:'Discount',total:'Total to pay',checking:'Checking…',
+              empty:'Type the code first.',unknown:'We don’t know this code. Check it’s written exactly as in your advent door.',expired:'This code expired on {d}.',product:'Code {c} is only for {p}, not for this product.',net:'The code could not be checked right now. Try again in a moment.',ok:'Code {c} applied: −{x}.'}
+           :{q:'Máš zľavový kód?',ph:'napr. VIANOCE15',apply:'Uplatniť',remove:'Odstrániť',price:'Cena',disc:'Zľava',total:'Spolu na úhradu',checking:'Overujem…',
+              empty:'Najprv napíš kód.',unknown:'Tento kód nepoznáme. Skontroluj, či je napísaný presne ako v adventnom okienku.',expired:'Platnosť kódu skončila {d}.',product:'Kód {c} platí len na {p}, nie na tento produkt.',net:'Kód sa teraz nepodarilo overiť. Skús to o chvíľu znova.',ok:'Kód {c} je uplatnený: −{x}.'};
+    var eur=function(a){ return EN?'€'+a:String(a).replace('.',',')+' €'; };
+    var dmy=function(s){ var p=String(s).split('-'); return EN?p[2]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+p[0]:(+p[2])+'. '+(+p[1])+'. '+p[0]; };
+    var box=d.createElement('div'); box.className='cpn full';
+    box.innerHTML='<label for="cpn-'+product+'"></label><div class="cpn-row"><input id="cpn-'+product+'" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"><button type="button" class="cpn-go"></button></div><p class="cpn-msg" role="status" aria-live="polite"></p><dl class="cpn-sum" hidden><div><dt></dt><dd data-l></dd></div><div class="cpn-d"><dt></dt><dd data-d></dd></div><div class="cpn-t"><dt></dt><dd data-t></dd></div></dl>';
+    var lab=box.querySelector('label'), inp=box.querySelector('input'), go=box.querySelector('.cpn-go'), msg=box.querySelector('.cpn-msg'), sum=box.querySelector('.cpn-sum'), dts=sum.querySelectorAll('dt');
+    lab.textContent=T.q; inp.placeholder=T.ph; go.textContent=T.apply; dts[0].textContent=T.price; dts[2].textContent=T.total;
+    var set=function(c){ f._cpn=c&&c.ok?c:null; inp.readOnly=!!f._cpn; go.textContent=f._cpn?T.remove:T.apply; go.classList.toggle('rm',!!f._cpn);
+      sum.hidden=!f._cpn; if(f._cpn){ sum.querySelector('[data-l]').textContent=eur(c.list); dts[1].textContent=T.disc+' '+c.code+' (−'+c.percent+' %)'; sum.querySelector('[data-d]').textContent='−'+eur(c.discount); sum.querySelector('[data-t]').textContent=eur(c.total); } };
+    var show=function(c){ set(c); if(!c){ msg.textContent=''; msg.className='cpn-msg'; return; }
+      msg.className='cpn-msg '+(c.ok?'ok':'err');
+      msg.textContent=c.ok?T.ok.replace('{c}',c.code).replace('{x}',eur(c.discount)):c.error==='net'?T.net:c.error==='expired'?T.expired.replace('{d}',dmy(c.until)):c.error==='product'?T.product.replace('{c}',c.code).replace('{p}',(c.products||[]).join(', ')):c.error==='empty'?T.empty:T.unknown; };
+    f._cpnShow=show; f._cpnClear=function(){ inp.value=''; show(null); };
+    go.addEventListener('click',function(){
+      if(f._cpn){ inp.value=''; show(null); inp.focus(); track('coupon_remove',{product:product}); return; }
+      var v=inp.value.trim(); if(!v){ show({error:'empty'}); inp.focus(); return; }
+      go.disabled=true; msg.className='cpn-msg'; msg.textContent=T.checking;
+      fetch('/api/shop?coupon='+encodeURIComponent(v)+'&product='+encodeURIComponent(product)).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+        .then(function(c){ show(c); track(c.ok?'coupon_ok':'coupon_error',{product:product,reason:c.error||''}); }, function(){ show({error:'net'}); })
+        .then(function(){ go.disabled=false; });
+    });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go.click(); } });
+    inp.addEventListener('input',function(){ if(msg.classList.contains('err')){ msg.textContent=''; msg.className='cpn-msg'; } });
+    f.insertBefore(box,f.querySelector('label.check'));
+    /* from an advent door: /sk/booty-plan/?kod=VIANOCE15#order fills and checks the code */
+    var pre=new URLSearchParams(location.search).get('kod'); if(pre){ inp.value=pre.slice(0,30); go.click(); }
+  });
   if(!LIVE) addChoice();
   else fetch('/api/shop?config=1').then(function(r){return r.ok?r.json():{}}).then(function(j){ if(j&&j.stripe) addChoice(); }).catch(function(){});
 }
