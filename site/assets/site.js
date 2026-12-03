@@ -217,7 +217,7 @@ function shopSubmit(f,body,note,btn,name){
     f._cpnShow&&f._cpnShow(e.j.coupon); note.textContent=EN?'Please check the discount code.':'Skontroluj prosím zľavový kód.'; note.className='form-note show'; btn&&(btn.disabled=false); return true; };
   if(!LIVE){ /* preview: show how it will look, with a sample order */
     note.textContent=f.getAttribute('data-preview-msg'); note.className='form-note show'; track('form_preview_submit',{form:name});
-    fill({pay:{vs:'26004821',note:(f.getAttribute('data-shop')==='glute-architecture'?'Glute Architecture':'Booty plán')+' 26004821'},url:''}); f.hidden=true; showPay(f,''); return;
+    fill({pay:{vs:'26004821',note:({'glute-architecture':'Glute Architecture','umenie-vianoce':'Umenie vychutnať si Vianoce'}[f.getAttribute('data-shop')]||'Booty plán')+' 26004821'},url:''}); f.hidden=true; showPay(f,''); return;
   }
   btn&&(btn.disabled=true);
   var card=f.querySelector('input[name="platba"][value="card"]:checked');
