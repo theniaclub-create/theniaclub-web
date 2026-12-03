@@ -167,3 +167,17 @@ test('expired access is refused', async () => {
   const r = await call('GET', 'what=state', null, tok);
   assert.equal(r.j.error, 'expired');
 });
+
+test('menu made for older targets: retarget keeps the meals, re-solves grams to the profile targets', async () => {
+  const c = await ensureCustomer('retarget@example.com', 'Rita Test', 'sk'); const tok = await newSession(c.id);
+  await fulfil({ id: 'ordRt', vs: '26000009', product: 'nutrition-concierge', amount: '19.90', email: c.email, name: c.name, lang: 'sk', status: 'awaiting', method: 'transfer', createdAt: Date.now() }, 'test');
+  const rc = (m, q, bd) => call(m, q, bd, tok);
+  let r = await rc('POST', '', { action: 'profile', consent: true, profile: { targets: { kcal: 1690, p: 160, f: 50, c: 150 }, meals: 5 } });
+  r = await rc('POST', '', { action: 'plan', request: 'kuracie a zemiaky' }); assert.ok(r.j.plan, JSON.stringify(r.j)); const plan = r.j.plan; assert.equal(plan.targets.kcal, 1690);
+  r = await rc('POST', '', { action: 'profile', consent: true, profile: { targets: { kcal: 2590, p: 185, f: 86, c: 269 }, meals: 5 } });
+  r = await rc('POST', '', { action: 'retarget', planId: plan.id });
+  assert.equal(r.j.plan.targets.kcal, 2590);
+  assert.deepEqual(r.j.plan.meals.map(m => m.name), plan.meals.map(m => m.name));
+  assert.ok(Math.abs(r.j.plan.dayTotals.kcal - 2590) / 2590 < 0.06, String(r.j.plan.dayTotals.kcal));
+  assert.ok(r.j.plan.dayTotals.p > plan.dayTotals.p + 15);
+});

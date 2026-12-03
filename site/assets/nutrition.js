@@ -260,9 +260,15 @@
     return '<div class="nc-ring ' + cls + (over ? ' over' : '') + '"><svg viewBox="0 0 92 92" role="img" aria-label="' + esc(label + ' ' + fmt(val) + (tgt ? ' / ' + fmt(tgt) : '') + ' ' + unit) + '"><circle class="bg" cx="46" cy="46" r="' + R + '"/><circle class="fg" cx="46" cy="46" r="' + R + '" stroke-dasharray="' + Cc.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/><text x="46" y="46">' + fmt(val) + '</text></svg>' +
       '<span class="lb">' + label + '</span><span class="of">' + (tgt ? '/ ' + fmt(tgt) + ' ' + unit : unit) + '</span></div>';
   }
+  // the menu was made before she changed her targets in the profile
+  function oldTargets() {
+    var a = PLAN && PLAN.targets, b = PROFILE && PROFILE.targets;
+    return a && b && a.kcal && b.kcal && PLAN.mode !== 'finish' && (Math.abs(a.kcal - b.kcal) / b.kcal > 0.03 || Math.abs((a.p || 0) - b.p) > 5) ? { was: a, now: b } : null;
+  }
   function planView() {
     var p = PLAN, t = p.targets || {}, dt = p.dayTotals || p.totals;
-    var h = notices(p);
+    var h = notices(p), ot = oldTargets();
+    if (ot) h += '<div class="nc-note warn nc-old"><b>' + L('This menu was made for your previous targets', 'Toto menu je zostavené na tvoje predchádzajúce ciele') + '</b><p style="margin:6px 0 10px">' + L('It was built for ', 'Je robené na ') + fmt(ot.was.kcal) + ' kcal · ' + L('P ', 'B ') + fmt(ot.was.p) + ' g. ' + L('Your target is now ', 'Teraz máš cieľ ') + fmt(ot.now.kcal) + ' kcal · ' + L('P ', 'B ') + fmt(ot.now.p) + ' g · ' + L('F ', 'T ') + fmt(ot.now.f) + ' g · ' + L('C ', 'S ') + fmt(ot.now.c) + ' g.</p><button type="button" class="cl-btn sm" data-act="retarget">' + L('Recalculate for my targets', 'Prepočítať na moje aktuálne ciele') + '</button><p class="muted" style="margin:8px 0 0;font-size:13px">' + L('Same meals, only the grams change. Locked meals stay as they are.', 'Jedlá ostanú tie isté, zmenia sa len gramáže. Zamknuté jedlá ostanú bez zmeny.') + '</p></div>';
     h += '<section class="nc-dash" aria-label="' + L('Daily overview', 'Prehľad dňa') + '"><div class="nc-dash-top"><h2>' + (p.mode === 'mealprep' ? L('Meal prep · ', 'Meal prep · ') + p.servings + L(' days', ' dni') : p.mode === 'finish' ? L('The rest of your day', 'Zvyšok tvojho dňa') : L('Your day', 'Tvoj deň')) + '</h2><span class="muted">' + esc(fmtShort(p.createdAt)) + (p.servings > 1 ? ' · ' + L('values per day', 'hodnoty na 1 deň') : '') + '</span></div>' +
       (p.eatenTotals ? '<p class="muted" style="margin:-6px 0 12px">' + L('Includes what you already ate: ', 'Vrátane toho, čo si už zjedla: ') + fmt(p.eatenTotals.kcal) + ' kcal · ' + L('P', 'B') + ' ' + fmt(p.eatenTotals.p, 1) + ' g</p>' : '') +
       '<div class="nc-rings">' + ring('k', 'kcal', dt.kcal, t.kcal, 'kcal') + ring('p', L('Protein', 'Bielkoviny'), dt.p, t.p, 'g') + ring('f', L('Fat', 'Tuky'), dt.f, t.f, 'g') + ring('c', L('Carbs', 'Sacharidy'), dt.c, t.c, 'g') + ring('fi', L('Fibre', 'Vláknina'), dt.fib, 25, 'g') + '</div>' +
@@ -1014,6 +1020,7 @@
         if (cu.kcal > 0 && Math.abs(at - cu.kcal) / cu.kcal > 0.2) toast(L('Check the numbers: macros give ', 'Skontroluj čísla: makrá dávajú ') + Math.round(at) + ' kcal.');
         C.eaten.push({ custom: cu, name: nm }); C.unknown = C.unknown.filter(function (u) { return u !== nm; }); pane(); break;
       }
+      case 'retarget': b.disabled = true; b.textContent = L('Recalculating…', 'Prepočítavam…'); planAction({ action: 'retarget' }).then(function (r) { if (r) toast(L('Menu recalculated for your current targets.', 'Menu je prepočítané na tvoje aktuálne ciele.')); }); break;
       case 'rebalance': planAction({ action: 'rebalance' }).then(function (r) { if (r) toast(L('Macros rebalanced.', 'Makrá dorovnané.')); }); break;
       case 'regen': if (PLAN.meals.every(function (m) { return m.locked; })) { toast(ERR.nothing_to_do); break; } generate(true); break;
       case 'list-all': post({ action: 'list-add', planId: PLAN.id }).then(function (r) { LIST = r.list; render(); TAB = 'today'; toast(L('Added to your shopping list.', 'Pridané do nákupného zoznamu.')); }, function () { toast(ERR.server); }); break;

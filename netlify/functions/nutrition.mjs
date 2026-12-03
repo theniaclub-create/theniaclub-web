@@ -81,6 +81,7 @@ export default observe('nutrition', async (req, context) => {
       lock: () => svc.setLock(c.id, b),
       portion: () => svc.portion(c.id, b),
       rebalance: () => svc.rebalance(c.id, b),
+      retarget: () => svc.retarget(c.id, b),
       restore: () => svc.restore(c.id, b),
       'save-recipe': () => svc.saveRecipe(c.id, b, lang),
       'delete-recipe': () => svc.deleteRecipe(c.id, b),
