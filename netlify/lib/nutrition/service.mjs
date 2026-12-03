@@ -461,6 +461,18 @@ export function makeService(S) {
     } else finalize(plan);
     await savePlan(cid, plan); return { plan };
   }
+  // The day's menu was made for older targets (she changed her profile since): same meals, grams re-solved to today's targets.
+  async function retarget(cid, body) {
+    const plan = await loadPlan(cid, body.planId);
+    const prof = await getProfile(cid); const t = prof && prof.targets;
+    if (!t || !t.kcal) throw new NError('targets');
+    const chk = checkTargets(t, prof);
+    if (!chk.ok) throw new NError('unsafe_targets', { issues: chk.issues });
+    plan.targets = chk.targets;
+    plan.meals = solveDay(plan.meals, plan.mode === 'finish' && plan.eaten && plan.eaten.length ? remainingDay(plan) : plan.targets);
+    finalize(plan); checks(plan, prof);
+    await savePlan(cid, plan); return { plan };
+  }
   async function rebalance(cid, body) {
     const plan = await loadPlan(cid, body.planId);
     const day = plan.mode === 'finish' && plan.eaten && plan.eaten.length ? remainingDay(plan) : plan.targets;
@@ -714,7 +726,7 @@ export function makeService(S) {
     return { profile, plans, recipes, list };
   }
 
-  return { localize, recipeView, getProfile, saveProfile, deleteProfile, createPlan, parseEaten, details, replaceMeal, swap, swapOptions, setLock, portion, rebalance, history, latest, restore,
+  return { localize, recipeView, getProfile, saveProfile, deleteProfile, createPlan, parseEaten, details, replaceMeal, swap, swapOptions, setLock, portion, rebalance, retarget, history, latest, restore,
     book, saveRecipe, deleteRecipe, useRecipe, getList, listAdd, listSet, exportAll, loadPlan,
     eatOut, eatoutSave, eatoutHome, bookUpdate, bookVariant, bookSwap, bookList, bookSimilar, bookOwn, bookPhoto, bookPhotoGet };
 }

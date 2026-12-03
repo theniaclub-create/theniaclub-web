@@ -120,7 +120,11 @@ async function dashboard(c, day) {
     const t = prof && prof.targets && prof.targets.kcal ? prof.targets : null;
     out.nutrition = { targets: t ? { kcal: t.kcal, p: t.p, f: t.f, c: t.c } : null };
     const plans = (await loadAll(`n/${c.id}/plan/`)).filter(x => x.date === (recentDay(day) || today())).sort((a, b) => b.createdAt - a.createdAt);
-    if (plans[0] && plans[0].dayTotals) out.nutrition.today = { kcal: Math.round(plans[0].dayTotals.kcal), p: Math.round(plans[0].dayTotals.p), meals: (plans[0].meals || []).length };
+    if (plans[0] && plans[0].dayTotals) {
+      out.nutrition.today = { kcal: Math.round(plans[0].dayTotals.kcal), p: Math.round(plans[0].dayTotals.p), meals: (plans[0].meals || []).length };
+      const pt = plans[0].targets;   // menu made for older targets: say so instead of showing two different days
+      if (t && pt && pt.kcal && plans[0].mode !== 'finish' && (Math.abs(pt.kcal - t.kcal) / t.kcal > 0.03 || Math.abs((pt.p || 0) - t.p) > 5)) out.nutrition.today.old = { kcal: Math.round(pt.kcal), p: Math.round(pt.p || 0) };
+    }
   }
   if (prefs.track) {
     const end = Date.parse(recentDay(day) || today());          // the member's own calendar day
@@ -153,7 +157,8 @@ function briefing(o) {
   } else b.train = { code: 'move' };
   if (adj) b.why.push({ code: 'adjust', v: adj });
   if (N) {
-    if (N.today) b.food = { code: 'plan_ready', kcal: N.today.kcal, p: N.today.p, meals: N.today.meals };
+    if (N.today && N.today.old && N.targets) b.food = { code: 'plan_old', kcal: N.today.kcal, was: N.today.old.kcal, now: N.targets.kcal, p: N.targets.p };
+    else if (N.today) b.food = { code: 'plan_ready', kcal: N.today.kcal, p: N.today.p, meals: N.today.meals };
     else if (N.targets) b.food = { code: 'plan_needed', p: N.targets.p };
     else b.food = { code: 'targets_needed' };
   }

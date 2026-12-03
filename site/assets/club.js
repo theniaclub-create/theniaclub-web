@@ -9,6 +9,7 @@
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   var track = function (n, p) { try { window.dispatchEvent(new CustomEvent('nia:track', { detail: { name: n, params: p || {} } })); } catch (e) {} };
   var L = function (en, sk) { return EN ? en : sk; };
+  var fmtN = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, EN ? ',' : ' '); };
   var fmtKg = function (n) { return n == null ? '–' : String(n).replace('.', ','); };
   var DKEY = function () { return 'nia_club_draft:' + ((typeof ME !== 'undefined' && ME && (ME.id || ME.email)) || ''); };
   var fmtDate = function (t) { try { return new Date(t).toLocaleDateString(EN ? 'en-GB' : 'sk-SK', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
@@ -271,7 +272,8 @@
       move: function () { return L('Move in a way that feels good today: a walk counts.', 'Dnes sa hýb tak, ako ti je dobre: aj prechádzka sa počíta.'); }
     };
     if (tr && T[tr.code]) lines.push(['TRAIN', T[tr.code](tr)]);
-    if (fd) lines.push(['NOURISH', fd.code === 'plan_ready' ? (hide ? L('Your menu for today is ready (' + fd.meals + ' meals).', 'Menu na dnes máš pripravené (' + fd.meals + ' jedál).') : L('Your menu is ready: ' + fd.meals + ' meals, about ' + fd.kcal + ' kcal and ' + fd.p + ' g protein.', 'Menu na dnes máš pripravené: ' + fd.meals + ' jedál, približne ' + fd.kcal + ' kcal a ' + fd.p + ' g bielkovín.'))
+    if (fd && fd.code === 'plan_old') lines.push(['NOURISH', hide ? L('Today’s menu was made for your previous targets. Recalculate it in the Nutrition Concierge.', 'Dnešné menu je zostavené na tvoje predchádzajúce ciele. Prepočítaj ho v Nutrition Concierge.') : L('Today’s menu was made for your previous target (' + fmtN(fd.was) + ' kcal). Your target is now ' + fmtN(fd.now) + ' kcal and ' + fd.p + ' g protein, so recalculate the menu.', 'Dnešné menu je zostavené na tvoj predchádzajúci cieľ (' + fmtN(fd.was) + ' kcal). Teraz máš cieľ ' + fmtN(fd.now) + ' kcal a ' + fd.p + ' g bielkovín, tak si menu prepočítaj.')]);
+    else if (fd) lines.push(['NOURISH', fd.code === 'plan_ready' ? (hide ? L('Your menu for today is ready (' + fd.meals + ' meals).', 'Menu na dnes máš pripravené (' + fd.meals + ' jedál).') : L('Your menu is ready: ' + fd.meals + ' meals, about ' + fmtN(fd.kcal) + ' kcal and ' + fd.p + ' g protein.', 'Menu na dnes máš pripravené: ' + fd.meals + ' jedál, približne ' + fmtN(fd.kcal) + ' kcal a ' + fd.p + ' g bielkovín.'))
       : fd.code === 'plan_needed' ? (hide ? L('Plan today’s meals with NIA.', 'Naplánuj si dnešné jedlá s NIA.') : L('Plan today’s meals; aim for about ' + fd.p + ' g of protein.', 'Naplánuj si dnešné jedlá; cieľ bielkovín je približne ' + fd.p + ' g.')) : L('Set your nutrition targets once and NIA plans your days.', 'Raz si nastav výživové ciele a NIA ti bude plánovať dni.')]);
     (B.care || []).forEach(function (c) {
       if (c.code === 'sleep_short') lines.push(['RESET', L('You logged ' + String(c.v) + ' h of sleep. An earlier night tonight would help.', 'Zaznamenala si ' + String(c.v).replace('.', ',') + ' h spánku. Dnes skôr do postele.')]);
