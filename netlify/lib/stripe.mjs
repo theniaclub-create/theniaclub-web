@@ -17,9 +17,9 @@ export async function createCheckout(order, successUrl, cancelUrl) {
     locale: order.lang === 'en' ? 'en' : 'sk',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'eur',
-    'line_items[0][price_data][unit_amount]': String(Math.round(Number(pr.price) * 100)),
+    'line_items[0][price_data][unit_amount]': String(Math.round(Number(order.amount) * 100)),   // already discounted by a code
     'line_items[0][price_data][product_data][name]': order.lang === 'en' ? pr.titleEn : pr.title,
-    'metadata[order]': order.id, 'metadata[product]': order.product,
+    'metadata[order]': order.id, 'metadata[product]': order.product, 'metadata[coupon]': order.coupon?.code || '',
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST', signal: AbortSignal.timeout(8000), headers: { authorization: 'Bearer ' + process.env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body: f,

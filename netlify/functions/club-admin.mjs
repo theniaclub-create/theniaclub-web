@@ -22,7 +22,7 @@ async function loadAll(prefix) { const out = []; for (const k of await listKeys(
 const adminOrder = o => ({
   id: o.id, vs: o.vs, product: o.product, title: ptitle(o.product, 'sk'), amount: o.amount, name: o.name, email: o.email, lang: o.lang,
   instagram: o.instagram || '', note: o.note || '', status: o.status, method: o.method, createdAt: o.createdAt, paidAt: o.paidAt || null,
-  paidBy: o.paidBy || null, mail: o.mail || {}, adminNote: o.adminNote || '', accountDeleted: !!o.accountDeleted, cid: o.cid || null,
+  coupon: o.coupon || null, paidBy: o.paidBy || null, mail: o.mail || {}, adminNote: o.adminNote || '', accountDeleted: !!o.accountDeleted, cid: o.cid || null,
 });
 // what to show when the e-mail could not go out automatically: the admin copies it
 const draft = (m, r) => (r.sent ? { sent: true } : { sent: false, reason: r.reason, to: m.to, subject: m.subject, text: m.text });
