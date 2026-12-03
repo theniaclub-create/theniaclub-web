@@ -133,18 +133,18 @@
     d.querySelectorAll('.nc-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === TAB)); });
     if ((TAB === 'book' || TAB === 'today') && (!BOOK || !HIST)) loadBook();
     if (TAB === 'today') { var ta = d.getElementById('nc-text'); if (ta) ta.value = C.text; }
-    if (TAB === 'profile') kcMount();
+    if (TAB === 'profile') { kcMount(); var pf = d.getElementById('nc-pf'); if (pf) liveCheck(pf); }
   }
   /* orientačný výpočet denného cieľa (kcal-calc.js): výsledok sa prepíše do polí cieľov */
   function kcSw(m) {
     var f = d.getElementById('nc-pf'), box = d.getElementById('nc-kc'); if (!f || !box) return;
     f.querySelectorAll('[data-kcsw]').forEach(function (b) { var on = b.getAttribute('data-kcsw') === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-    box.hidden = m !== 'calc'; f.querySelector('.nc-grid4').hidden = m === 'calc';
+    box.hidden = m !== 'calc'; f.querySelector('.nc-mac').hidden = m === 'calc';
   }
   function kcMount() {
     var box = d.getElementById('nc-kc'); if (!box || !window.NiaKcal || box.childNodes.length) return;
     NiaKcal.mount(box, { mode: 'calc', onUse: function (t) {
-      var f = d.getElementById('nc-pf'); ['kcal', 'p', 'f', 'c'].forEach(function (k) { f['t_' + k].value = t[k]; });
+      var f = d.getElementById('nc-pf'); ['p', 'f', 'c'].forEach(function (k) { f['t_' + k].value = t[k]; });
       kcSw('known'); liveCheck(f); toast(L('Targets filled in. Save your profile.', 'Ciele sú vyplnené. Nezabudni uložiť profil.'));
     } });
     box.addEventListener('click', function (e) { if (e.target.closest('[data-kc-mode=known]')) { e.stopPropagation(); kcSw('known'); } }, true);
@@ -166,7 +166,7 @@
       (C.mode === 'quick' ? '<select class="nc-sel" data-opt="maxTime" aria-label="' + L('Max time', 'Max. čas') + '">' + [10, 15, 20].map(function (n) { return '<option value="' + n + '"' + (C.maxTime === n ? ' selected' : '') + '>≤ ' + n + ' min</option>'; }).join('') + '</select>' : '') +
       '</div>';
     if (t) h += '<p class="nc-tg"><span>' + L('Your day', 'Tvoj deň') + ': <b>' + fmt(t.kcal) + ' kcal</b> · ' + L('P', 'B') + ' <b>' + fmt(t.p) + ' g</b> · ' + L('F', 'T') + ' <b>' + fmt(t.f) + ' g</b> · ' + L('C', 'S') + ' <b>' + fmt(t.c) + ' g</b></span><button type="button" class="cl-link" data-tab="profile">' + L('change', 'zmeniť') + '</button></p>';
-    else h += '<div class="nc-tin">' + [['kcal', 'kcal'], ['p', L('Protein g', 'Bielkoviny g')], ['f', L('Fat g', 'Tuky g')], ['c', L('Carbs g', 'Sacharidy g')]].map(function (x) { return '<label>' + x[1] + '<input inputmode="numeric" data-t="' + x[0] + '" value="' + esc(C.t[x[0]]) + '"></label>'; }).join('') + '</div><p class="nc-tg">' + L('Save them in your profile so you don’t have to type them again.', 'Ulož si ich do profilu, aby si ich nemusela písať znova.') + ' <button type="button" class="cl-link" data-tab="profile">' + L('Profile', 'Profil') + '</button></p>';
+    else h += '<div class="nc-tin">' + [['p', L('Protein g', 'Bielkoviny g')], ['f', L('Fat g', 'Tuky g')], ['c', L('Carbs g', 'Sacharidy g')]].map(function (x) { return '<label>' + x[1] + '<input inputmode="decimal" autocomplete="off" data-t="' + x[0] + '" value="' + esc(C.t[x[0]]) + '"><small class="nc-ferr" data-tferr="' + x[0] + '"></small></label>'; }).join('') + '</div><p class="nc-kout" data-tkout role="status" aria-live="polite">' + kout(mk(C.t)) + '</p><p class="nc-tg">' + L('Save them in your profile so you don’t have to type them again.', 'Ulož si ich do profilu, aby si ich nemusela písať znova.') + ' <button type="button" class="cl-link" data-tab="profile">' + L('Profile', 'Profil') + '</button></p>';
     h += '<button type="button" class="nc-go" data-act="go"' + (BUSY ? ' disabled' : '') + '>' + (C.mode === 'finish' ? L('Plan the rest of my day', 'Navrhni zvyšok dňa') : C.mode === 'mealprep' ? L('Create my meal prep', 'Vytvor meal prep') : L('Create my menu', 'Vytvor moje menu')) + ' ✦</button></section>';
     h += '<div id="nc-out">' + (BUSY ? loading() : PLAN ? planView() : emptyToday()) + '</div>';
     return h;
@@ -371,8 +371,8 @@
   function refreshGo() { var g = root.querySelector('[data-act=go]'); if (g) g.disabled = BUSY; }
   function readTargets() {
     if (targets()) return null;
-    var t = {}; ['kcal', 'p', 'f', 'c'].forEach(function (k) { t[k] = Number(String(C.t[k]).replace(',', '.')); });
-    return t;
+    var r = mk(C.t);
+    return r.ok ? { kcal: r.kcal, p: r.v.p, f: r.v.f, c: r.v.c } : { kcal: 0, p: 0, f: 0, c: 0 };
   }
   function generate(from) {
     if (BUSY) return;
@@ -805,8 +805,9 @@
     return '<form class="cl-card nc-pf" id="nc-pf" novalidate><p class="cl-eb">' + L('Personal nutrition profile', 'Osobný nutričný profil') + '</p><h2>' + L('Your <em>targets</em>', 'Tvoje <em>ciele</em>') + '</h2>' +
       '<p class="muted" style="margin:0 0 14px">' + L('Use the targets from your coach or your own plan. NIA fits every menu to them.', 'Použi ciele od trénerky alebo zo svojho plánu. NIA podľa nich dorovná každé menu.') + '</p>' +
       (CFG.lang === 'sk' && window.NiaKcal ? '<div class="kc-sw nc-kcsw" role="tablist" aria-label="Denný cieľ" style="margin:0 0 14px"><button type="button" role="tab" class="on" aria-selected="true" data-kcsw="known">Poznám svoj denný cieľ</button><button type="button" role="tab" aria-selected="false" data-kcsw="calc">Chcem si ho orientačne vypočítať</button></div><div class="nc-kc" id="nc-kc" hidden></div>' : '') +
-      '<div class="nc-grid4">' + [['kcal', L('Calories (kcal)', 'Kalórie (kcal)')], ['p', L('Protein (g)', 'Bielkoviny (g)')], ['f', L('Fat (g)', 'Tuky (g)')], ['c', L('Carbs (g)', 'Sacharidy (g)')]].map(function (x) { return '<label class="cl-f"><span>' + x[1] + '</span><input class="cl-in" inputmode="numeric" name="t_' + x[0] + '" value="' + esc(tg[x[0]] || '') + '"></label>'; }).join('') + '</div>' +
-      '<p class="muted" id="nc-tcheck" style="margin:-4px 0 14px"></p>' +
+      '<div class="nc-mac"><div class="nc-grid3">' + [['p', L('Protein (g)', 'Bielkoviny (g)')], ['f', L('Fat (g)', 'Tuky (g)')], ['c', L('Carbs (g)', 'Sacharidy (g)')]].map(function (x) { return '<label class="cl-f"><span>' + x[1] + '</span><input class="cl-in" inputmode="decimal" autocomplete="off" name="t_' + x[0] + '" value="' + esc(tg[x[0]] == null ? '' : tg[x[0]]) + '"><small class="nc-ferr" data-ferr="' + x[0] + '"></small></label>'; }).join('') + '</div>' +
+      '<input type="hidden" name="t_kcal"><p class="nc-kout" id="nc-kout" role="status" aria-live="polite"></p>' +
+      '<p class="muted" id="nc-tcheck" style="margin:-4px 0 14px"></p></div>' +
       '<div class="nc-grid2"><label class="cl-f"><span>' + L('Meals a day', 'Počet jedál denne') + '</span>' + sel('meals', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], p.meals) + '</label>' +
       '<label class="cl-f"><span>' + L('Max prep time per meal', 'Max. čas prípravy jedla') + '</span>' + sel('maxTime', [[10, '10 min'], [15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min'], [60, '60 min']], p.maxTime) + '</label>' +
       '<label class="cl-f"><span>' + L('Eating style', 'Stravovacie preferencie') + '</span>' + sel('diet', [['all', L('Everything', 'Všetko')], ['pescatarian', L('Pescatarian', 'Pescetariánske')], ['vegetarian', L('Vegetarian', 'Vegetariánske')], ['vegan', L('Vegan', 'Vegánske')]], p.diet) + '</label>' +
@@ -831,18 +832,30 @@
   function readProfile(f) {
     var n = function (v) { var x = Number(String(v).replace(',', '.')); return isFinite(x) && String(v).trim() !== '' ? x : null; };
     var al = Array.prototype.slice.call(f.querySelectorAll('input[name=al]:checked')).map(function (x) { return x.value; });
-    return { targets: { kcal: n(f.t_kcal.value), p: n(f.t_p.value), f: n(f.t_f.value), c: n(f.t_c.value) }, meals: +f.meals.value, maxTime: +f.maxTime.value, diet: f.diet.value, budget: f.budget.value, allergies: al,
+    var r = mk({ p: f.t_p.value, f: f.t_f.value, c: f.t_c.value });
+    return { targets: r.ok ? { kcal: r.kcal, p: r.v.p, f: r.v.f, c: r.v.c } : { kcal: null, p: n(f.t_p.value), f: n(f.t_f.value), c: n(f.t_c.value) }, meals: +f.meals.value, maxTime: +f.maxTime.value, diet: f.diet.value, budget: f.budget.value, allergies: al,
       lactoseFree: f.lactoseFree.checked, glutenFree: f.glutenFree.checked, intolerances: f.intolerances.value, favorites: f.favorites.value, dislikes: f.dislikes.value, sex: f.sex.value, weight: n(f.weight.value), rate: n(f.rate.value), age: n(f.age.value), height: n(f.height.value), activity: f.activity.value, pregnant: f.pregnant.checked, breastfeeding: f.breastfeeding.checked, edHistory: f.edHistory.checked, medical: f.medical.checked };
   }
+  // Denný príjem z makier – ten istý výpočet sa zobrazí aj odošle (kcal-calc.js: fromMacros).
+  function mk(src) { return window.NiaKcal ? NiaKcal.fromMacros(src) : { ok: false, missing: ['p'], neg: [], bad: [], v: {} }; }
+  function kout(r) { return r.ok ? L('Daily intake: ', 'Denný príjem: ') + String(r.kcal).replace(/\B(?=(\d{3})+(?!\d))/g, L(',', ' ')) + ' kcal' : r.missing.length ? L('Fill in all three macros', 'Doplň všetky tri makrá') : L('Fix the marked value', 'Oprav označenú hodnotu'); }
+  function markFields(r, get, errOf) {
+    ['p', 'f', 'c'].forEach(function (k) {
+      var e = r.neg.indexOf(k) >= 0 ? L('Can’t be negative.', 'Hodnota nemôže byť záporná.') : r.bad.indexOf(k) >= 0 ? L('Enter a number, e.g. 52.5', 'Zadaj číslo, napr. 52,5.') : '';
+      var i = get(k); if (!i) return; if (e) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
+      var m = errOf(k); if (m) m.textContent = e;
+    });
+  }
   function liveCheck(f) {
+    var r = mk({ p: f.t_p.value, f: f.t_f.value, c: f.t_c.value }), ko = d.getElementById('nc-kout');
+    f.t_kcal.value = r.ok ? r.kcal : '';
+    markFields(r, function (k) { return f['t_' + k]; }, function (k) { return f.querySelector('[data-ferr=' + k + ']'); });
+    if (ko) { ko.textContent = kout(r); ko.classList.toggle('ok', r.ok); }
     var p = readProfile(f), t = p.targets, out = d.getElementById('nc-tcheck'); if (!out) return;
-    if (!(t.kcal && t.p && t.f && t.c != null)) { out.textContent = ''; return; }
+    if (!r.ok || !t.kcal) { out.textContent = ''; return; }
     var bmr = p.weight >= 30 && p.height >= 120 && p.age >= 14 ? 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'male' ? 5 : -161) : 0;
-    var m = Math.round(4 * t.p + 4 * t.c + 9 * t.f), min = Math.max(p.sex === 'male' ? 1500 : 1200, Math.round(bmr / 10) * 10), msg = L('Macros give ', 'Makrá dávajú ') + fmt(m) + ' kcal';
-    if (t.kcal < min) msg += ' · ' + L('below the safe minimum of ' + min + ' kcal', 'pod bezpečným minimom ' + min + ' kcal');
-    else if (Math.abs(m - t.kcal) / t.kcal > 0.08) msg += ' · ' + L('doesn’t match your ' + t.kcal + ' kcal', 'nesedí s tvojimi ' + t.kcal + ' kcal');
-    else msg += ' ✓';
-    out.textContent = msg;
+    var min = Math.max(p.sex === 'male' ? 1500 : 1200, Math.round(bmr / 10) * 10);
+    out.textContent = t.kcal < min ? L('Below the safe minimum of ' + fmt(min) + ' kcal.', 'Je to pod bezpečným minimom ' + fmt(min) + ' kcal.') : '';
   }
 
   /* ---------------------------------------------------------------- events */
@@ -859,7 +872,12 @@
   root.addEventListener('input', function (e) {
     var t = e.target;
     if (t.id === 'nc-text') C.text = t.value;
-    if (t.hasAttribute('data-t')) C.t[t.getAttribute('data-t')] = t.value;
+    if (t.hasAttribute('data-t')) {
+      C.t[t.getAttribute('data-t')] = t.value;
+      var tr = mk(C.t); C.t.kcal = tr.ok ? tr.kcal : '';
+      markFields(tr, function (k) { return root.querySelector('[data-t=' + k + ']'); }, function (k) { return root.querySelector('[data-tferr=' + k + ']'); });
+      var to = root.querySelector('[data-tkout]'); if (to) { to.textContent = kout(tr); to.classList.toggle('ok', tr.ok); }
+    }
     if (t.hasAttribute('data-eat-g')) { var g = Number(t.value); if (g > 0) C.eaten[+t.getAttribute('data-eat-g')].g = g; }
     if (t.id === 'nc-bq') { BQ = t.value; var pos = t.selectionStart; d.getElementById('nc-pane').innerHTML = bookPane(); var nb = d.getElementById('nc-bq'); nb.focus(); try { nb.setSelectionRange(pos, pos); } catch (er) {} }
     if (t.id === 'nc-mult' && EDIT) {
@@ -881,6 +899,9 @@
     if (e.target.id !== 'nc-pf') return; e.preventDefault();
     var f = e.target, msg = f.querySelector('.cl-msg');
     if (!f.consent.checked) { msg.className = 'cl-msg err'; msg.textContent = ERR.consent; return; }
+    liveCheck(f);
+    var mr = mk({ p: f.t_p.value, f: f.t_f.value, c: f.t_c.value });
+    if (!mr.ok) { msg.className = 'cl-msg err'; msg.textContent = kout(mr); var bad = f.querySelector('[aria-invalid=true]') || [f.t_p, f.t_f, f.t_c].filter(function (i) { return !i.value.trim(); })[0]; if (bad) bad.focus(); return; }
     var p = readProfile(f);
     post({ action: 'profile', consent: true, profile: p }).then(function (r) {
       PROFILE = r.profile; C.meals = PROFILE.meals;

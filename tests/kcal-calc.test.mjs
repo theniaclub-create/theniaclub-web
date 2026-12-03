@@ -36,3 +36,14 @@ test('kontrola známeho cieľa', () => {
   assert.equal(check({ kcal: 1800, p: 120, f: 60, c: 195 }).ok, true);     // 480 + 540 + 780 = 1800
   assert.equal(check({ kcal: 1800, p: 120, f: 60, c: 100 }).ok, false);
 });
+test('denný príjem z makier: 4 / 9 / 4, čiarka aj bodka, nula, záporné', () => {
+  const { fromMacros } = globalThis.NiaKcal;
+  assert.equal(fromMacros({ p: '160', f: '50', c: '150' }).kcal, 1690);
+  assert.equal(fromMacros({ p: '160', f: '60', c: '150' }).kcal, 1780);
+  assert.equal(fromMacros({ p: '52,5', f: '10.25', c: '0' }).kcal, 302);   // 210 + 92,25 + 0 → zaokrúhli až výsledok
+  assert.equal(fromMacros({ p: '0', f: '0', c: '0' }).kcal, 0);
+  assert.deepEqual(fromMacros({ p: '160', f: '', c: '150' }).missing, ['f']);
+  assert.equal(fromMacros({ p: '160', f: '', c: '150' }).ok, false);
+  assert.deepEqual(fromMacros({ p: '-5', f: '50', c: '150' }).neg, ['p']);
+  assert.deepEqual(fromMacros({ p: 'abc', f: '50', c: '150' }).bad, ['p']);
+});

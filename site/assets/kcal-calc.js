@@ -41,6 +41,21 @@
     return { fromMacros: m, diff: m - k, ok: Math.abs(m - k) / k <= 0.05 };
   }
 
+  // kcal z makier: 4 / 9 / 4 kcal na gram. Desatinná čiarka aj bodka, nula je platná, zaokrúhľuje sa až výsledok.
+  function parseG(v) {
+    var s = String(v == null ? '' : v).replace(/\s+/g, '').replace(',', '.');
+    if (s === '') return { empty: true };
+    if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return { bad: true };
+    var n = Number(s); return n < 0 ? { neg: true, n: n } : { n: n };
+  }
+  function fromMacros(t) {
+    var r = { ok: false, kcal: null, v: {}, missing: [], neg: [], bad: [] };
+    ['p', 'f', 'c'].forEach(function (k) { var x = parseG(t && t[k]); if (x.empty) r.missing.push(k); else if (x.bad) r.bad.push(k); else if (x.neg) r.neg.push(k); else r.v[k] = x.n; });
+    if (!r.missing.length && !r.neg.length && !r.bad.length) { r.ok = true; r.kcal = Math.round(4 * r.v.p + 9 * r.v.f + 4 * r.v.c); }
+    return r;
+  }
+  var FERR = { neg: 'Hodnota nemôže byť záporná.', bad: 'Zadaj číslo, napr. 52,5.' };
+
   var ERR = {
     age: 'Zadaj vek od 18 do 99 rokov.',
     minor: 'Výpočet je určený pre dospelé. Do 18 rokov sa o svojom jedle porozprávaj s lekárom alebo nutričným terapeutom.',
@@ -62,9 +77,9 @@
         '<button type="button" role="tab" data-kc-mode="known">Poznám svoj denný cieľ</button>' +
         '<button type="button" role="tab" data-kc-mode="calc">Chcem si ho orientačne vypočítať</button></div>' +
       '<div class="kc-p" data-kc-pane="known">' +
-        '<p class="kc-lead">Zadaj cieľ od trénerky, nutričného terapeuta alebo zo svojho plánu. Skontrolujem, či kalórie sedia s makrami.</p>' +
-        '<div class="kc-g4">' + [['kcal', 'Kalórie (kcal)'], ['p', 'Bielkoviny (g)'], ['f', 'Tuky (g)'], ['c', 'Sacharidy (g)']].map(function (x) { return '<label><span>' + x[1] + '</span><input inputmode="decimal" data-kk="' + x[0] + '"></label>'; }).join('') + '</div>' +
-        '<p class="kc-msg" data-kc-kmsg role="status" aria-live="polite"></p>' +
+        '<p class="kc-lead">Zadaj makrá od trénerky, nutričného terapeuta alebo zo svojho plánu. Denný príjem v kcal vypočítam sama.</p>' +
+        '<div class="kc-g3">' + [['p', 'Bielkoviny (g)'], ['f', 'Tuky (g)'], ['c', 'Sacharidy (g)']].map(function (x) { return '<label><span>' + x[1] + '</span><input inputmode="decimal" autocomplete="off" data-kk="' + x[0] + '"><small class="kc-ferr" data-kferr="' + x[0] + '"></small></label>'; }).join('') + '</div>' +
+        '<p class="kc-kout" data-kc-kmsg role="status" aria-live="polite">Doplň všetky tri makrá</p>' +
         (opts.onUse ? '<button type="button" class="kc-btn" data-kc-usek>Použiť tieto hodnoty</button>' : (opts.profileUrl ? '<p class="kc-fine">Svoj cieľ si ulož do profilu v <a href="' + esc(opts.profileUrl) + '">NIA AI | Nutrition Concierge</a>, aby podľa neho NIA skladala jedálničky.</p>' : '')) +
       '</div>' +
       '<div class="kc-p" data-kc-pane="calc">' +
@@ -91,11 +106,15 @@
     }
     function known() {
       var t = {}; Array.prototype.forEach.call(el.querySelectorAll('[data-kk]'), function (i) { t[i.getAttribute('data-kk')] = i.value; });
-      var r = check(t), m = q('[data-kc-kmsg]');
-      if (!r) { m.textContent = ''; m.className = 'kc-msg'; return null; }
-      m.className = 'kc-msg ' + (r.ok ? 'ok' : 'err');
-      m.textContent = 'Makrá dávajú ' + fmt(r.fromMacros) + ' kcal (4 / 9 / 4 kcal na gram). ' + (r.ok ? 'Sedí to s tvojím cieľom ✓' : 'S cieľom ' + fmt(Math.round(num(t.kcal))) + ' kcal sa to líši o ' + fmt(Math.abs(r.diff)) + ' kcal – uprav niektoré číslo.');
-      return { kcal: Math.round(num(t.kcal)), p: num(t.p), f: num(t.f), c: num(t.c), ok: r.ok };
+      var r = fromMacros(t), m = q('[data-kc-kmsg]');
+      ['p', 'f', 'c'].forEach(function (k) {
+        var e = r.neg.indexOf(k) >= 0 ? 'neg' : r.bad.indexOf(k) >= 0 ? 'bad' : '', i = q('[data-kk=' + k + ']');
+        if (e) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
+        q('[data-kferr=' + k + ']').textContent = e ? FERR[e] : '';
+      });
+      m.className = 'kc-kout' + (r.ok ? ' ok' : '');
+      m.textContent = r.ok ? 'Denný príjem: ' + fmt(r.kcal) + ' kcal' : r.missing.length ? 'Doplň všetky tri makrá' : 'Oprav označenú hodnotu';
+      return r.ok ? { kcal: r.kcal, p: r.v.p, f: r.v.f, c: r.v.c, ok: true } : null;
     }
     function run() {
       var f = q('[data-kc-pane=calc]'), err = q('[data-kc-err]'), res = q('[data-kc-res]'), F = function (n) { return f.querySelector('[name=kc_' + n + ']'); };
@@ -123,7 +142,7 @@
       if (b.hasAttribute('data-kc-run')) { run(); return; }
       if (b.hasAttribute('data-kc-mode')) { setMode(b.getAttribute('data-kc-mode')); return; }
       if (b.hasAttribute('data-kc-use') && S.last && opts.onUse) opts.onUse({ kcal: S.last.kcal, p: S.last.p, f: S.last.f, c: S.last.c });
-      if (b.hasAttribute('data-kc-usek') && opts.onUse) { var k = known(); if (k && k.ok) opts.onUse(k); }
+      if (b.hasAttribute('data-kc-usek') && opts.onUse) { var k = known(); if (k) opts.onUse(k); }
     });
     el.addEventListener('input', function (e) { if (e.target.hasAttribute('data-kk')) known(); });
     el.addEventListener('change', function (e) {
@@ -133,5 +152,5 @@
     setMode(S.mode);
     return { setMode: setMode };
   }
-  G.NiaKcal = { calc: calc, check: check, mount: mount, ACT: ACT };
+  G.NiaKcal = { calc: calc, check: check, fromMacros: fromMacros, mount: mount, ACT: ACT };
 })(typeof window !== 'undefined' ? window : globalThis);
