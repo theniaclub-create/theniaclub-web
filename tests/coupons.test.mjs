@@ -28,7 +28,30 @@ test('VIANOCE15: 22,90 € → 19,47 €, only on the Booty plan, any spelling',
   assert.equal(x.error, 'product'); assert.deepEqual(x.products, ['Booty plán na január']);
   assert.equal(checkCoupon('NEEXISTUJE', 'booty-plan', at('2026-12-18')).error, 'unknown');
   assert.equal(checkCoupon('', 'booty-plan', at('2026-12-18')).error, 'empty');
-  for (const draft of ['MIKULAS20', 'VIANOCE25']) assert.equal(checkCoupon(draft, 'booty-plan', at('2026-12-26')).error, 'unknown');
+});
+
+test('VIANOCE25: 25 % only on Glute Architecture, 24.–31. 12. (Bratislava), hidden before door 24', () => {
+  assert.equal(opensOn(COUPONS.VIANOCE25), '2026-12-24');
+  assert.equal(checkCoupon('VIANOCE25', 'glute-architecture', at('2026-12-23', 22)).error, 'unknown');
+  const c = checkCoupon('VIANOCE25', 'glute-architecture', midnightUtc('2026-12-24'));
+  assert.deepEqual([c.ok, c.list, c.discount, c.total], [true, '29.99', '7.50', '22.49']);
+  assert.equal(checkCoupon('VIANOCE25', 'glute-architecture', at('2026-12-31', 23)).ok, true);
+  assert.equal(checkCoupon('VIANOCE25', 'glute-architecture', midnightUtc('2027-01-01')).error, 'expired');
+  for (const p of ['booty-plan', 'nutrition-concierge']) assert.equal(checkCoupon('VIANOCE25', p, at('2026-12-26')).error, 'product');
+});
+
+test('24 Dec: both ebook codes are live, each one lowers only its own ebook', () => {
+  const d = at('2026-12-24');
+  assert.equal(checkCoupon('VIANOCE15', 'booty-plan', d).total, '19.47');
+  assert.equal(checkCoupon('VIANOCE25', 'glute-architecture', d).total, '22.49');
+  assert.equal(checkCoupon('VIANOCE15', 'glute-architecture', d).error, 'product');
+  assert.equal(checkCoupon('VIANOCE25', 'booty-plan', d).error, 'product');
+});
+
+test('MIKULAS20 is for coaching only: the shop explains it, never discounts a product', () => {
+  assert.equal(checkCoupon('MIKULAS20', 'booty-plan', at('2026-12-05')).error, 'unknown');   // before door 6
+  const c = checkCoupon('MIKULAS20', 'booty-plan', at('2026-12-06'));
+  assert.equal(c.error, 'product'); assert.match(c.products[0], /online coaching/);
 });
 
 test('shop: "Uplatniť" check and the transfer order carry the discounted amount into the QR', async () => {
@@ -60,10 +83,30 @@ test('shop: Stripe (test mode) gets the discounted unit_amount', async () => {
   globalThis.fetch = async (url, o) => { if (String(url).includes('stripe.com')) { sent = new URLSearchParams(o.body); return new Response(JSON.stringify({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' }), { status: 200 }); } return realFetch(url, o); };
   try {
     await withDate('2026-12-20', async () => {
-      const r = await post({ action: 'checkout', product: 'booty-plan', coupon: 'VIANOCE15' });
+      const r = await post({ action: 'checkout', product: 'booty-plan', coupon: 'VIANOCE15', email: 'karta@example.com' });
       assert.equal(r.status, 200);
       assert.equal(sent.get('line_items[0][price_data][unit_amount]'), '1947');
       assert.equal(sent.get('metadata[coupon]'), 'VIANOCE15');
     });
   } finally { globalThis.fetch = realFetch; process.env = env; }
+});
+
+test('shop on 24 Dec, no account: each code once per billing email, cancelled order frees it', async () => {
+  await withDate('2026-12-24', async () => {
+    const em = 'bez.registracie@example.com';
+    const a = await (await post({ action: 'order', product: 'glute-architecture', coupon: 'VIANOCE25', email: em })).json();
+    assert.equal(a.order.amount, '22.49'); assert.equal(a.pay.amount, '22.49');
+    const b = await (await post({ action: 'order', product: 'booty-plan', coupon: 'VIANOCE15', email: em })).json();
+    assert.equal(b.order.amount, '19.47');                                   // the other code still works for her
+    const again = await post({ action: 'order', product: 'glute-architecture', coupon: 'vianoce25', email: 'Bez.Registracie@Example.com' });
+    assert.equal(again.status, 400); assert.equal((await again.json()).coupon.error, 'used');
+    const chk = await (await get('coupon=VIANOCE25&product=glute-architecture&email=' + encodeURIComponent(em))).json();
+    assert.equal(chk.error, 'used');
+    const full = await (await post({ action: 'order', product: 'glute-architecture', email: em })).json();
+    assert.equal(full.order.amount, '29.99');                                // without a code she pays full price
+    const { get: g, put: p } = await import('../netlify/lib/club.mjs');
+    const o = await g('o/' + a.order.id); o.status = 'cancelled'; await p('o/' + o.id, o);
+    const freed = await (await post({ action: 'order', product: 'glute-architecture', coupon: 'VIANOCE25', email: em })).json();
+    assert.equal(freed.order.amount, '22.49');
+  });
 });

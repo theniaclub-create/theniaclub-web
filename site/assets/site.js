@@ -100,6 +100,8 @@ Array.prototype.filter.call(d.querySelectorAll('form'),function(f){return f.hasA
       body.set('subject',subj);
     }
     var name=f.getAttribute('name'), ps=f.querySelector('[data-pay-select]'), payKey=ps?ps.value:'';
+    var codeNote=f.querySelector('input[name=poznamka]'), hasCode=!!(codeNote&&/[A-Za-z]{4,}\s*-?\d{2}/.test(codeNote.value));
+    if(hasCode){ payKey=''; f.setAttribute('data-ok-msg', /^en/.test(d.documentElement.lang)?'Thank you. Your application and code are with Nikol. She will email you the discounted price, so don’t pay anything yet.':'Ďakujem. Prihláška aj kód sú u mňa. Cenu so zľavou ti pošlem e-mailom, dovtedy nič neplať.'); }
     if(f.getAttribute('data-shop')){ shopSubmit(f,body,note,btn,name); return; }
     if(!LIVE){
       note.textContent=f.getAttribute('data-preview-msg'); note.className='form-note show'; track('form_preview_submit',{form:name}); showPay(f,payKey); return;
@@ -177,6 +179,8 @@ if(qz&&CFG.quiz){
   back.addEventListener('click',function(){ if(step>0){step--; render();} });
   render();
 }
+/* from an advent door: /sk/apply/?kod=MIKULAS20 puts the code into the note */
+(function(){ var n=d.querySelector('#apply-form input[name=poznamka]'), k=new URLSearchParams(location.search).get('kod'); if(n&&k&&!n.value) n.value=k.slice(0,30).toUpperCase(); })();
 /* pre-select program from ?p= or a previous match */
 var ps=d.querySelector('#apply-form select[name=program]');
 if(ps){
@@ -267,26 +271,28 @@ if(shopForms.length){
   Array.prototype.forEach.call(shopForms,function(f){
     var EN=f.getAttribute('data-lang')==='en', product=f.getAttribute('data-shop');
     var T=EN?{q:'Have a discount code?',ph:'e.g. VIANOCE15',apply:'Apply',remove:'Remove',price:'Price',disc:'Discount',total:'Total to pay',checking:'Checking…',
-              empty:'Type the code first.',unknown:'We don’t know this code. Check it’s written exactly as in your advent door.',expired:'This code expired on {d}.',product:'Code {c} is only for {p}, not for this product.',net:'The code could not be checked right now. Try again in a moment.',ok:'Code {c} applied: −{x}.'}
+              empty:'Type the code first.',used:'You have already used code {c} with this email. Each code works once.',hint:'One code per order · each code works once per email · no club membership needed.',unknown:'We don’t know this code. Check it’s written exactly as in your advent door.',expired:'This code expired on {d}.',product:'Code {c} is only for {p}, not for this product.',net:'The code could not be checked right now. Try again in a moment.',ok:'Code {c} applied: −{x}.'}
            :{q:'Máš zľavový kód?',ph:'napr. VIANOCE15',apply:'Uplatniť',remove:'Odstrániť',price:'Cena',disc:'Zľava',total:'Spolu na úhradu',checking:'Overujem…',
-              empty:'Najprv napíš kód.',unknown:'Tento kód nepoznáme. Skontroluj, či je napísaný presne ako v adventnom okienku.',expired:'Platnosť kódu skončila {d}.',product:'Kód {c} platí len na {p}, nie na tento produkt.',net:'Kód sa teraz nepodarilo overiť. Skús to o chvíľu znova.',ok:'Kód {c} je uplatnený: −{x}.'};
+              empty:'Najprv napíš kód.',used:'Kód {c} si už s týmto e-mailom použila. Každý kód platí raz.',hint:'Jeden kód na objednávku · každý kód raz na jeden e-mail · členstvo v klube netreba.',unknown:'Tento kód nepoznáme. Skontroluj, či je napísaný presne ako v adventnom okienku.',expired:'Platnosť kódu skončila {d}.',product:'Kód {c} platí len na {p}, nie na tento produkt.',net:'Kód sa teraz nepodarilo overiť. Skús to o chvíľu znova.',ok:'Kód {c} je uplatnený: −{x}.'};
     var eur=function(a){ return EN?'€'+a:String(a).replace('.',',')+' €'; };
     var dmy=function(s){ var p=String(s).split('-'); return EN?p[2]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+p[0]:(+p[2])+'. '+(+p[1])+'. '+p[0]; };
     var box=d.createElement('div'); box.className='cpn full';
-    box.innerHTML='<label for="cpn-'+product+'"></label><div class="cpn-row"><input id="cpn-'+product+'" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"><button type="button" class="cpn-go"></button></div><p class="cpn-msg" role="status" aria-live="polite"></p><dl class="cpn-sum" hidden><div><dt></dt><dd data-l></dd></div><div class="cpn-d"><dt></dt><dd data-d></dd></div><div class="cpn-t"><dt></dt><dd data-t></dd></div></dl>';
+    box.innerHTML='<label for="cpn-'+product+'"></label><div class="cpn-row"><input id="cpn-'+product+'" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"><button type="button" class="cpn-go"></button></div><p class="cpn-hint"></p><p class="cpn-msg" role="status" aria-live="polite"></p><dl class="cpn-sum" hidden><div><dt></dt><dd data-l></dd></div><div class="cpn-d"><dt></dt><dd data-d></dd></div><div class="cpn-t"><dt></dt><dd data-t></dd></div></dl>';
     var lab=box.querySelector('label'), inp=box.querySelector('input'), go=box.querySelector('.cpn-go'), msg=box.querySelector('.cpn-msg'), sum=box.querySelector('.cpn-sum'), dts=sum.querySelectorAll('dt');
+    box.querySelector('.cpn-hint').textContent=T.hint;
     lab.textContent=T.q; inp.placeholder=T.ph; go.textContent=T.apply; dts[0].textContent=T.price; dts[2].textContent=T.total;
     var set=function(c){ f._cpn=c&&c.ok?c:null; inp.readOnly=!!f._cpn; go.textContent=f._cpn?T.remove:T.apply; go.classList.toggle('rm',!!f._cpn);
       sum.hidden=!f._cpn; if(f._cpn){ sum.querySelector('[data-l]').textContent=eur(c.list); dts[1].textContent=T.disc+' '+c.code+' (−'+c.percent+' %)'; sum.querySelector('[data-d]').textContent='−'+eur(c.discount); sum.querySelector('[data-t]').textContent=eur(c.total); } };
     var show=function(c){ set(c); if(!c){ msg.textContent=''; msg.className='cpn-msg'; return; }
       msg.className='cpn-msg '+(c.ok?'ok':'err');
-      msg.textContent=c.ok?T.ok.replace('{c}',c.code).replace('{x}',eur(c.discount)):c.error==='net'?T.net:c.error==='expired'?T.expired.replace('{d}',dmy(c.until)):c.error==='product'?T.product.replace('{c}',c.code).replace('{p}',(c.products||[]).join(', ')):c.error==='empty'?T.empty:T.unknown; };
+      msg.textContent=c.ok?T.ok.replace('{c}',c.code).replace('{x}',eur(c.discount)):c.error==='net'?T.net:c.error==='expired'?T.expired.replace('{d}',dmy(c.until)):c.error==='product'?T.product.replace('{c}',c.code).replace('{p}',(c.products||[]).join(', ')):c.error==='empty'?T.empty:c.error==='used'?T.used.replace('{c}',c.code):T.unknown; };
     f._cpnShow=show; f._cpnClear=function(){ inp.value=''; show(null); };
     go.addEventListener('click',function(){
       if(f._cpn){ inp.value=''; show(null); inp.focus(); track('coupon_remove',{product:product}); return; }
       var v=inp.value.trim(); if(!v){ show({error:'empty'}); inp.focus(); return; }
       go.disabled=true; msg.className='cpn-msg'; msg.textContent=T.checking;
-      fetch('/api/shop?coupon='+encodeURIComponent(v)+'&product='+encodeURIComponent(product)).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+      var em=f.querySelector('input[name=email]'); em=em&&em.validity.valid?em.value.trim():'';
+      fetch('/api/shop?coupon='+encodeURIComponent(v)+'&product='+encodeURIComponent(product)+'&lang='+(EN?'en':'sk')+(em?'&email='+encodeURIComponent(em):'')).then(function(r){ if(!r.ok) throw 0; return r.json(); })
         .then(function(c){ show(c); track(c.ok?'coupon_ok':'coupon_error',{product:product,reason:c.error||''}); }, function(){ show({error:'net'}); })
         .then(function(){ go.disabled=false; });
     });

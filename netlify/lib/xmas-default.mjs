@@ -165,11 +165,12 @@ Muscle grows slowly and differently for every woman. Compare yourself with you f
 
     6: day(
       g('Mikulášsky tajný darček', 'Mikuláš ti nesie 20 % zľavu na online coaching. A tréning do pyžama. 🎅🏻',
-        note('Kód MIKULAS20 uplatníš ručne: keď ti príde prihláška s kódom, pošli platbu so zľavou 20 %.'),
+        note('MIKULAS20 uplatňuješ ručne pri nacenení: kód nájdeš v prihláške v poli „Poznámka alebo zľavový kód“. Skontroluj e-mail z prihlášky, každý kód platí raz na e-mail.'),
         text(`Do čižmy ti dnes dávam to najcennejšie, čo mám: **spoluprácu so mnou o 20 % lacnejšie.**
-Napíš kód do prihlášky (do poľa s tvojím cieľom) a zľavu ti odpočítam z ceny, ktorú ti pošlem.`),
+Do poznámky v prihláške napíš MIKULAS20. Po prihlásení ti pošlem cenu so zľavou.`),
         code('MIKULAS20', '20 % zľava na online coaching s Niou', '31. 12. 2026'),
-        { type: 'link', label: 'Vyplniť prihlášku', url: '/sk/apply/' },
+        text('**Podmienky:** kód platí raz na jeden e-mail, nedá sa kombinovať s iným kódom a členstvo v klube na to nepotrebuješ.'),
+        { type: 'link', label: 'Prihlásiť sa na coaching', url: '/sk/apply/?kod=MIKULAS20#apply' },
         text('A ako bonus Mikulášska 6-minútovka, ktorú zvládneš aj v pyžame:'),
         workout('Mikulášska 6-minútovka', 'Každý cvik 50 sekúnd, 10 sekúnd prechod. Zvládneš ju doma bez náčinia. Kto chce viac, dá 2 kolá.',
 `Glute bridge | 50 s | hore 1 s výdrž
@@ -180,9 +181,10 @@ Sumo drep s výdržou dole | 50 s | 2 s dole, hore pomaly
 Glute bridge – pulzy hore | 50 s | malý pohyb, stále napätie`)),
       g('Saint Nicholas Mystery Gift', 'Saint Nicholas brings you 20% off online coaching. And a pyjama workout. 🎅🏻',
         text(`In your boot today: the most valuable thing I have, **coaching with me for 20% less.**
-Write the code in your application (in the goal field) and I'll take the discount off the price I send you.`),
+Write MIKULAS20 in the note of your application. Once you've applied, I'll send you the discounted price.`),
         code('MIKULAS20', '20% off online coaching with Nia', '31 Dec 2026'),
-        { type: 'link', label: 'Apply now', url: '/apply/' },
+        text('**Terms:** the code works once per email, can\'t be combined with another code and you don\'t need a club membership.'),
+        { type: 'link', label: 'Apply for coaching', url: '/apply/?kod=MIKULAS20#apply' },
         text('And a bonus, the Saint Nicholas 6-minute burn you can do in your pyjamas:'),
         workout('The Saint Nicholas 6-minute burn', '50 seconds per exercise, 10 seconds to switch. At home, no equipment. Want more? Do 2 rounds.',
 `Glute bridge | 50 s | hold 1 s at the top
@@ -462,8 +464,8 @@ That's why you'll never find just “100 bridges a day” in my plans.`),
 
     17: day(
       g('Špeciálna ponuka na e-book', 'Booty plán na január: štyri týždne, ktoré začnú tvoj rok.',
-        note('Kód VIANOCE15 počíta pokladňa sama (len Booty plán, 17.–24. 12.). Objednávka so zľavou má v admine sumu 19,47 € a pri nej „kód VIANOCE15“.'),
-        text(`Ak chceš do januára vstúpiť s jasným plánom, pripravila som ho za teba. A pre členky The Christmas Club je dnes **o 15 % lacnejší: 19,47 € namiesto 22,90 €.**
+        note('Kód VIANOCE15 počíta pokladňa sama (len Booty plán, 17.–24. 12.). Objednávka so zľavou má v admine sumu 19,47 € a pri nej „kód VIANOCE15“.'),
+        text(`Ak chceš do januára vstúpiť s jasným plánom, pripravila som ho za teba. A do 24. decembra je **o 15 % lacnejší: 19,47 € namiesto 22,90 €.**
 
 - 4 týždne, 3 tréningy na zadok + voliteľný 4. na hornú časť
 - posilňovňa aj doma, pre začiatočníčky aj pokročilé
@@ -474,11 +476,12 @@ That's why you'll never find just “100 bridges a day” in my plans.`),
 ## Ako uplatniť zľavu
 1. Skopíruj si kód nižšie a otvor stránku e-booku.
 2. V objednávke ho vlož do poľa **Máš zľavový kód?** a ťukni na **Uplatniť**.
-3. Uvidíš sumu **19,47 €**. QR kód aj platobné údaje po odoslaní sú už so zľavou.`),
-        code('VIANOCE15', '15 % zľava na e-book Booty plán na január (22,90 € → 19,47 €)', '24. 12. 2026'),
+3. Uvidíš sumu **19,47 €**. QR kód aj platobné údaje po odoslaní sú už so zľavou.`),
+        code('VIANOCE15', '15 % zľava na e-book Booty plán na január (22,90 € → 19,47 €)', '24. 12. 2026'),
+        text('**Podmienky:** kód platí raz na jeden e-mail, nedá sa kombinovať s iným kódom a členstvo v klube na to nepotrebuješ.'),
         link('Objednať Booty plán so zľavou', '/sk/booty-plan/?kod=VIANOCE15#order')),
       g('Special E-book Offer', 'Booty plan for January: four weeks to start your year.',
-        text(`If you want to walk into January with a clear plan, I've written it for you. And for The Christmas Club members it's **15% off today: €19.47 instead of €22.90.**
+        text(`If you want to walk into January with a clear plan, I've written it for you. And until 24 December it's **15% off: €19.47 instead of €22.90.**
 
 - 4 weeks, 3 glute sessions + an optional 4th for the upper body
 - gym or home, beginners and advanced
@@ -491,6 +494,7 @@ That's why you'll never find just “100 bridges a day” in my plans.`),
 2. In the order form, paste it into **Have a discount code?** and tap **Apply**.
 3. You'll see **€19.47**. The QR code and payment details you get after sending already include the discount.`),
         code('VIANOCE15', '15% off the Booty plan for January ebook (€22.90 → €19.47)', '24 Dec 2026'),
+        text('**Terms:** the code works once per email, can\'t be combined with another code and you don\'t need a club membership.'),
         link('Order the Booty plan with the discount', '/booty-plan/?kod=VIANOCE15#order'))),
 
     18: day(
@@ -663,7 +667,7 @@ Online coaching starts at 2 months (€199) and runs in English, Slovak and Czec
     23: day(
       g('Exkluzívny giveaway', 'Dnes máme pre teba súťaž. 🎁',
         note('Žrebuj 24. 12. po 10:00 v admine (karta „Giveaway · žrebovanie“, deň 23). Výherkyni napíš e-mail a pošli e-book.'),
-        text(`Dnes hráme o môj e-book **Booty plán na január** (hodnota 22,90 €). 🎁
+        text(`Dnes hráme o môj e-book **Booty plán na január** (hodnota 22,90 €). 🎁
 
 ## Ako sa zapojiť
 Už si zapojená. Otvorením tohto darčeka si v hre. 🤍
@@ -695,7 +699,7 @@ I'll draw the winner on **24 December 2026 after 10:00** and email her.
 
     24: day(
       g('Veľký vianočný darček', 'Posledné okienko. To najkrajšie na koniec.',
-        note('Návrh: najväčšia zľava sezóny VIANOCE25 (25 % na online coaching, BootyCartel Program a e-book, 24.–31. 12.) + vianočný tréning. Uplatňuješ ručne. Ak chceš iný darček, uprav to tu.'),
+        note('VIANOCE25 počíta pokladňa sama: 25 % len na e-book Glute Architecture (29,99 € → 22,49 €), 24.–31. 12. 2026 podľa času v Bratislave, raz na e-mail. Booty plán, coaching ani Nutrition Concierge sa nezľavňujú.'),
         text(`Kráska,
 
 24 dní. 24 darčekov. A ty si tu stále.
@@ -708,9 +712,10 @@ S láskou,
 Nia 🤍
 
 ## Môj veľký darček pre teba
-Najväčšia zľava celého roka, len pre členky The Christmas Club: **25 % na online coaching, BootyCartel Program aj e-book.** Kód napíš do prihlášky alebo do správy pri platbe. Kódy sa nesčítavajú.`),
-        code('VIANOCE25', '25 % na online coaching, BootyCartel Program a e-book', '31. 12. 2026'),
-        link('Začať v januári so mnou', '/sk/apply/'),
+Najväčšia zľava celého roka: **25 % na e-book Glute Architecture, 22,49 € namiesto 29,99 €.** Kód vlož v objednávke e-booku do poľa **Máš zľavový kód?** a ťukni na **Uplatniť**. Platí do 31. decembra.`),
+        code('VIANOCE25', '25 % zľava na e-book Glute Architecture (29,99 € → 22,49 €)', '31. 12. 2026'),
+        text('**Podmienky:** kód platí raz na jeden e-mail, nedá sa kombinovať s iným kódom a členstvo v klube na to nepotrebuješ.'),
+        link('Pozrieť e-book', '/sk/glute-architecture/?kod=VIANOCE25#order'),
         workout('Vianočný tréning na Štedrý deň', 'Pred večerou, 20 minút, doma bez náčinia. 3 kolá, medzi kolami 60 s pauza. Pre dobrý pocit, nie na „vypálenie“ večere. 🤍',
 `Drep s výdržou dole | 12 | 2 s dole, hore silno
 Glute bridge | 15 | hore 1 s výdrž
@@ -731,9 +736,10 @@ With love,
 Nia 🤍
 
 ## My grand gift to you
-The biggest discount of the year, only for The Christmas Club members: **25% off online coaching, the BootyCartel Program and the ebook.** Write the code in your application or in the payment note. Codes can't be combined.`),
-        code('VIANOCE25', '25% off online coaching, the BootyCartel Program and the ebook', '31 Dec 2026'),
-        link('Start January with me', '/apply/'),
+The biggest discount of the year: **25% off the Glute Architecture ebook, €22.49 instead of €29.99.** In the ebook order form, paste the code into **Have a discount code?** and tap **Apply**. Valid until 31 December.`),
+        code('VIANOCE25', '25% off the Glute Architecture ebook (€29.99 → €22.49)', '31 Dec 2026'),
+        text('**Terms:** the code works once per email, can\'t be combined with another code and you don\'t need a club membership.'),
+        link('See the ebook', '/sk/glute-architecture/?kod=VIANOCE25#order'),
         workout('Christmas Eve workout', 'Before dinner, 20 minutes, at home, no equipment. 3 rounds, 60 s rest between rounds. For feeling good, not to "burn off" dinner. 🤍',
 `Squat with a pause | 12 | 2 s down, strong up
 Glute bridge | 15 | hold 1 s at the top
