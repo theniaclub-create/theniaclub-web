@@ -89,7 +89,7 @@
         '<p class="kc-lead">Zadaj makrá od trénerky, nutričného terapeuta alebo zo svojho plánu. Denný príjem v kcal vypočítam sama.</p>' +
         '<div class="kc-g3">' + [['p', 'Bielkoviny (g)'], ['f', 'Tuky (g)'], ['c', 'Sacharidy (g)']].map(function (x) { return '<label><span>' + x[1] + '</span><input inputmode="decimal" autocomplete="off" data-kk="' + x[0] + '"><small class="kc-ferr" data-kferr="' + x[0] + '"></small></label>'; }).join('') + '</div>' +
         '<p class="kc-kout" data-kc-kmsg role="status" aria-live="polite">Doplň všetky tri makrá</p>' +
-        (opts.onUse ? '<button type="button" class="kc-btn" data-kc-usek>Použiť tieto hodnoty</button>' : (opts.profileUrl ? '<p class="kc-fine">Svoj cieľ si ulož do profilu v <a href="' + esc(opts.profileUrl) + '">NIA AI | Nutrition Concierge</a>, aby podľa neho NIA skladala jedálničky.</p>' : '')) +
+        (opts.onUse ? '<button type="button" class="kc-btn" data-kc-usek>Použiť tieto hodnoty</button>' : (opts.profileUrl ? '<button type="button" class="kc-btn" data-kc-toprofk>Uložiť do môjho profilu</button><p class="kc-fine">Svoj cieľ si ulož do profilu v <a href="' + esc(opts.profileUrl) + '">NIA AI | Nutrition Concierge</a>, aby podľa neho NIA skladala jedálničky.</p>' : '')) +
       '</div>' +
       '<div class="kc-p" data-kc-pane="calc">' +
         '<p class="kc-lead">Výpočet je pre dospelé ženy. Ide o odhad – telo každej z nás je iné.</p>' +
@@ -109,6 +109,11 @@
         '<div class="kc-res" data-kc-res hidden></div>' +
       '</div>';
     var q = function (s) { return el.querySelector(s); };
+    // public page → Concierge profile: the numbers wait in this phone until she opens her profile (also after signing in or buying)
+    function toProfile(t) {
+      try { localStorage.setItem('nc_kc_pend', JSON.stringify({ p: t.p, f: t.f, c: t.c, kcal: t.kcal, t: Date.now() })); } catch (e) {}
+      location.href = opts.profileUrl + '#profile';
+    }
     function setMode(m) {
       S.mode = m;
       Array.prototype.forEach.call(el.querySelectorAll('[role=tab]'), function (b) { var on = b.getAttribute('data-kc-mode') === m; b.setAttribute('aria-selected', on); b.classList.toggle('on', on); });
@@ -134,15 +139,16 @@
       err.textContent = '';
       S.last = r;
       res.hidden = false;
-      res.innerHTML = '<p class="kc-eb">Tvoj orientačný denný príjem · ' + GOAL[r.goal].name.toLowerCase() + '</p><p class="kc-k"><b>' + fmt(r.kcal) + '</b> kcal</p>' +
+      res.innerHTML = '<p class="kc-eb">Tvoj orientačný denný príjem · ' + GOAL[r.goal].name.toLowerCase() + '</p><p class="kc-k"><b>' + fmt(r.fromMacros) + '</b> kcal</p>' +
         '<div class="kc-m"><div><b>' + r.p + ' g</b><span>bielkoviny</span></div><div><b>' + r.f + ' g</b><span>tuky</span></div><div><b>' + r.c + ' g</b><span>sacharidy</span></div></div>' +
         '<p class="kc-ck">Kontrola: ' + r.p + ' × 4 + ' + r.f + ' × 9 + ' + r.c + ' × 4 = ' + fmt(r.fromMacros) + ' kcal ✓</p>' +
         '<p class="kc-fine">' + (r.goal === 'cut' ? 'Je to príjem na postupné chudnutie, o 20 % menej, ako pri tvojej aktivite spáliš' + (r.floored ? ' – upravený tak, aby nešiel pod tvoj pokojový výdaj' : '') + '. Na udržanie by to bolo ' + fmt(r.keepKcal) + ' kcal.' : r.goal === 'gain' ? 'Je to príjem na naberanie svalov, o 10 % viac, ako pri tvojej aktivite spáliš. Funguje spolu so silovým tréningom. Na udržanie by to bolo ' + fmt(r.keepKcal) + ' kcal.' : 'Je to príjem na udržanie hmotnosti pri tvojej aktivite.') + ' Ak máš zdravotné ťažkosti, cieľ si over s lekárom alebo nutričným terapeutom.</p>' +
-        (opts.onUse ? '<button type="button" class="kc-btn" data-kc-use>Použiť tieto hodnoty</button>' : '') +
+        (opts.onUse ? '<button type="button" class="kc-btn" data-kc-use>Použiť tieto hodnoty</button>' : opts.profileUrl ? '<button type="button" class="kc-btn" data-kc-toprof>Uložiť do môjho profilu</button><p class="kc-fine">Prenesie ťa do profilu v NIA AI | Nutrition Concierge s vyplnenými hodnotami. Uložíš ich jedným ťuknutím a menu sa budú riadiť nimi.</p>' : '') +
         '<details class="kc-how"><summary>Ako som to vypočítala</summary><ul>' +
           '<li>Pokojový výdaj podľa rovnice Mifflin-St Jeor pre ženy: 10 × hmotnosť + 6,25 × výška − 5 × vek − 161 = ' + fmt(r.bmr) + ' kcal.</li>' +
           '<li>Vynásobený tvojou aktivitou (× ' + String(r.factor).replace('.', ',') + ') = ' + fmt(r.tdee) + ' kcal, zaokrúhlené na desiatky.</li>' +
           (r.goal !== 'keep' ? '<li>Cieľ ' + GOAL[r.goal].name.toLowerCase() + ': ' + (r.goal === 'cut' ? '−20 %' : '+10 %') + (r.floored ? ', ale nie menej ako pokojový výdaj (a aspoň 1 200 kcal)' : '') + ' = ' + fmt(r.kcal) + ' kcal. Úprava −20 % / +10 % je nastavenie THE NIA CLUB.</li>' : '') +
+          (r.fromMacros !== r.kcal ? '<li>Makrá sú zaokrúhlené na celé gramy, preto spolu dávajú ' + fmt(r.fromMacros) + ' kcal. Toto číslo vidíš hore aj v profile.</li>' : '') +
           (r.protRaised ? '<li>Pri redukcii počítame bielkoviny aspoň 2,5 g na kg, aby si si udržala svaly.</li>' : '') +
           '<li>Bielkoviny ' + r.protPerKg.toFixed(1).replace('.', ',') + ' g na kg hmotnosti' + (r.protAuto ? ' podľa tvojej aktivity' : '') + ', tuky 30 % energie, sacharidy zvyšok.</li>' +
           '<li>Bielkoviny počítame v rozsahu 2,0–3,0 g na kg – takto ich nastavujeme v THE NIA CLUB pre ženy, ktoré trénujú. Spoločnosť ISSN uvádza pre väčšinu cvičiacich 1,4–2,0 g na kg a pri chudnutí so silovým tréningom 2,3–3,1 g na kg.</li>' +
@@ -150,10 +156,12 @@
       try { res.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
     }
     el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-kc-mode],[data-kc-use],[data-kc-usek],[data-kc-run]'); if (!b) return;
+      var b = e.target.closest('[data-kc-mode],[data-kc-use],[data-kc-usek],[data-kc-run],[data-kc-toprof],[data-kc-toprofk]'); if (!b) return;
+      if (b.hasAttribute('data-kc-toprof') && S.last) { toProfile({ kcal: S.last.fromMacros, p: S.last.p, f: S.last.f, c: S.last.c }); return; }
+      if (b.hasAttribute('data-kc-toprofk')) { var kk = known(); if (kk) toProfile(kk); return; }
       if (b.hasAttribute('data-kc-run')) { run(); return; }
       if (b.hasAttribute('data-kc-mode')) { setMode(b.getAttribute('data-kc-mode')); return; }
-      if (b.hasAttribute('data-kc-use') && S.last && opts.onUse) opts.onUse({ kcal: S.last.kcal, p: S.last.p, f: S.last.f, c: S.last.c });
+      if (b.hasAttribute('data-kc-use') && S.last && opts.onUse) opts.onUse({ kcal: S.last.fromMacros, p: S.last.p, f: S.last.f, c: S.last.c });
       if (b.hasAttribute('data-kc-usek') && opts.onUse) { var k = known(); if (k) opts.onUse(k); }
     });
     el.addEventListener('input', function (e) { if (e.target.hasAttribute('data-kk')) known(); });
