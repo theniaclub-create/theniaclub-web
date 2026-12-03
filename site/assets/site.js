@@ -196,10 +196,14 @@ function shopSubmit(f,body,note,btn,name){
   var fill=function(r){
     var pay=document.getElementById((f.id||'').replace(/-form$/,'-pay')); if(!pay) return;
     var vs=r.pay.vs, amt=r.pay.amount, q=pay.querySelector('[data-qr]');
-    if(q&&r.pay.qr){ var w=document.createElement('div'); w.innerHTML=r.pay.qr; var svg=w.querySelector('svg'); if(svg){ svg.setAttribute('width','240'); svg.setAttribute('height','240'); svg.setAttribute('role','img'); svg.setAttribute('aria-label',q.getAttribute('alt')); q.replaceWith(svg); } }
+    var fig=pay.querySelector('[data-qr-fig]');
+    if(q&&r.pay.qr){ var w=document.createElement('div'); w.innerHTML=r.pay.qr; var svg=w.querySelector('svg'); if(svg){ svg.setAttribute('width','240'); svg.setAttribute('height','240'); svg.setAttribute('role','img'); svg.setAttribute('aria-label',q.getAttribute('alt')); q.replaceWith(svg); if(fig) fig.hidden=false; } }
+    else if(fig&&!pay.querySelector('[data-qr-fig] svg')) fig.hidden=true; /* no order-specific QR: never show a generic one */
     var row=pay.querySelector('[data-vs-row]'); if(row){ row.hidden=false; row.querySelector('[data-vs]').textContent=vs; row.querySelector('.eb-copy').setAttribute('data-copy',vs); }
     var n=pay.querySelector('[data-note]'); if(n) n.textContent=r.pay.note;
-    if(amt) Array.prototype.forEach.call(pay.querySelectorAll('dt'),function(dt){ if(/^(Suma|Amount)$/.test(dt.textContent.trim())&&dt.nextElementSibling) dt.nextElementSibling.textContent=EN?'€'+amt:String(amt).replace('.',',')+' €'; });
+    if(amt) Array.prototype.forEach.call(pay.querySelectorAll('dt'),function(dt){ if(!/^(Suma|Amount)$/.test(dt.textContent.trim())||!dt.nextElementSibling) return;
+      var dd=dt.nextElementSibling, txt=EN?'€'+amt:String(amt).replace('.',',')+'\u00a0€', sp=dd.querySelector('[data-amt]'), cb=dd.querySelector('[data-amt-copy]');
+      if(sp){ sp.textContent=txt; if(cb) cb.setAttribute('data-copy',EN?String(amt):String(amt).replace('.',',')); } else dd.textContent=txt; });
     var ol=pay.querySelector('[data-order-link]'); if(ol&&r.url){ ol.hidden=false; ol.querySelector('a').href=r.url; }
   };
   var meta=function(r){
