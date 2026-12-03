@@ -409,3 +409,4 @@ html.nc-cooking .tabbar,html.nc-cooking .an-fab{display:none!important}
 .nc-dayl{margin:0;padding:8px 20px 0;font-size:13px;line-height:1.45;color:var(--muted,#6f625a)}
 .nc-dayl b{font-weight:600;color:var(--ink)}
 .nc-dayl span{white-space:nowrap}
+.nc-grid3{align-items:end}

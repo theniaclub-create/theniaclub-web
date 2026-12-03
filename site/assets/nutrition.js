@@ -75,7 +75,7 @@
 
   /* ---------------------------------------------------------------- state */
   var FOODS = {}, PROFILE = null, PLAN = null, LIST = { items: [] }, BOOK = null, HIST = null, ACCESS = null, NAME = '';
-  var TAB = location.hash === '#eatout' ? 'eatout' : location.hash === '#cookbook' ? 'book' : 'today', SAVED = {}, OPEN = {}, EDIT = null, SWAP = null, BUSY = false;
+  var TAB = location.hash === '#eatout' ? 'eatout' : location.hash === '#cookbook' ? 'book' : location.hash === '#profile' ? 'profile' : 'today', SAVED = {}, OPEN = {}, EDIT = null, SWAP = null, BUSY = false;
   var C = { mode: 'craving', taste: 'mix', meals: 5, days: 3, maxTime: 15, text: '', eaten: [], unknown: [], t: { kcal: '', p: '', f: '', c: '' } };
   var fname = function (id) { var f = FOODS[id]; return f ? (EN ? f.en : f.sk) : id; };
 
@@ -83,10 +83,13 @@
   var qs = new URLSearchParams(location.search);
   if (qs.get('q') || qs.get('m')) { ss.set('nc_q', JSON.stringify({ q: qs.get('q') || '', m: qs.get('m') || '' })); history.replaceState(null, '', location.pathname + location.hash); }
 
+  // targets carried over from the public calculator (kcal-calc.js: toProfile), valid 30 days
+  function kcPend() { try { var x = JSON.parse(ls.get('nc_kc_pend') || 'null'); return x && Date.now() - x.t < 30 * 864e5 ? x : null; } catch (e) { return null; } }
   function sales(state, me) {
     d.querySelectorAll('[data-nc-sales]').forEach(function (el) { el.hidden = false; });
     root.hidden = true;
-    var bar = d.getElementById('nc-state');
+    var bar = d.getElementById('nc-state'), kp = kcPend();
+    if (bar && kp && state !== 'expired' && state !== 'member') bar.innerHTML = '<p class="nc-note soft">' + L('Your calculated target (', 'Tvoj vypočítaný cieľ (') + fmt(kp.kcal) + ' kcal · ' + L('P ', 'B ') + kp.p + ' g · ' + L('F ', 'T ') + kp.f + ' g · ' + L('C ', 'S ') + kp.c + ' g' + L(') is kept in this phone. Once you sign in with access to the Concierge, it will be waiting in your profile.', ') si pamätám v tomto telefóne. Keď sa prihlásiš s prístupom do Concierge, nájdeš ho vyplnený v profile.') + '</p>';
     if (bar) {
       if (state === 'expired') bar.innerHTML = '<p class="nc-note warn">' + L('Your access ended on ', 'Tvoj prístup skončil ') + esc(fmtDate(me.until)) + L('. Renew it below and everything you saved is waiting for you.', '. Obnov si ho nižšie, všetko uložené ťa čaká.') + '</p>';
       else if (state === 'member') bar.innerHTML = '<p class="nc-note soft">' + L('You are signed in. Order below and the Concierge unlocks in your library as soon as the payment arrives.', 'Si prihlásená. Objednaj si službu nižšie, po zaplatení sa ti odomkne v knižnici.') + '</p>';
@@ -108,7 +111,14 @@
       var ps = null; try { ps = JSON.parse(ls.get('nc_pend_save') || 'null'); } catch (e) {}
       if (ps && PLAN && ps.planId === PLAN.id && Date.now() - ps.t < 864e5 && PLAN.meals[ps.mi]) { TAB = 'today'; OPEN[PLAN.id + ':' + ps.mi] = true; } else ps = null;
       ls.set('nc_pend_save', null);
+      var kp = ps ? null : kcPend(); if (kp) TAB = 'profile';
       render();
+      if (kp) {
+        var pf = d.getElementById('nc-pf');
+        if (pf) { pf.t_p.value = kp.p; pf.t_f.value = kp.f; pf.t_c.value = kp.c; liveCheck(pf); ls.set('nc_kc_pend', null);
+          toast(L('Values from the calculator are filled in. Check them and save your profile.', 'Hodnoty z kalkulačky sú vpísané. Skontroluj ich a ulož profil.'));
+          var sv = pf.querySelector('.nc-mac'); if (sv && sv.scrollIntoView) sv.scrollIntoView({ block: 'center' }); }
+      }
       if (ps) { saveMeal(ps.mi); var ce = root.querySelector('.nc-card[data-mi="' + ps.mi + '"]'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ block: 'start' }); }
       if (pend && C.text && PROFILE && PROFILE.targets && PROFILE.targets.kcal) generate();
     }).catch(function (e) {

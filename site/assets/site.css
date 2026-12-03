@@ -1204,3 +1204,4 @@ html[data-orb=speaking] .nia-orb{animation:orbSpeak .55s ease-in-out infinite al
 .kc-goal input:checked+span{background:var(--burgundy);border-color:var(--burgundy);color:#fff}
 .kc-goal input:focus-visible+span{outline:2px solid var(--burgundy);outline-offset:2px}
 .kc-goal label,.kc-goal span{height:100%}
+.kc [data-kc-toprof],.kc [data-kc-toprofk]{margin-top:6px}
