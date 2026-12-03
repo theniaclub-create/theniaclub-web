@@ -12,7 +12,7 @@
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
   var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
   var track = function (n, p) { try { w.dispatchEvent(new CustomEvent('nia:track', { detail: { name: n, params: p || {} } })); } catch (e) {} };
-  var fmt = function (n, dec) { var v = dec ? Math.round(n * 10) / 10 : Math.round(n); return EN ? String(v) : String(v).replace('.', ','); };
+  var fmt = function (n, dec) { var v = dec ? Math.round(n * 10) / 10 : Math.round(n), p = String(v).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, EN ? ',' : ' '); return p.join(EN ? '.' : ','); };
   var fmtDate = function (t) { try { return new Date(t).toLocaleDateString(EN ? 'en-GB' : 'sk-SK', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
   var fmtShort = function (t) { try { return new Date(t).toLocaleDateString(EN ? 'en-GB' : 'sk-SK', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
 
@@ -104,7 +104,12 @@
       root.hidden = false; track('nutrition_open');
       var pend = ss.get('nc_q'); if (pend) { ss.set('nc_q', null); try { var p = JSON.parse(pend); C.text = p.q || ''; if (p.m && MODES.some(function (m) { return m[0] === p.m; })) C.mode = p.m; } catch (e) {} }
       if (TAB === 'today' && (!PROFILE || !PROFILE.targets || !PROFILE.targets.kcal)) TAB = PLAN ? 'today' : 'profile';
+      // a save interrupted by sign-in: back on the same plan, open that meal and finish saving it
+      var ps = null; try { ps = JSON.parse(ls.get('nc_pend_save') || 'null'); } catch (e) {}
+      if (ps && PLAN && ps.planId === PLAN.id && Date.now() - ps.t < 864e5 && PLAN.meals[ps.mi]) { TAB = 'today'; OPEN[PLAN.id + ':' + ps.mi] = true; } else ps = null;
+      ls.set('nc_pend_save', null);
       render();
+      if (ps) { saveMeal(ps.mi); var ce = root.querySelector('.nc-card[data-mi="' + ps.mi + '"]'); if (ce && ce.scrollIntoView) ce.scrollIntoView({ block: 'start' }); }
       if (pend && C.text && PROFILE && PROFILE.targets && PROFILE.targets.kcal) generate();
     }).catch(function (e) {
       if (e.status === 401) { TOKEN = null; ls.set('nia_club_t', null); return sales('out'); }
@@ -320,6 +325,11 @@
   });
   d.addEventListener('change', function (e) { if (CK && e.target.matches('[data-ck=tick]')) { CK.done[CK.i] = e.target.checked; cookDraw(); return; } if (CK && e.target.matches('[data-ck-photo]') && e.target.files[0]) { bkPhoto(CK.r.bookId, e.target.files[0]); return; } if (CK && e.target.matches('[data-ck=speak]')) { CK.speak = e.target.checked; if (CK.speak && CK.i >= 0 && CK.i < CK.r.steps.length) cookSay(CK.r.steps[CK.i]); } });
   d.addEventListener('keydown', function (e) { if (!CK) return; if (e.key === 'Escape') cookClose(); });
+  function dayLine() {
+    var dt = PLAN.dayTotals || PLAN.totals || {}, tg = PLAN.targets || {};
+    if (!dt.kcal) return '';
+    return '<p class="nc-dayl">' + (PLAN.mode === 'finish' ? L('Whole day incl. what you ate', 'Celý deň vrátane zjedeného') : L('Whole day menu', 'Celé denné menu')) + ': <b>' + fmt(dt.kcal) + ' kcal</b> · ' + L('P', 'B') + ' ' + fmt(dt.p) + ' g · ' + L('F', 'T') + ' ' + fmt(dt.f) + ' g · ' + L('C', 'S') + ' ' + fmt(dt.c) + ' g' + (tg.kcal ? ' <span>(' + L('your target ', 'tvoj cieľ ') + fmt(tg.kcal) + ' kcal)</span>' : '') + '</p>';
+  }
   function recipe(m, ctx) {
     var editing = ctx.kind === 'plan' && EDIT && EDIT.mi === ctx.mi;
     var items = editing ? EDIT.items : m.items;
@@ -329,7 +339,9 @@
     var h = '<div class="nc-rc"><div class="nc-cover' + (m.taste === 'sweet' ? ' sweet' : '') + '">' + motif(m).replace('<svg ', '<svg class="mot" ') +
       '<p class="cl-eb">' + esc(SLOT[m.slot] || m.slot) + ' · ' + (m.taste === 'sweet' ? L('Sweet', 'Sladké') : L('Savory', 'Slané')) + '</p><h3>' + esc(m.name) + '</h3>' +
       '<div class="nc-tags"><span>⏱ ' + m.time + ' min</span><span>' + (m.difficulty === 'medium' ? L('Medium', 'Stredne náročné') : L('Easy', 'Jednoduché')) + '</span><span>' + (serv > 1 ? serv + L(' portions', ' porcie') : L('1 portion', '1 porcia')) + '</span>' + (m.locked ? '<span>🔒 ' + L('Locked', 'Zamknuté') + '</span>' : '') + '</div></div>' +
+      (ctx.kind === 'plan' ? '<p class="nc-mlab">' + L('This meal', 'Toto jedlo') + ' · ' + L('per portion', 'na 1 porciu') + '</p>' : '') +
       '<div class="nc-macro">' + [['kcal', 'kcal', 0], ['p', L('Protein', 'Bielk.'), 1], ['f', L('Fat', 'Tuky'), 1], ['c', L('Carbs', 'Sach.'), 1], ['fib', L('Fibre', 'Vlákn.'), 1]].map(function (x) { return '<div><b>' + fmt(t[x[0]], x[2]) + (x[0] === 'kcal' ? '' : ' g') + '</b><small>' + x[1] + '</small></div>'; }).join('') + '</div>' +
+      (ctx.kind === 'plan' ? dayLine() : '') +
       (serv > 1 ? '<p class="muted" style="padding:8px 20px 0;margin:0">' + L('Values per portion. Shopping and cooking for ' + serv + ' portions.', 'Hodnoty na 1 porciu. Nakupuješ a varíš na ' + serv + ' porcie.') + '</p>' : '') +
       '<div class="nc-body"><div><h4>' + L('Ingredients · raw weight', 'Suroviny · v surovom stave') + (serv > 1 ? ' · ' + L('per portion', 'na porciu') : '') + '</h4><ul class="nc-ing">' + items.map(function (it, ii) {
         var f = FOODS[it.id] || {}, pc = f.piece ? ' <span class="pc">(' + fmt(it.g / f.piece, 1) + ' ' + L('pcs', 'ks') + ')</span>' : '';
@@ -347,11 +359,10 @@
     var al = m.allergens || [];
     h += '<p class="nc-al"><b>' + L('Allergens', 'Alergény') + ':</b> ' + (al.length ? al.map(function (a) { return AL[a] || a; }).join(', ') : L('none of the 14 main allergens in these ingredients', 'žiadny zo 14 hlavných alergénov v týchto surovinách')) + L(' · check product labels for traces.', ' · stopy over na obaloch výrobkov.') + '</p></div>';
     if (ctx.kind === 'plan') {
-      var sk = PLAN.id + ':' + ctx.mi;
+      if (!editing) h += saveBar(m, ctx.mi);
       h += '<div class="nc-acts">' + (editing
         ? '<button class="nc-act" data-act="edit-save" aria-pressed="true">' + L('Save', 'Uložiť') + '</button><button class="nc-act" data-act="edit-save-rb">' + L('Save & rebalance the day', 'Uložiť a dorovnať deň') + '</button><button class="nc-act" data-act="edit-cancel">' + L('Cancel', 'Zrušiť') + '</button>'
-        : '<button class="nc-act' + (SAVED[sk] ? ' saved' : '') + '" data-act="fav">' + (SAVED[sk] ? '♥ ' + L('Saved', 'Uložené') : '♡ ' + L('Save to favorites', 'Uložiť do obľúbených')) + '</button>' +
-          '<button class="nc-act" data-act="replace"' + (m.locked ? ' disabled' : '') + '>↻ ' + L('Replace meal', 'Vymeniť jedlo') + '</button>' +
+        : '<button class="nc-act" data-act="replace"' + (m.locked ? ' disabled' : '') + '>↻ ' + L('Replace meal', 'Vymeniť jedlo') + '</button>' +
           '<button class="nc-act" data-act="lock" aria-pressed="' + !!m.locked + '">' + (m.locked ? '🔒 ' + L('Locked', 'Zamknuté') : '🔓 ' + L('Lock meal', 'Zamknúť jedlo')) + '</button>' +
           '<button class="nc-act" data-act="edit">✎ ' + L('Edit portion', 'Upraviť porciu') + '</button>' +
           '<button class="nc-act" data-act="list-one">＋ ' + L('Add to shopping list', 'Do nákupného zoznamu') + '</button>') + '</div>';
@@ -415,6 +426,40 @@
       if (slot) slot.innerHTML = '<p class="muted">' + (ERR[e.code] || ERR.server) + (e.data && e.data.ref ? ' <small>[' + esc(String(e.code || '') + ' · ' + e.data.ref) + ']</small>' : '') + ' <button class="cl-link" data-act="details-retry">' + L('Try again', 'Skúsiť znova') + '</button></p>';
     });
   }
+  // the same signature the server stores when a meal is saved to the cookbook (service.mjs: recipeSig)
+  function recipeSig(m) { return JSON.stringify([m.name, m.servings || 1, m.items.map(function (it) { return [it.id, Math.round(it.g * 10) / 10]; }), (m.details && m.details.steps) || []]); }
+  var SAVING = {}, SAVEERR = {};
+  function savedRid(m) { return m.saved && m.saved.sig === recipeSig(m) ? m.saved.rid : null; }
+  function saveBar(m, mi) {
+    var sk = PLAN.id + ':' + mi, rid = savedRid(m);
+    if (rid) return '<div class="nc-savebar"><button type="button" class="cl-btn nc-save done" data-act="fav" aria-live="polite">' + L('Saved ✓', 'Uložené ✓') + '</button><a class="nc-open" href="#cookbook" data-open-rid="' + esc(rid) + '">' + L('Open recipe', 'Otvoriť recept') + ' →</a></div>';
+    return '<div class="nc-savebar"><button type="button" class="cl-btn nc-save" data-act="fav"' + (SAVING[sk] ? ' disabled' : '') + '>' + (SAVING[sk] ? L('Saving…', 'Ukladám…') : SAVEERR[sk] ? '↻ ' + L('Try saving again', 'Skúsiť uložiť znova') : L('Save to my cookbook', 'Uložiť do mojej kuchárky')) + '</button>' +
+      (SAVEERR[sk] ? '<p class="nc-saveerr" role="alert">' + L('It didn’t save. The recipe stays here, just try again.', 'Nepodarilo sa uložiť. Recept ti tu zostáva, skús to znova.') + '</p>' : '') + '</div>';
+  }
+  function saveMeal(mi) {
+    var m = PLAN.meals[mi], sk = PLAN.id + ':' + mi; if (!m || SAVING[sk]) return;
+    SAVING[sk] = true; SAVEERR[sk] = false; redrawMeal(mi);
+    post({ action: 'save-recipe', planId: PLAN.id, mi: mi }).then(function (r) {
+      SAVING[sk] = false; var rc = r.recipe;
+      if (!m.details && rc.details) m.details = rc.details;
+      m.saved = { rid: rc.id, sig: recipeSig(m) }; SAVED[sk] = true;
+      if (BOOK && !BOOK.some(function (x) { return x.id === rc.id; })) BOOK = null;
+      ls.set('nc_pend_save', null); redrawMeal(mi);
+      toast(r.existing ? L('Already in your cookbook.', 'Tento recept už v kuchárke máš.') : L('Saved to your cookbook.', 'Uložené do tvojej kuchárky.'));
+    }, function (er) {
+      SAVING[sk] = false;
+      if (er && er.status === 401) { ls.set('nc_pend_save', JSON.stringify({ planId: PLAN.id, mi: mi, t: Date.now() })); TOKEN = null; ls.set('nia_club_t', null); location.href = CFG.members; return; }
+      SAVEERR[sk] = true; redrawMeal(mi); toast(ERR[er && er.code] || ERR.server);
+    });
+  }
+  function bookScroll() {
+    var pn = d.getElementById('nc-pane'), tb = root.querySelector('.nc-tabs');   // the tab bar is sticky: measure the pane under it
+    if (pn) w.scrollTo(0, Math.max(0, pn.getBoundingClientRect().top + w.pageYOffset - (tb ? tb.offsetHeight : 0) - 90));
+  }
+  function openSaved(rid) {
+    TAB = 'book'; BK.open = rid; BK.own = false; BK.swap = null; BOOK = null; EDIT = null; SWAP = null;
+    BK.scrollTo = true; pane(); bookScroll(); loadBook();
+  }
   function redrawMeal(mi) {
     var el = root.querySelector('.nc-card[data-mi="' + mi + '"]'); if (!el) return;
     var tmp = d.createElement('div'); tmp.innerHTML = mealCard(PLAN.meals[mi], mi); el.replaceWith(tmp.firstChild);
@@ -428,7 +473,7 @@
   /* ---------------------------------------------------------------- cookbook */
   var BQ = '', BC = 'all';
   function loadBook() {
-    Promise.all([api('GET', 'what=book'), api('GET', 'what=history')]).then(function (r) { BOOK = r[0].book; HIST = r[1].history; if (TAB === 'book') d.getElementById('nc-pane').innerHTML = bookPane(); else if (TAB === 'today') { var en = root.querySelector('.nc-entry'); if (en) en.outerHTML = eoEntry(); } }, function () { toast(ERR.server); });
+    Promise.all([api('GET', 'what=book'), api('GET', 'what=history')]).then(function (r) { BOOK = r[0].book; HIST = r[1].history; if (TAB === 'book') { d.getElementById('nc-pane').innerHTML = bookPane(); if (BK.scrollTo) { BK.scrollTo = false; bookScroll(); } } else if (TAB === 'today') { var en = root.querySelector('.nc-entry'); if (en) en.outerHTML = eoEntry(); } }, function () { toast(ERR.server); });
   }
   /* ================================================================ EAT OUT WITH NIA */
   var EO = { files: [], text: '', dish: '', craving: '', opts: { starter: false, dessert: false, wine: false, courses: 1, noCount: false }, res: null, busy: false };
@@ -913,6 +958,7 @@
   });
 
   root.addEventListener('click', function (e) {
+    var op = e.target.closest('[data-open-rid]'); if (op && root.contains(op)) { e.preventDefault(); openSaved(op.getAttribute('data-open-rid')); return; }
     var b = e.target.closest('button, [data-tab]'); if (!b || !root.contains(b)) return;
     if (b.hasAttribute('data-kcsw')) { e.preventDefault(); kcSw(b.getAttribute('data-kcsw')); return; }
     if (b.hasAttribute('data-tab')) { e.preventDefault(); TAB = b.getAttribute('data-tab'); EDIT = null; SWAP = null; pane(); var hd = root.querySelector('.nc-head'); if (hd && hd.getBoundingClientRect().bottom < 0) hd.scrollIntoView({ behavior: 'smooth' }); return; }
@@ -963,7 +1009,7 @@
       case 'list-all': post({ action: 'list-add', planId: PLAN.id }).then(function (r) { LIST = r.list; render(); TAB = 'today'; toast(L('Added to your shopping list.', 'Pridané do nákupného zoznamu.')); }, function () { toast(ERR.server); }); break;
       case 'print': w.print(); break;
       case 'details-retry': loadDetails(cmi); break;
-      case 'fav': post({ action: 'save-recipe', planId: PLAN.id, mi: cmi }).then(function () { SAVED[PLAN.id + ':' + cmi] = true; BOOK = null; redrawMeal(cmi); toast(L('Saved to your cookbook.', 'Uložené do tvojej kuchárky.')); }, function (er) { toast(ERR[er.code] || ERR.server); }); break;
+      case 'fav': saveMeal(cmi); break;
       case 'replace': b.disabled = true; b.textContent = L('Creating…', 'Vytváram…'); planAction({ action: 'replace', mi: cmi, taste: C.taste === 'mix' ? undefined : C.taste }, function () { OPEN[PLAN.id + ':' + cmi] = true; }).then(function () { loadDetails(cmi); }); break;
       case 'lock': planAction({ action: 'lock', mi: cmi, locked: !PLAN.meals[cmi].locked }, function () { OPEN[PLAN.id + ':' + cmi] = true; }); break;
       case 'edit': EDIT = { mi: cmi, mult: 1, base: PLAN.meals[cmi].items.map(function (x) { return Object.assign({}, x); }), items: PLAN.meals[cmi].items.map(function (x) { return Object.assign({}, x); }) }; SWAP = null; redrawMeal(cmi); break;

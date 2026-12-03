@@ -107,9 +107,25 @@ test('details, swap, lock + regenerate the rest, portion + rebalance, replace', 
 });
 
 test('cookbook, shopping list, history, restore, finish my day, meal prep', async () => {
+  const meal = (await call('GET', 'what=plan&id=' + PLAN.id)).j.plan.meals[0];   // the version on her screen
   let r = await call('POST', '', { action: 'save-recipe', planId: PLAN.id, mi: 0 });
   const rid = r.j.recipe.id;
-  r = await call('GET', 'what=book'); assert.equal(r.j.book.length, 1);
+  // the saved copy is exactly the meal she saw, method included (fetched first if it wasn't loaded yet)
+  assert.deepEqual(r.j.recipe.items.map(it => [it.id, it.g]), meal.items.map(it => [it.id, it.g]));
+  assert.equal(r.j.recipe.totals.kcal, meal.totals.kcal); assert.equal(r.j.recipe.servings, meal.servings || 1);
+  assert.ok(r.j.recipe.details && r.j.recipe.details.steps.length >= 3);
+  // a second tap (or a tap after reload) returns the same recipe, never a copy
+  r = await call('POST', '', { action: 'save-recipe', planId: PLAN.id, mi: 0 });
+  assert.equal(r.j.recipe.id, rid); assert.equal(r.j.existing, true);
+  r = await call('GET', 'what=state'); assert.equal(r.j.plan.meals[0].saved.rid, rid);
+  r = await call('GET', 'what=book'); assert.equal(r.j.book.length, 1); assert.equal(r.j.book[0].id, rid);
+  // another client sees none of it
+  const other = await ensureCustomer('eva@example.com', 'Eva Test', 'sk'); const otok = await newSession(other.id);
+  await fulfil({ id: 'ord2', vs: '26000002', product: 'nutrition-concierge', amount: '19.90', email: other.email, name: other.name, lang: 'sk', status: 'awaiting', method: 'transfer', createdAt: Date.now() }, 'test');
+  r = await call('GET', 'what=book', null, otok); assert.equal(r.status, 200); assert.equal(r.j.book.length, 0);
+  r = await call('POST', '', { action: 'book-update', rid, note: 'cudzia' }, otok); assert.equal(r.j.error, 'recipe');
+  r = await call('POST', '', { action: 'save-recipe', planId: PLAN.id, mi: 0 }, otok); assert.ok(r.status >= 400);
+  r = await call('GET', 'what=book'); assert.equal(r.j.book.length, 1); assert.equal(r.j.book[0].note, undefined);
   r = await call('POST', '', { action: 'use-recipe', rid, planId: PLAN.id, slot: 'snack3' });
   assert.ok(r.j.plan.meals.some(m => m.slot === 'snack3'));
   r = await call('POST', '', { action: 'list-add', planId: PLAN.id });
