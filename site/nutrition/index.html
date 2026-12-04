@@ -38,6 +38,8 @@
 <!-- Privacy-friendly analytics by Plausible -->
 <script async src="https://plausible.io/js/pa-N0bJHPFa1Z8mDzJPW_TON.js"></script>
 <script>
+  /* ?nia_ignore=1 turns off counting own visits in this browser, ?nia_ignore=0 turns it back on */
+  try{var nq=new URLSearchParams(location.search).get('nia_ignore');if(nq==='1')localStorage.setItem('plausible_ignore','true');if(nq==='0')localStorage.removeItem('plausible_ignore');if(nq!==null){var nu=new URL(location.href);nu.searchParams.delete('nia_ignore');history.replaceState(null,'',nu.pathname+nu.search+nu.hash)}}catch(e){}
   window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
   plausible.init()
 </script>
