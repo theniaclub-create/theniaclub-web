@@ -423,6 +423,18 @@
     return L('Last time', 'Minule') + ' · ' + dt + ' · ' + parts.map(function (p) { return (p.kg == null ? (bw ? '' : '– kg × ') : fmtKg(p.kg) + ' kg × ') + p.reps.join(', ') + (p.kg == null && bw ? ' ' + L('reps', 'opak.') : ''); }).join(' · ');
   }
   function isBw(e) { return !!(e.progress && /bez záťaže/i.test(e.progress.equip || '')); }
+  /* photo for a swapped exercise: its own photo when the book has one (code in brackets), otherwise the closest movement, marked as similar */
+  var SWAP_PH = { 'Hip thrust na Smithovom stroji': 'L01', 'Stroj na hip thrust': 'L01', 'Hip thrust s gumou': 'L01',
+    'Výpad vzad z vyvýšenia na Smithovom stroji': 'L02', 'RDL na Smithovom stroji': 'L03', 'RDL s jednoručkami': 'L06',
+    'Unožovanie v sede s mini gumou': 'L04', 'Bulharský drep na Smithovom stroji': 'L05', 'Jednonohý RDL s oporou o stenu': 'L06',
+    'RDL s jednoručkami (oboma nohami)': 'L06', 'Pull-through na kladke': 'L07', 'Unožovanie v ľahu na boku s mini gumou': 'L08',
+    'B-postavenie na Smithovom stroji': 'L09', 'Výstup na lavičku podobnej výšky': 'L10', 'Stroj na zanožovanie': 'L11',
+    'Zanožovanie v kľaku s mini gumou': 'L11', 'Glute bridge s mini gumou': 'L12' };
+  function swapPhoto(e, sw, shown) {
+    if (!sw || shown !== e) return { src: shown.photo, similar: false };
+    var m = /\((L\d{2})\)\s*$/.exec(sw); if (m) return { src: '/assets/ga/' + m[1] + '.jpg', similar: false };
+    var c = SWAP_PH[sw]; return c ? { src: '/assets/ga/' + c + '.jpg', similar: true } : { src: e.photo, similar: true };
+  }
   function dayOf(key) { return PROG.days.filter(function (d) { return d.key === key; })[0]; }
   function newId() { var a = new Uint8Array(9); (window.crypto || window.msCrypto).getRandomValues(a); return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function openWorkout(dayKey, existing) {
@@ -483,7 +495,8 @@
     } else if (IDX < ex.length) {
       var e = ex[IDX], sw = W.swaps[e.code], prev = lastSets(e.code, W.id), tech = e.techniques && e.techniques[String(W.week)];
       var shown = sw && e.alternative && sw === e.alternative.name ? e.alternative : e;
-      body = '<article class="cl-card cl-ex"><div class="ph"><img src="' + esc(shown.photo) + '" alt="' + esc(shown.name) + '" loading="lazy"></div><div class="bd">' +
+      var ph = swapPhoto(e, sw, shown);
+      body = '<article class="cl-card cl-ex"><div class="ph"><img src="' + esc(ph.src) + '" alt="' + esc(sw || shown.name) + '" loading="lazy">' + (ph.similar ? '<span class="cl-ph-note">' + L('Similar movement', 'Podobný pohyb') + '</span>' : '') + '</div><div class="bd">' +
         '<p class="cl-eb">Cvik ' + (IDX + 1) + ' z ' + ex.length + (sw ? ' · náhrada' : '') + '</p><h2>' + esc(sw || e.name) + '</h2>' + rxText(e) +
         (tech ? '<p class="cl-tech"><b>Technika tento týždeň:</b> ' + esc(tech) + '</p>' : '') +
         (prev ? '<p class="cl-prev">' + esc(prevText(prev, isBw(shown))) + '</p>' : '<p class="cl-prev first">' + L('First time with this exercise: write down what you do today.', 'Prvýkrát s týmto cvikom: zapíš si, čo dnes zvládneš.') + '</p>') +
